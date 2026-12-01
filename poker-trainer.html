@@ -122,11 +122,22 @@ function bestHand(cards) {
   return { value: best, cards: bestCards };
 }
 
+/** Order a 5-card hand for display: matched cards together (quads, trips, pairs), then the rest high to low.
+    Straights stay in sequence (5-high straight shows 5 4 3 2 A). */
+function orderForDisplay(cards) {
+  const count = (r) => cards.filter((c) => c.r === r).length;
+  const v = (c) => RANK_VAL[c.r];
+  const sorted = [...cards].sort((a, b) => count(b.r) - count(a.r) || v(b) - v(a));
+  const vals = sorted.map(v);
+  const isWheel = new Set(vals).size === 5 && [14, 5, 4, 3, 2].every((x) => vals.includes(x));
+  return isWheel ? [...sorted.slice(1), sorted[0]] : sorted;
+}
+
 /** Human-readable winning hand, marking which cards were the player's hole cards. */
 function describeHand(hole, board) {
   const { value, cards } = bestHand([...hole, ...board]);
   const holeSet = new Set(hole.map(cardStr));
-  const ordered = [...cards].sort((a, b) => RANK_VAL[b.r] - RANK_VAL[a.r]);
+  const ordered = orderForDisplay(cards);
   const shown = ordered.map((c) => (holeSet.has(cardStr(c)) ? `[${cardStr(c)}]` : cardStr(c)));
   return `${CATEGORY_NAMES[value[0]]}: ${shown.join(" ")} ([bracketed] = hole cards)`;
 }
@@ -208,7 +219,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v37";
+const VERSION = "v38";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -671,11 +682,16 @@ function settleHand(state, contenderIds, headline) {
   }));
   const extras = PLAYER_ORDER.filter((id) => id !== winnerId && payouts[id] > 0)
     .map((id) => `${state.players[id].name} collects ${payouts[id]} from a side pot.`);
+  // full record at a showdown: every player's best hand, so any result can be checked card by card
+  const record = contenderIds.length > 1 && state.board.length === 5
+    ? ["Shared cards: " + state.board.map(cardStr).join(" "),
+       ...ranked.slice().reverse().map((e) => `  ${state.players[e.id].name}: ${describeHand(state.players[e.id].hole, state.board)}`)]
+    : [];
   const you = state.players.you;
   return finishHand({
     ...state,
     players,
-    log: [...extras, headline(winnerId), ...state.log],
+    log: [...extras, headline(winnerId), ...record, ...state.log],
     netDelta: payouts.you - you.chipsInHand,
     youWon: winnerId === "you",
     lastHandResult: { ...captureHandResult(state.players, state.pot, winnerId, state.prevStacks), payouts },
@@ -859,7 +875,7 @@ function ShowdownHand({ title, entry, highlight }) {
       </div>
       <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6, marginBottom: 4 }}>BEST 5-CARD HAND</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {[...entry.cards].sort((a, b) => RANK_VAL[b.r] - RANK_VAL[a.r]).map((c, i) => (
+        {orderForDisplay(entry.cards).map((c, i) => (
           <div key={i} style={{ borderRadius: 7, outline: holeSet.has(cardStr(c)) ? "3px solid #d4af7a" : "none", outlineOffset: 1 }}>
             <CardView card={c} />
           </div>
