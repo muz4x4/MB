@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v35";
+const VERSION = "v36";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -366,9 +366,9 @@ function applyYourAction(state, type, raiseBy = 0) {
   let amount = 0, note;
   if (type === "call") { amount = Math.min(state.toCall, available); note = amount < state.toCall ? `You call all-in for ${amount}.` : `You call ${amount}.`; }
   else if (type === "raise") { const desired = state.toCall + raiseBy; amount = Math.min(desired, available); note = amount < desired ? `You go all-in for ${amount}.` : `You raise to ${amount}.`; }
-  else note = "You check.";
+  else note = available <= 0 ? "You're all-in — next card." : "You check.";
 
-  const yourAction = type === "check" ? "Checked" : type === "call" ? `Called ${amount}` : `Raised, put in ${amount}`;
+  const yourAction = available <= 0 ? "All-in" : type === "check" ? "Checked" : type === "call" ? `Called ${amount}` : `Raised, put in ${amount}`;
   players = withAction(players, "you", yourAction, { chipsInHand: you.chipsInHand + amount });
   pot += amount;
   const log = [note, ...state.log];
@@ -425,7 +425,8 @@ function runBotsThenAdvance(state) {
   if (stillIn.length === 1) return resolveAfterFold(next); // you already folded above; safety net
 
   const owed = raiseTarget - players.you.chipsInHand;
-  if (owed > 0) {
+  const youCanAct = !players.you.folded && players.you.stack - players.you.chipsInHand > 0;
+  if (owed > 0 && youCanAct) {
     return {
       ...next,
       toCall: owed,
@@ -460,64 +461,73 @@ function dealNextStreet(state) {
 }
 
 /** Player folded: remaining bots play out (auto-completing the board) and best bot wins the pot. */
+/** You folded: remaining players' cards are run out and the pot settled among them. */
 function resolveAfterFold(state) {
-  let deck = [...state.deck];
-  let board = [...state.board];
+  const deck = [...state.deck];
+  const board = [...state.board];
   while (board.length < 5) board.push(deck.pop());
-
-  const contenders = activeIds(state.players).filter((id) => id !== "you" && !state.players[id].folded);
-  let winnerId = null, winnerValue = null;
-  for (const id of contenders) {
-    const value = bestHand([...state.players[id].hole, ...board]).value;
-    if (!winnerValue || compareHand(value, winnerValue) > 0) { winnerValue = value; winnerId = id; }
-  }
-
-  const you = state.players.you;
-  const settled = settleStacks(state.players, winnerId, state.pot);
-  const log = [...state.log];
-  if (winnerId) log.unshift(`${settled[winnerId].name} wins the pot (${state.pot}) — ${describeHand(state.players[winnerId].hole, board)}`);
-
-  return finishHand({ ...state, players: settled, board, log, netDelta: -you.chipsInHand, lastHandResult: captureHandResult(state.players, state.pot, winnerId, state.prevStacks), showdown: buildShowdown(state.players, contenders, board) });
+  const contenders = activeIds(state.players).filter((id) => !state.players[id].folded);
+  return settleHand({ ...state, board }, contenders,
+    (w) => `${state.players[w].name} wins — ${describeHand(state.players[w].hole, board)}`);
 }
 
 function awardUncontestedWin(state) {
-  const you = state.players.you;
-  const settled = settleStacks(state.players, "you", state.pot);
-  const log = [`All opponents folded — you win the pot uncontested.`, ...state.log];
-  return finishHand({ ...state, players: settled, log, netDelta: state.pot - you.chipsInHand, youWon: true, lastHandResult: captureHandResult(state.players, state.pot, "you", state.prevStacks), showdown: buildShowdown(state.players, ["you"], state.board) });
+  return settleHand(state, ["you"], () => "All opponents folded — you win the pot uncontested.");
 }
 
 function resolveShowdown(state) {
   const contenders = activeIds(state.players).filter((id) => !state.players[id].folded);
-  let winnerId = null, winnerValue = null;
-  for (const id of contenders) {
-    const value = bestHand([...state.players[id].hole, ...state.board]).value;
-    if (!winnerValue || compareHand(value, winnerValue) > 0) { winnerValue = value; winnerId = id; }
-  }
-
-  const you = state.players.you;
-  const settled = settleStacks(state.players, winnerId, state.pot);
-  const youWon = winnerId === "you";
-  const log = [
-    youWon
-      ? `Showdown: you win! ${describeHand(you.hole, state.board)}`
-      : `Showdown: ${settled[winnerId].name} wins — ${describeHand(state.players[winnerId].hole, state.board)}`,
-    ...state.log,
-  ];
-
-  return finishHand({ ...state, players: settled, log, netDelta: (youWon ? state.pot : 0) - you.chipsInHand, youWon, lastHandResult: captureHandResult(state.players, state.pot, winnerId, state.prevStacks), showdown: buildShowdown(state.players, contenders, state.board) });
+  return settleHand(state, contenders, (w) => w === "you"
+    ? `Showdown: you win! ${describeHand(state.players.you.hole, state.board)}`
+    : `Showdown: ${state.players[w].name} wins — ${describeHand(state.players[w].hole, state.board)}`);
 }
 
-/** Give the pot to `winnerId`, zero everyone's chipsInHand, leave others' stacks as-is (already reduced when they bet is NOT the model — see note). */
-function settleStacks(players, winnerId, pot) {
-  const out = {};
-  for (const id of PLAYER_ORDER) {
-    const p = players[id];
-    if (id === "you") { out[id] = p; continue; } // resolved separately by caller for clarity
-    const delta = id === winnerId ? pot - p.chipsInHand : -p.chipsInHand;
-    out[id] = { ...p, stack: p.stack + delta, chipsInHand: 0 };
+/** Main pot + side pots. A player can only win, from each opponent, up to what they put in themselves;
+    each slice goes to the best hand among players who covered it, and ties split. Returns { id: chips won }. */
+function computePayouts(players, contenderIds, board) {
+  const contrib = Object.fromEntries(PLAYER_ORDER.map((id) => [id, players[id].chipsInHand]));
+  const value = (id) => (board.length >= 3 ? bestHand([...players[id].hole, ...board]).value : [0, []]);
+  const payouts = Object.fromEntries(PLAYER_ORDER.map((id) => [id, 0]));
+  const deepest = Math.max(...contenderIds.map((id) => contrib[id]));
+  const levels = [...new Set([...contenderIds.map((id) => contrib[id]), ...Object.values(contrib)])].filter((l) => l > 0).sort((a, b) => a - b);
+  let prev = 0;
+  for (const level of levels) {
+    const slice = PLAYER_ORDER.reduce((sum, id) => sum + Math.min(contrib[id], level) - Math.min(contrib[id], prev), 0);
+    prev = level;
+    if (slice <= 0) continue;
+    const eligible = contenderIds.filter((id) => contrib[id] >= Math.min(level, deepest));
+    let best = null, winners = [];
+    for (const id of eligible) {
+      const v = value(id), cmp = best ? compareHand(v, best) : 1;
+      if (cmp > 0) { best = v; winners = [id]; } else if (cmp === 0) winners.push(id);
+    }
+    const share = Math.floor(slice / winners.length);
+    winners.forEach((id, i) => { payouts[id] += share + (i === 0 ? slice - share * winners.length : 0); });
   }
-  return out;
+  return payouts;
+}
+
+/** Single place chips move at the end of a hand: everyone pays what they put in and collects what they won. */
+function settleHand(state, contenderIds, headline) {
+  const ranked = state.board.length >= 3 ? rankHands(state.players, contenderIds, state.board) : contenderIds.map((id) => ({ id }));
+  const winnerId = ranked[0].id;
+  const payouts = computePayouts(state.players, contenderIds, state.board);
+  const players = Object.fromEntries(PLAYER_ORDER.map((id) => {
+    const p = state.players[id];
+    return [id, { ...p, stack: p.stack - p.chipsInHand + payouts[id], chipsInHand: 0 }];
+  }));
+  const extras = PLAYER_ORDER.filter((id) => id !== winnerId && payouts[id] > 0)
+    .map((id) => `${state.players[id].name} collects ${payouts[id]} from a side pot.`);
+  const you = state.players.you;
+  return finishHand({
+    ...state,
+    players,
+    log: [...extras, headline(winnerId), ...state.log],
+    netDelta: payouts.you - you.chipsInHand,
+    youWon: winnerId === "you",
+    lastHandResult: { ...captureHandResult(state.players, state.pot, winnerId, state.prevStacks), payouts },
+    showdown: buildShowdown(state.players, contenderIds, state.board),
+  });
 }
 
 /** Rank contenders' best 5-card hands, best first. Each entry: { id, name, hole, cards, category }. */
@@ -551,7 +561,7 @@ function captureHandResult(players, pot, winnerId, prevStacks) {
 
 function finishHand(state) {
   const you = state.players.you;
-  const updatedYou = { ...you, stack: you.stack + (state.netDelta || 0), chipsInHand: 0 };
+  const updatedYou = { ...you, chipsInHand: 0 }; // stack already settled in settleHand
   const players = { ...state.players, you: updatedYou };
 
   const eliminated = markEliminated(players);
@@ -755,10 +765,11 @@ const GREEN = "#6fbf73", RED = "#e07a6a";
 /** Visual scoreboard: rank badge, stack bar (share of all chips), change from last hand, and the working. */
 function Scoreboard({ players, lastHandResult, title = "Scoreboard" }) {
   const prevStacks = lastHandResult ? lastHandResult.prevStacks : null;
+  const wonBy = (id) => (lastHandResult.payouts ? lastHandResult.payouts[id] : lastHandResult.winnerId === id ? lastHandResult.pot : 0);
   const afterHand = (p) => {
     if (!lastHandResult) return p.stack;
     const put = lastHandResult.contributions[p.id];
-    return prevStacks[p.id] - put + (lastHandResult.winnerId === p.id ? lastHandResult.pot : 0);
+    return prevStacks[p.id] - put + wonBy(p.id);
   };
   const ranked = PLAYER_ORDER.map((id) => ({ ...players[id], stack: afterHand(players[id]) })).sort((a, b) => b.stack - a.stack);
   const total = ranked.reduce((sum, p) => sum + p.stack, 0);
@@ -790,7 +801,7 @@ function Scoreboard({ players, lastHandResult, title = "Scoreboard" }) {
               </div>
               {prev !== null && (
                 <div style={{ fontSize: 12, opacity: .6, marginLeft: 40 }}>
-                  {won ? `${prev} − ${put} put in + ${lastHandResult.pot} pot = ${p.stack}`
+                  {wonBy(p.id) > 0 ? `${prev} − ${put} put in + ${wonBy(p.id)} won = ${p.stack}`
                     : put > 0 ? `${prev} − ${put} put in = ${p.stack}` : "no change"}
                 </div>
               )}
@@ -1102,8 +1113,9 @@ function PokerTrainer() {
                 <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
               </div>
             ) : (
-              <div style={{ fontSize: 13, opacity: .7 }}>
-                No chips left — <button onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} style={{ background: "none", border: "none", color: COLORS.gold, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 13 }}>fold</button> to continue.
+              <div>
+                <div style={{ fontSize: 14, textAlign: "center", marginBottom: 8 }}>You're <strong style={{ color: COLORS.gold }}>all-in</strong> — you stay in the hand, the rest of the cards are dealt.</div>
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label={street === "river" ? "Show the cards" : "Deal next card"} color={COLORS.gold} dark tall />
               </div>
             )}
           </div>
