@@ -208,6 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
+const VERSION = "v31";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -234,7 +235,7 @@ function decideBotAction(bot, board) {
    5. GAME ENGINE — pure functions over a single `state` object
    ========================================================================= */
 function newPlayer(id, name, stack, extra = {}) {
-  return { id, name, stack, hole: [], chipsInHand: 0, folded: false, eliminated: false, ...extra };
+  return { id, name, stack, hole: [], chipsInHand: 0, folded: false, eliminated: false, lastAction: "", ...extra };
 }
 
 function initialState() {
@@ -250,6 +251,7 @@ function initialState() {
       ray: newPlayer("ray", "Ray", STARTING_STACK, { looseness: 0.75 }),
     },
     dealerId: "you",
+    blinds: null,
     pot: 0,
     toCall: 0,
     handsPlayed: 0,
@@ -278,11 +280,18 @@ const nextActiveId = (fromId, players) => {
   return fromId;
 };
 
-function postBlind(players, id, amount) {
+function postBlind(players, id, amount, label) {
   const p = players[id];
   const posted = Math.min(amount, p.stack);
-  return { ...players, [id]: { ...p, chipsInHand: p.chipsInHand + posted } };
+  return { ...players, [id]: { ...p, chipsInHand: p.chipsInHand + posted, lastAction: `${label} ${posted}` } };
 }
+
+/** Record what a player just did, for the visual player status. */
+const withAction = (players, id, text, changes = {}) => ({ ...players, [id]: { ...players[id], ...changes, lastAction: text } });
+
+/** Clear last actions at the start of a street (folded/out players keep their status). */
+const clearActions = (players) =>
+  Object.fromEntries(PLAYER_ORDER.map((id) => [id, players[id].folded ? players[id] : { ...players[id], lastAction: "" }]));
 
 /** Deals a new hand: rotates dealer, posts blinds, resets per-hand fields. */
 function dealHand(state) {
@@ -304,11 +313,11 @@ function dealHand(state) {
   for (const id of PLAYER_ORDER) {
     const base = state.players[id];
     players[id] = base.eliminated
-      ? { ...base, hole: [], folded: true, chipsInHand: 0 }
-      : { ...base, hole: [deck.pop(), deck.pop()], folded: false, chipsInHand: 0 };
+      ? { ...base, hole: [], folded: true, chipsInHand: 0, lastAction: "Out" }
+      : { ...base, hole: [deck.pop(), deck.pop()], folded: false, chipsInHand: 0, lastAction: "" };
   }
-  players = postBlind(players, sbId, SMALL_BLIND);
-  players = postBlind(players, bbId, BIG_BLIND);
+  players = postBlind(players, sbId, SMALL_BLIND, "Small blind");
+  players = postBlind(players, bbId, BIG_BLIND, "Big blind");
 
   const pot = players[sbId].chipsInHand + players[bbId].chipsInHand;
   const toCall = bbId === "you" ? 0 : BIG_BLIND - players.you.chipsInHand;
@@ -320,6 +329,7 @@ function dealHand(state) {
     deck, board: [],
     players,
     dealerId,
+    blinds: { dealerId, sbId, bbId },
     pot,
     toCall: Math.max(0, toCall),
     handsPlayed: state.handsPlayed + 1,
@@ -348,7 +358,7 @@ function applyYourAction(state, type, raiseBy = 0) {
   let pot = state.pot;
 
   if (type === "fold") {
-    players = { ...players, you: { ...you, folded: true } };
+    players = withAction(players, "you", "Folded", { folded: true });
     return resolveAfterFold({ ...state, players, log: [`You fold.`, ...state.log] });
   }
 
@@ -358,7 +368,8 @@ function applyYourAction(state, type, raiseBy = 0) {
   else if (type === "raise") { const desired = state.toCall + raiseBy; amount = Math.min(desired, available); note = amount < desired ? `You go all-in for ${amount}.` : `You raise to ${amount}.`; }
   else note = "You check.";
 
-  players = { ...players, you: { ...you, chipsInHand: you.chipsInHand + amount } };
+  const yourAction = type === "check" ? "Checked" : type === "call" ? `Called ${amount}` : `Raised, put in ${amount}`;
+  players = withAction(players, "you", yourAction, { chipsInHand: you.chipsInHand + amount });
   pot += amount;
   const log = [note, ...state.log];
   const next = { ...state, players, pot, log, toCall: 0, awaitingRaiseResponse: false };
@@ -387,10 +398,10 @@ function runBotsThenAdvance(state) {
     const bot = players[id];
     if (bot.folded || bot.eliminated) continue;
     const decision = decideBotAction(bot, state.board);
-    if (decision.type === "fold") { players = { ...players, [id]: { ...bot, folded: true } }; log.unshift(`${bot.name} folds.`); continue; }
-    if (decision.type === "check") { log.unshift(`${bot.name} checks.`); continue; }
+    if (decision.type === "fold") { players = withAction(players, id, "Folded", { folded: true }); log.unshift(`${bot.name} folds.`); continue; }
+    if (decision.type === "check") { players = withAction(players, id, "Checked"); log.unshift(`${bot.name} checks.`); continue; }
     const callAmount = decision.type === "raise" ? decision.amount : Math.min(BIG_BLIND, bot.stack - bot.chipsInHand);
-    const updatedBot = { ...bot, chipsInHand: bot.chipsInHand + callAmount };
+    const updatedBot = { ...bot, chipsInHand: bot.chipsInHand + callAmount, lastAction: decision.type === "raise" ? `Bet ${callAmount}` : `Called ${callAmount}` };
     players = { ...players, [id]: updatedBot };
     pot += callAmount;
     if (decision.type === "raise") raisers.push(bot.name);
@@ -430,6 +441,7 @@ function dealNextStreet(state) {
   return {
     ...state,
     deck, board, street,
+    players: clearActions(state.players),
     toCall: 0,
     advice: computeAdvice(state.players.you.hole, board, state.pot, 0, opponents),
     explainer: null,
@@ -456,14 +468,14 @@ function resolveAfterFold(state) {
   const log = [...state.log];
   if (winnerId) log.unshift(`${settled[winnerId].name} wins the pot (${state.pot}) — ${describeHand(state.players[winnerId].hole, board)}`);
 
-  return finishHand({ ...state, players: settled, board, log, netDelta: -you.chipsInHand, lastHandResult: captureHandResult(state.players, state.pot, winnerId), showdown: buildShowdown(state.players, contenders, board) });
+  return finishHand({ ...state, players: settled, board, log, netDelta: -you.chipsInHand, lastHandResult: captureHandResult(state.players, state.pot, winnerId, state.prevStacks), showdown: buildShowdown(state.players, contenders, board) });
 }
 
 function awardUncontestedWin(state) {
   const you = state.players.you;
   const settled = settleStacks(state.players, "you", state.pot);
   const log = [`All opponents folded — you win the pot uncontested.`, ...state.log];
-  return finishHand({ ...state, players: settled, log, netDelta: state.pot - you.chipsInHand, youWon: true, lastHandResult: captureHandResult(state.players, state.pot, "you"), showdown: buildShowdown(state.players, ["you"], state.board) });
+  return finishHand({ ...state, players: settled, log, netDelta: state.pot - you.chipsInHand, youWon: true, lastHandResult: captureHandResult(state.players, state.pot, "you", state.prevStacks), showdown: buildShowdown(state.players, ["you"], state.board) });
 }
 
 function resolveShowdown(state) {
@@ -484,7 +496,7 @@ function resolveShowdown(state) {
     ...state.log,
   ];
 
-  return finishHand({ ...state, players: settled, log, netDelta: (youWon ? state.pot : 0) - you.chipsInHand, youWon, lastHandResult: captureHandResult(state.players, state.pot, winnerId), showdown: buildShowdown(state.players, contenders, state.board) });
+  return finishHand({ ...state, players: settled, log, netDelta: (youWon ? state.pot : 0) - you.chipsInHand, youWon, lastHandResult: captureHandResult(state.players, state.pot, winnerId, state.prevStacks), showdown: buildShowdown(state.players, contenders, state.board) });
 }
 
 /** Give the pot to `winnerId`, zero everyone's chipsInHand, leave others' stacks as-is (already reduced when they bet is NOT the model — see note). */
@@ -523,9 +535,9 @@ function buildShowdown(players, contenderIds, board) {
   return { winner, compare: { ...yours, name: you.folded ? "You (folded)" : "You" }, compareTitle: "Your hand" };
 }
 
-function captureHandResult(players, pot, winnerId) {
+function captureHandResult(players, pot, winnerId, prevStacks) {
   const contributions = Object.fromEntries(PLAYER_ORDER.map((id) => [id, players[id].chipsInHand]));
-  return { pot, contributions, winnerId };
+  return { pot, contributions, winnerId, prevStacks };
 }
 
 function finishHand(state) {
@@ -710,10 +722,6 @@ function ShowdownPanel({ showdown }) {
   );
 }
 
-function ActionButton({ onClick, label, color }) {
-  return <button onClick={onClick} style={{ background: color, color: "#f2e9d8", border: "none", padding: "10px 18px", borderRadius: 4, cursor: "pointer", fontFamily: "inherit", fontSize: 14 }}>{label}</button>;
-}
-
 function Panel({ title, children }) {
   return (
     <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: 16 }}>
@@ -723,37 +731,194 @@ function Panel({ title, children }) {
   );
 }
 
-function Scoreboard({ players, prevStacks, lastHandResult }) {
-  const ranked = PLAYER_ORDER.map((id) => players[id]).sort((a, b) => b.stack - a.stack);
+const TOTAL_CHIPS = STARTING_STACK * PLAYER_ORDER.length;
+const GREEN = "#6fbf73", RED = "#e07a6a";
+
+/** Visual scoreboard: rank badge, stack bar (share of all chips), change from last hand, and the working. */
+function Scoreboard({ players, lastHandResult, title = "Scoreboard" }) {
+  const prevStacks = lastHandResult ? lastHandResult.prevStacks : null;
+  const afterHand = (p) => {
+    if (!lastHandResult) return p.stack;
+    const put = lastHandResult.contributions[p.id];
+    return prevStacks[p.id] - put + (lastHandResult.winnerId === p.id ? lastHandResult.pot : 0);
+  };
+  const ranked = PLAYER_ORDER.map((id) => ({ ...players[id], stack: afterHand(players[id]) })).sort((a, b) => b.stack - a.stack);
+  const total = ranked.reduce((sum, p) => sum + p.stack, 0);
   return (
-    <Panel title="Scoreboard">
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
+    <Panel title={title}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {ranked.map((p, i) => {
           const prev = prevStacks ? prevStacks[p.id] : null;
-          const delta = prev !== null ? p.stack - prev : null;
-          const contribution = lastHandResult ? lastHandResult.contributions[p.id] : null;
+          const delta = prev !== null ? p.stack - prev : 0;
+          const put = lastHandResult ? lastHandResult.contributions[p.id] : 0;
           const won = lastHandResult && lastHandResult.winnerId === p.id;
+          const isYou = p.id === "you";
           return (
-            <div key={p.id} style={{ padding: "4px 0", color: p.eliminated ? "#f2e9d855" : p.id === "you" ? COLORS.gold : "inherit", textDecoration: p.eliminated ? "line-through" : "none" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: p.id === "you" && !p.eliminated ? "bold" : "normal" }}>
-                <span>{i + 1}. {p.name}{p.eliminated ? " (out)" : ""}</span>
-                <span>
-                  {delta !== null && <span style={{ opacity: .7, fontWeight: "normal", marginRight: 8 }}>{prev} {delta >= 0 ? "+" : ""}{delta} →</span>}
-                  {p.stack}
-                </span>
+            <div key={p.id} style={{ opacity: p.eliminated ? .4 : 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 30, height: 30, borderRadius: 15, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "bold", fontSize: 14, background: i === 0 ? COLORS.gold : "#f2e9d822", color: i === 0 ? "#0a2921" : "#f2e9d8" }}>{i + 1}</div>
+                <div style={{ flex: 1, fontSize: 16, fontWeight: isYou ? "bold" : "normal", color: isYou ? COLORS.gold : "inherit" }}>
+                  {p.name}{won ? " 🏆" : ""}{p.eliminated ? " — out" : ""}
+                </div>
+                {prev !== null && delta !== 0 && (
+                  <span style={{ fontSize: 13, fontWeight: "bold", padding: "3px 8px", borderRadius: 10, background: delta > 0 ? "#6fbf7333" : "#e07a6a33", color: delta > 0 ? GREEN : RED }}>
+                    {delta > 0 ? "+" : ""}{delta}
+                  </span>
+                )}
+                <div style={{ fontSize: 20, fontWeight: "bold", minWidth: 52, textAlign: "right" }}>{p.stack}</div>
               </div>
-              {contribution !== null && contribution >= 0 && prev !== null && (
-                <div style={{ fontSize: 11, opacity: .55, marginTop: 2 }}>
-                  {won
-                    ? `${prev} − ${contribution} (put in) + ${lastHandResult.pot} (pot) = ${p.stack}`
-                    : contribution > 0 ? `${prev} − ${contribution} (put in) = ${p.stack}` : `no change`}
+              <div style={{ height: 8, borderRadius: 4, background: "#f2e9d814", margin: "6px 0 4px 40px", overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${(p.stack / TOTAL_CHIPS) * 100}%`, background: isYou ? COLORS.gold : "#7fa8c9", borderRadius: 4 }} />
+              </div>
+              {prev !== null && (
+                <div style={{ fontSize: 12, opacity: .6, marginLeft: 40 }}>
+                  {won ? `${prev} − ${put} put in + ${lastHandResult.pot} pot = ${p.stack}`
+                    : put > 0 ? `${prev} − ${put} put in = ${p.stack}` : "no change"}
                 </div>
               )}
             </div>
           );
         })}
+        <div style={{ fontSize: 12, opacity: .55, textAlign: "right" }}>Total chips in play: {total} of {TOTAL_CHIPS}</div>
       </div>
     </Panel>
+  );
+}
+
+/** Full-screen scoreboard you can open any time, then return to the game. */
+function ScoresOverlay(props) {
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 50, overflowY: "auto", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", padding: "20px 12px" }}>
+      <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+        <Scoreboard {...props} title="Scores after last hand" />
+        <BigButton onClick={props.onClose} label="Back to game" color={COLORS.gold} dark tall />
+      </div>
+    </div>
+  );
+}
+
+/** Round poker-chip badge, e.g. SB 25 / BB 50 / D. */
+function ChipBadge({ text, color, size = 34, ink = "#fff" }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, borderRadius: size / 2, background: color, color: ink, fontSize: size * 0.32, fontWeight: "bold", border: "3px dashed #ffffffaa", boxShadow: "0 2px 4px rgba(0,0,0,.4)", lineHeight: 1.05, textAlign: "center", flexShrink: 0 }}>{text}</span>
+  );
+}
+const BLIND_STYLE = { sb: { label: "SB", amount: SMALL_BLIND, color: "#3a6fb0" }, bb: { label: "BB", amount: BIG_BLIND, color: "#b04a3a" } };
+
+function positionsFor(id, blinds) {
+  if (!blinds) return [];
+  const out = [];
+  if (blinds.dealerId === id) out.push(<ChipBadge key="d" text="D" color="#d4af7a" ink="#0a2921" size={30} />);
+  if (blinds.sbId === id) out.push(<ChipBadge key="sb" text={<>SB<br />25</>} color={BLIND_STYLE.sb.color} size={34} />);
+  if (blinds.bbId === id) out.push(<ChipBadge key="bb" text={<>BB<br />50</>} color={BLIND_STYLE.bb.color} size={34} />);
+  return out;
+}
+
+/** Big blind / small blind banner for you. */
+function YourBlindBanner({ blinds }) {
+  const kind = blinds && (blinds.bbId === "you" ? "bb" : blinds.sbId === "you" ? "sb" : null);
+  if (!kind) return null;
+  const b = BLIND_STYLE[kind];
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 10, background: `${b.color}33`, border: `2px solid ${b.color}`, marginBottom: 14 }}>
+      <ChipBadge text={<>{b.label}<br />{b.amount}</>} color={b.color} size={46} />
+      <div style={{ fontSize: 15 }}>
+        You posted the <strong>{kind === "bb" ? "Big Blind" : "Small Blind"} ({b.amount})</strong>
+        <div style={{ fontSize: 12, opacity: .7 }}>Already counted in what you've put in.</div>
+      </div>
+    </div>
+  );
+}
+
+/** Pot as a stack of chips with the number, plus players still in. */
+function PotDisplay({ pot, playersIn, playersTotal }) {
+  const chips = Math.min(8, Math.max(1, Math.round(pot / 50)));
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 12, background: "#00000033", border: `1px solid ${COLORS.border}`, marginBottom: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ position: "relative", width: 40, height: 24 + chips * 4 }}>
+          {Array.from({ length: chips }, (_, i) => (
+            <div key={i} style={{ position: "absolute", bottom: i * 4, left: 0, width: 40, height: 12, borderRadius: "50%", background: i % 2 ? "#b04a3a" : COLORS.gold, border: "2px solid #0a2921" }} />
+          ))}
+        </div>
+        <div>
+          <div style={{ fontSize: 11, opacity: .6, letterSpacing: 1.5 }}>POT</div>
+          <div style={{ fontSize: 28, fontWeight: "bold", color: COLORS.gold, lineHeight: 1 }}>{pot}</div>
+        </div>
+      </div>
+      <div style={{ textAlign: "right" }}>
+        <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", marginBottom: 4 }}>
+          {Array.from({ length: playersTotal }, (_, i) => (
+            <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: i < playersIn ? GREEN : "#f2e9d822" }} />
+          ))}
+        </div>
+        <div style={{ fontSize: 13 }}><strong>{playersIn}</strong> of {playersTotal} still in</div>
+      </div>
+    </div>
+  );
+}
+
+/** Your chips this hand: put in (gold) vs left (green) as one bar. */
+function YourChipsBar({ putIn, stack }) {
+  const left = Math.max(0, stack - putIn);
+  const pct = stack > 0 ? (putIn / stack) * 100 : 0;
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 6 }}>
+        <span>Put in: <strong style={{ color: COLORS.gold }}>{putIn}</strong></span>
+        <span>Left: <strong style={{ color: GREEN }}>{left}</strong></span>
+      </div>
+      <div style={{ height: 14, borderRadius: 7, background: "#6fbf7344", overflow: "hidden", display: "flex" }}>
+        <div style={{ width: `${pct}%`, background: COLORS.gold }} />
+        <div style={{ flex: 1, background: GREEN }} />
+      </div>
+    </div>
+  );
+}
+
+/** One tile per player: position chips, status, last action, put in and chips left. */
+function PlayerStatus({ players, blinds, stage }) {
+  const statusOf = (p) => {
+    if (p.eliminated) return { text: "Out", color: "#f2e9d855" };
+    if (p.folded) return { text: "Folded", color: RED };
+    if (stage === "betting" && p.stack - p.chipsInHand <= 0) return { text: "All-in", color: COLORS.gold };
+    return { text: stage === "betting" ? "In" : "Stayed to the end", color: GREEN };
+  };
+  return (
+    <Panel title="Players">
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {PLAYER_ORDER.map((id) => {
+          const p = players[id];
+          const st = statusOf(p);
+          const isYou = id === "you";
+          return (
+            <div key={id} style={{ padding: 10, borderRadius: 10, border: `2px solid ${isYou ? COLORS.gold : st.color === GREEN ? "#6fbf7366" : "#f2e9d822"}`, background: p.folded || p.eliminated ? "#00000022" : "#f2e9d80a", opacity: p.eliminated ? .5 : 1 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, minHeight: 34 }}>
+                <strong style={{ fontSize: 16, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
+                <span style={{ display: "flex", gap: 4 }}>{!p.eliminated && positionsFor(id, blinds)}</span>
+              </div>
+              <div style={{ fontSize: 13, fontWeight: "bold", color: st.color, margin: "4px 0" }}>● {st.text}</div>
+              <div style={{ fontSize: 12, opacity: .8, minHeight: 16 }}>{p.lastAction && p.lastAction !== "Folded" && p.lastAction !== "Out" ? p.lastAction : ""}</div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 6 }}>
+                <span>In: <strong style={{ color: COLORS.gold }}>{stage === "betting" ? p.chipsInHand : 0}</strong></span>
+                <span>Left: <strong style={{ color: GREEN }}>{Math.max(0, p.stack - (stage === "betting" ? p.chipsInHand : 0))}</strong></span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
+
+/** Two-option switch, e.g. Players | Log. */
+function Segmented({ options, value, onChange }) {
+  return (
+    <div style={{ display: "flex", borderRadius: 12, border: `2px solid ${COLORS.gold}`, overflow: "hidden" }}>
+      {options.map((o) => (
+        <button key={o.value} onClick={() => onChange(o.value)} style={{ flex: 1, minHeight: 48, border: "none", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation", background: value === o.value ? COLORS.gold : "transparent", color: value === o.value ? "#0a2921" : "#f2e9d8" }}>{o.label}</button>
+      ))}
+    </div>
   );
 }
 
@@ -790,23 +955,34 @@ function TierTable({ currentTier }) {
 function PokerTrainer() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [helpEnabled, setHelpEnabled] = React.useState(true);
+  const [showScores, setShowScores] = React.useState(false);
+  const [sideView, setSideView] = React.useState("players"); // "players" | "log"
   const { stage, street, board, players, pot, toCall, log, advice, explainer, gameOverMessage, pendingGameOverMessage, handsPlayed, handsWon, netChips } = state;
   const you = players.you;
   const currentTier = board.length === 0 && you.hole.length ? preflopTier(you.hole).tier : null;
-  const opponentsLeft = PLAYER_ORDER.filter((id) => id !== "you" && !players[id].folded && !players[id].eliminated).length;
-  const postedBlind = you.chipsInHand > 0 && stage === "betting" && street === "preflop" ? you.chipsInHand : 0;
+  const playersIn = PLAYER_ORDER.filter((id) => !players[id].folded && !players[id].eliminated).length;
+  const playersTotal = PLAYER_ORDER.filter((id) => !players[id].eliminated).length;
+  const scoreProps = { players, lastHandResult: state.lastHandResult };
 
   return (
     <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", fontFamily: "Georgia, serif", color: "#f2e9d8", padding: "16px 12px" }}>
       <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
 
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 10 }}>
-          <h1 style={{ fontSize: 19, margin: 0, color: COLORS.gold, letterSpacing: .5 }}>Hold'em Trainer</h1>
-          <div style={{ fontSize: 12, opacity: .85, textAlign: "right" }}>
-            <div>Chips: {you.stack} ({netChips >= 0 ? "+" : ""}{netChips})</div>
-            <div>Hands: {handsWon}/{handsPlayed} won</div>
+          <div>
+            <h1 style={{ fontSize: 19, margin: 0, color: COLORS.gold, letterSpacing: .5 }}>Hold'em Trainer</h1>
+            <div style={{ fontSize: 10, opacity: .45, marginTop: 2 }}>{VERSION}</div>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ fontSize: 12, opacity: .85, textAlign: "right" }}>
+              <div>Chips: {you.stack} ({netChips >= 0 ? "+" : ""}{netChips})</div>
+              <div>Hands: {handsWon}/{handsPlayed} won</div>
+            </div>
+            <button onClick={() => setShowScores(true)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: `2px solid ${COLORS.gold}`, background: "transparent", color: COLORS.gold, fontFamily: "inherit", fontSize: 15, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" }}>Scores</button>
           </div>
         </header>
+
+        {showScores && <ScoresOverlay {...scoreProps} onClose={() => setShowScores(false)} />}
 
         {stage === "gameover" && (
           <div style={{ textAlign: "center", padding: "32px 0" }}>
@@ -814,7 +990,7 @@ function PokerTrainer() {
             <BigButton onClick={() => dispatch({ type: "NEW_GAME" })} label="Start New Game" color={COLORS.gold} dark tall />
           </div>
         )}
-        {stage === "gameover" && <Scoreboard players={players} prevStacks={state.prevStacks} lastHandResult={state.lastHandResult} />}
+        {stage === "gameover" && <Scoreboard {...scoreProps} />}
 
         {(stage === "idle" || stage === "resolved") && (
           <div style={{ textAlign: "center", padding: "24px 0" }}>
@@ -825,7 +1001,7 @@ function PokerTrainer() {
         )}
 
         {(stage === "resolved" || stage === "gameover") && <ShowdownPanel showdown={state.showdown} />}
-        {(stage === "idle" || stage === "resolved") && <Scoreboard players={players} prevStacks={state.prevStacks} lastHandResult={state.lastHandResult} />}
+        {(stage === "idle" || stage === "resolved") && <Scoreboard {...scoreProps} />}
 
         {stage === "betting" && (
           <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: 16 }}>
@@ -836,22 +1012,14 @@ function PokerTrainer() {
             </div>
 
             <div style={{ fontSize: 11, opacity: .65, textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>Your hand</div>
-            <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
               {you.hole.map((c, i) => <CardView key={i} card={c} />)}
+              <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>{positionsFor("you", state.blinds)}</span>
             </div>
 
-            <div style={{ fontSize: 13, opacity: .85, marginBottom: 8 }}>
-              Pot: <strong>{pot}</strong> &nbsp;•&nbsp; Opponents still in: {opponentsLeft}
-            </div>
-            <div style={{ fontSize: 13, marginBottom: 14, color: COLORS.gold }}>
-              You've put in this hand: <strong>{you.chipsInHand}</strong>
-            </div>
-
-            {postedBlind > 0 && (
-              <div style={{ marginBottom: 16, padding: "10px 14px", background: "#3a2a1a44", border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 13 }}>
-                You posted a blind — included in the total above.
-              </div>
-            )}
+            {street === "preflop" && <YourBlindBanner blinds={state.blinds} />}
+            <PotDisplay pot={pot} playersIn={playersIn} playersTotal={playersTotal} />
+            <YourChipsBar putIn={you.chipsInHand} stack={you.stack} />
 
             {you.stack - you.chipsInHand > 0 ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
@@ -878,7 +1046,8 @@ function PokerTrainer() {
           </div>
         )}
 
-        <LogPanel log={log} />
+        <Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Hand log" }]} value={sideView} onChange={setSideView} />
+        {sideView === "players" ? <PlayerStatus players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
         {helpEnabled && <TierTable currentTier={currentTier} />}
       </div>
     </div>
