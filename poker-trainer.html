@@ -219,7 +219,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v39";
+const VERSION = "v41";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -817,6 +817,77 @@ function reducer(state, action) {
   }
 }
 
+/* ---- board dangers: what opponents could have, judged only from the shared cards ---- */
+const RANK_LABEL = { 1: "A", 11: "J", 12: "Q", 13: "K", 14: "A" };
+const rankLabel = (v) => RANK_LABEL[v] || String(v);
+const SUIT_NAME = { "♠": "spades", "♥": "hearts", "♦": "diamonds", "♣": "clubs" };
+
+/** Returns warnings, most serious first: { level: "danger" | "watch", short, text, beatsYou }. */
+function boardThreats(board, hole) {
+  if (board.length < 3) return [];
+  const yours = hole.length ? bestHand([...hole, ...board]).value[0] : -1;
+  const yourName = yours >= 0 ? CATEGORY_NAMES[yours] : "";
+  const out = [];
+  const vsYou = (cat) => yours >= 0 && yours < cat;
+
+  // flush: 3+ of one suit on the board means two of that suit in someone's hand makes a flush
+  for (const suit of SUITS) {
+    const n = board.filter((c) => c.s === suit).length;
+    const mine = hole.filter((c) => c.s === suit);
+    if (n >= 3) {
+      const need = n >= 5 ? "Every player has this flush — highest card of the suit wins" : n === 4 ? `Anyone holding just one ${suit} has a flush` : `Anyone holding two ${suit} has a flush`;
+      const youHaveIt = n + mine.length >= 5;
+      const nut = mine.some((c) => c.r === "A");
+      const note = youHaveIt ? (nut ? " You have the best possible flush (ace)." : " You have a flush too, but a higher one could beat you.") : vsYou(5) ? ` That beats your ${yourName.toLowerCase()}.` : "";
+      out.push({ level: youHaveIt ? "good" : "danger", short: youHaveIt ? `You have a flush ${suit}` : `Flush possible ${suit}`, text: `${n} ${SUIT_NAME[suit]} on the board. ${need}.${note}`, beatsYou: !youHaveIt && vsYou(5) });
+    } else if (n === 2 && board.length < 5) {
+      out.push({ level: "watch", short: `Flush draw ${suit}`, text: `Two ${SUIT_NAME[suit]} on the board. Another ${suit} would give anyone holding two ${SUIT_NAME[suit]} a flush.`, beatsYou: false });
+    }
+  }
+
+  // straight: any 5-rank window with 3+ ranks on the board (ace counts high and low)
+  const ranks = new Set(board.flatMap((c) => (c.r === "A" ? [14, 1] : [RANK_VAL[c.r]])));
+  const needs = [];
+  let boardStraight = false;
+  for (let lo = 10; lo >= 1; lo--) {
+    const win = [4, 3, 2, 1, 0].map((k) => lo + k);
+    const missing = win.filter((v) => !ranks.has(v));
+    if (missing.length === 0) boardStraight = true;
+    else if (missing.length <= 2) needs.push(missing.map(rankLabel).join("-"));
+  }
+  const uniqNeeds = [...new Set(needs)];
+  if (boardStraight || uniqNeeds.length) {
+    const yourStraight = yours === 4;
+    const singles = uniqNeeds.filter((n) => !n.includes("-"));
+    const doubles = uniqNeeds.filter((n) => n.includes("-"));
+    const orList = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}` : xs[0]);
+    const how = singles.length
+      ? `Four cards close in rank — anyone holding a ${orList(singles)} has a straight.`
+      : `Cards close in rank. Holding ${orList(doubles.slice(0, 3))}${doubles.length > 3 ? " (and others)" : ""} makes a straight.`;
+    const note = yourStraight ? " You have a straight — make sure a higher one isn't possible." : vsYou(4) ? ` That beats your ${yourName.toLowerCase()}.` : "";
+    out.push({ level: yourStraight ? "good" : "danger", short: yourStraight ? "You have a straight" : "Straight possible",
+      text: (boardStraight ? "The board itself is a straight — everyone has at least that." : how) + note,
+      beatsYou: !yourStraight && vsYou(4) });
+  }
+
+  // paired board: full house / four of a kind become possible
+  const counts = {};
+  board.forEach((c) => (counts[c.r] = (counts[c.r] || 0) + 1));
+  const pairs = Object.entries(counts).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1] || RANK_VAL[b[0]] - RANK_VAL[a[0]]);
+  if (pairs.length) {
+    const [r, n] = pairs[0];
+    const lbl = r === "T" ? "10" : r;
+    const text = n >= 3 ? `Three ${lbl}s on the board. One more ${lbl} is four of a kind; any pair makes a full house.`
+      : `Pair of ${lbl}s on the board. Anyone holding a ${lbl} has three of a kind, and a full house is possible.`;
+    const sharedPairOnly = yours === 1 && !hole.some((c) => c.r === r);
+    const extra = sharedPairOnly ? " That pair is on the board, so every player has it — on its own it's worth little, and your other cards decide."
+      : yours >= 0 && yours < 6 ? ` Your ${yourName.toLowerCase()} could be beaten by a full house.` : "";
+    out.push({ level: "danger", short: n >= 3 ? `Trips on board (${lbl})` : `Paired board (${lbl})`, text: text + extra, beatsYou: false });
+  }
+  const order = { danger: 0, good: 1, watch: 2 };
+  return out.sort((a, b) => order[a.level] - order[b.level]);
+}
+
 function qualitativeStrength(eq) {
   if (eq >= 65) return "high";
   if (eq >= 45) return "medium";
@@ -850,6 +921,8 @@ function buildExplainer(state) {
     : strength === "low" ? (advice.callAmt === 0 ? "Check, it's free" : "Fold — only continue if free")
     : (advice.callAmt === 0 ? "Check, it's free" : "Fold");
 
+  const danger = boardThreats(board, hole).find((t) => t.beatsYou);
+  if (danger) lines.push(`${danger.short} on the board — it would beat your hand, so be careful with big bets.`);
   lines.push(`Do: ${action}`);
   lines.push(`Why: ${
     strength === "high" ? "you're very likely ahead of what opponents are holding — build the pot while you have the edge."
@@ -1112,6 +1185,7 @@ function AdviceColumn({ lines }) {
   const price = strip(find("Price to call:"), "Price to call:");
   const why = strip(find("Why:"), "Why:");
   const raise = lines.find((l) => l.includes("raised this street"));
+  const danger = lines.find((l) => l.includes("it would beat your hand"));
   const level = quality ? quality.split(" ")[0] : "";
   const qColor = level === "high" ? GREEN : level === "medium" ? "#d99a4e" : RED;
   return (
@@ -1126,6 +1200,7 @@ function AdviceColumn({ lines }) {
       </div>
       {price && <div style={{ fontSize: 13 }}><span style={{ opacity: .6 }}>Price: </span>{price}</div>}
       {raise && <div style={{ fontSize: 13, color: RED }}>⚠ {raise}</div>}
+      {danger && <div style={{ fontSize: 13, color: RED }}>⚠ {danger}</div>}
       {why && <div style={{ fontSize: 13, opacity: .85, lineHeight: 1.45 }}>{why}</div>}
     </div>
   );
@@ -1134,7 +1209,24 @@ function AdviceColumn({ lines }) {
 /* ---- compact in-play layout (fits board, buttons and all players on one phone screen) ---- */
 
 /** Board on the left, your two cards on the right, one row. */
-function TableRow({ board, hole, street }) {
+const THREAT_COLOR = { danger: "#e07a6a", watch: "#d99a4e", good: "#6fbf73" };
+const THREAT_ICON = { danger: "⚠\uFE0E", watch: "⚠\uFE0E", good: "✓" };
+
+/** Short warning chips shown right under the shared cards. */
+function ThreatStrip({ threats }) {
+  if (!threats.length) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "-2px 0 10px" }}>
+      {threats.map((t) => (
+        <span key={t.short} style={{ fontSize: 13, fontWeight: "bold", padding: "4px 9px", borderRadius: 12, background: `${THREAT_COLOR[t.level]}2e`, color: THREAT_COLOR[t.level], border: `1px solid ${THREAT_COLOR[t.level]}77` }}>
+          {THREAT_ICON[t.level]} {t.short}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function TableRow({ board, hole, street, threats = [] }) {
   const label = (t) => <div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6, marginBottom: 4, textTransform: "uppercase" }}>{t}</div>;
   return (
     <div style={{ marginBottom: 10 }}>
@@ -1142,6 +1234,7 @@ function TableRow({ board, hole, street }) {
       <div style={{ display: "flex", gap: 5, minHeight: 56, alignItems: "center", marginBottom: 8 }}>
         {board.length ? board.map((c, i) => <CardView key={i} card={c} />) : <span style={{ opacity: .4, fontSize: 13 }}>no shared cards yet</span>}
       </div>
+      <ThreatStrip threats={threats} />
       {label("Your hand")}
       <div style={{ display: "flex", gap: 5 }}>{hole.map((c, i) => <CardView key={i} card={c} />)}</div>
     </div>
@@ -1239,9 +1332,28 @@ function PlayerGrid({ players, blinds, stage, showStyles }) {
 }
 
 /** Coaching area: Explain button lives here; advice + tiers appear only when asked. */
-function CoachingArea({ lines, open, currentTier, onExplain, onHide }) {
+function ThreatDetails({ threats, hasBoard }) {
+  if (!hasBoard) return null;
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 11, letterSpacing: 1.2, opacity: .6, marginBottom: 6 }}>WHAT OPPONENTS COULD HAVE <span style={{ opacity: .8 }}>(from the shared cards)</span></div>
+      {threats.length === 0
+        ? <div style={{ fontSize: 13, opacity: .8 }}>✓ No flush or straight possible, and the board isn't paired.</div>
+        : threats.map((t) => (
+          <div key={t.short} style={{ fontSize: 13, lineHeight: 1.4, padding: "6px 0", borderTop: "1px solid #f2e9d812" }}>
+            <strong style={{ color: THREAT_COLOR[t.level] }}>{THREAT_ICON[t.level]} {t.short}</strong>
+            {t.beatsYou && <span style={{ fontSize: 11, marginLeft: 6, padding: "1px 6px", borderRadius: 8, background: "#e07a6a", color: "#0a2921", fontWeight: "bold" }}>BEATS YOU</span>}
+            <div style={{ opacity: .85 }}>{t.text}</div>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+function CoachingArea({ lines, open, currentTier, onExplain, onHide, threats = [], hasBoard }) {
   return (
     <div style={{ padding: 12, borderRadius: 12, background: "#3a2a5a33", border: "1px solid #9a7ad455" }}>
+      <ThreatDetails threats={threats} hasBoard={hasBoard} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
         <div style={{ fontSize: 12, letterSpacing: 1.2, opacity: .7 }}>COACHING</div>
         <button onClick={open ? onHide : onExplain} style={{ minHeight: 46, padding: "0 20px", borderRadius: 10, border: "none", background: open ? "transparent" : "#5a4a7a", outline: open ? "1px solid #9a7ad4" : "none", color: "#f2e9d8", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" }}>{open ? "Hide" : "Explain"}</button>
@@ -1313,6 +1425,74 @@ function saveSettings(settings) {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* storage unavailable — settings just won't persist */ }
 }
 
+/* ---- hand rankings reference ---- */
+/** Best first. pct = chance a player's best 5 of 7 cards (2 own + 5 shared) is this hand. key = cards that make it. */
+const HAND_RANKINGS = [
+  { name: "Royal flush", cards: "A♠ K♠ Q♠ J♠ T♠", key: 5, pct: 0.0032, about: "A K Q J 10, all one suit" },
+  { name: "Straight flush", cards: "9♥ 8♥ 7♥ 6♥ 5♥", key: 5, pct: 0.0279, about: "Five in a row, all one suit" },
+  { name: "Four of a kind", cards: "7♣ 7♦ 7♥ 7♠ K♦", key: 4, pct: 0.168, about: "Four cards of the same rank" },
+  { name: "Full house", cards: "Q♠ Q♥ Q♦ 8♣ 8♠", key: 5, pct: 2.60, about: "Three of a kind plus a pair" },
+  { name: "Flush", cards: "A♦ J♦ 8♦ 5♦ 2♦", key: 5, pct: 3.03, about: "Any five of one suit" },
+  { name: "Straight", cards: "9♣ 8♦ 7♠ 6♥ 5♣", key: 5, pct: 4.62, about: "Five in a row, mixed suits" },
+  { name: "Three of a kind", cards: "5♠ 5♥ 5♦ K♣ 2♥", key: 3, pct: 4.83, about: "Three of the same rank" },
+  { name: "Two pair", cards: "J♠ J♦ 4♣ 4♥ A♠", key: 4, pct: 23.5, about: "Two different pairs" },
+  { name: "One pair", cards: "T♥ T♣ A♦ 7♠ 3♣", key: 2, pct: 43.8, about: "Two of the same rank" },
+  { name: "High card", cards: "A♣ J♦ 8♥ 5♠ 3♦", key: 1, pct: 17.4, about: "None of the above — highest card counts" },
+];
+const parseCards = (text) => text.split(" ").map((x) => ({ r: x[0], s: x.slice(1) }));
+const pctText = (p) => (p >= 1 ? `${p.toFixed(1)}%` : p >= 0.1 ? `${p.toFixed(2)}%` : `${p.toFixed(3)}%`);
+const oneIn = (p) => { const n = 100 / p; return n >= 1000 ? Math.round(n / 100) * 100 : n >= 10 ? Math.round(n) : Math.round(n * 10) / 10; };
+
+function MiniCard({ card, faded }) {
+  return (
+    <div style={{ width: 28, height: 38, borderRadius: 4, background: "#f2e9d8", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", lineHeight: 1, color: isRed(card.s) ? "#a33" : "#1a1a1a", fontWeight: "bold", fontSize: 13, opacity: faded ? .45 : 1, boxShadow: "0 1px 2px rgba(0,0,0,.4)" }}>
+      <span>{card.r === "T" ? "10" : card.r}</span><span style={{ fontSize: 13 }}>{card.s}</span>
+    </div>
+  );
+}
+
+/** Full-screen hand rankings: example cards, how often each happens, most likely highlighted. */
+function HandsOverlay({ onClose }) {
+  const top = Math.max(...HAND_RANKINGS.map((h) => h.pct));
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 50, overflowY: "auto", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", padding: "16px 10px" }}>
+      <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ fontSize: 22, color: COLORS.gold, fontWeight: "bold" }}>Hand rankings</div>
+        <div style={{ fontSize: 13, opacity: .75, lineHeight: 1.4 }}>Best at the top. The percentage is how often a player's best hand ends up as that type by the river, using all 7 cards. It's not the chance of winning.</div>
+        {HAND_RANKINGS.map((h, i) => {
+          const likely = h.pct === top;
+          return (
+            <div key={h.name} style={{ padding: "8px 10px", borderRadius: 10, border: `2px solid ${likely ? COLORS.gold : "#f2e9d81f"}`, background: likely ? "#d4af7a1f" : "#f2e9d808" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 24, height: 24, borderRadius: 12, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: "bold", background: i < 3 ? COLORS.gold : "#f2e9d822", color: i < 3 ? "#0a2921" : "#f2e9d8" }}>{i + 1}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 16, fontWeight: "bold", color: likely ? COLORS.gold : "inherit" }}>{h.name}{likely ? "  ◀ most likely" : ""}</div>
+                  <div style={{ fontSize: 11, opacity: .65 }}>{h.about}</div>
+                </div>
+                <div style={{ textAlign: "right", flexShrink: 0 }}>
+                  <div style={{ fontSize: 17, fontWeight: "bold" }}>{pctText(h.pct)}</div>
+                  <div style={{ fontSize: 10, opacity: .6 }}>1 in {oneIn(h.pct).toLocaleString()}</div>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, paddingLeft: 32 }}>
+                <div style={{ display: "flex", gap: 3 }}>{parseCards(h.cards).map((c, j) => <MiniCard key={j} card={c} faded={j >= h.key} />)}</div>
+                <div style={{ flex: 1, height: 8, borderRadius: 4, background: "#f2e9d814", overflow: "hidden" }}>
+                  <div style={{ height: "100%", width: `${Math.max(1.5, (h.pct / top) * 100)}%`, background: likely ? COLORS.gold : "#7fa8c9", borderRadius: 4 }} />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        <div style={{ fontSize: 12, opacity: .75, lineHeight: 1.5, padding: "4px 2px" }}>
+          <strong>Ties:</strong> same hand type → higher cards win. Full house compares the three first. Still equal → the highest leftover card (kicker) decides. Ace can be high (A K Q J 10) or low (5 4 3 2 A) in a straight. Suits never break ties — fully equal hands split the pot.
+          <div style={{ marginTop: 4, opacity: .8 }}>Faded cards are kickers, which only matter for ties.</div>
+        </div>
+        <BigButton onClick={onClose} label="Back to game" color={COLORS.gold} dark tall />
+      </div>
+    </div>
+  );
+}
+
 /* =========================================================================
    8. MAIN APP
    ========================================================================= */
@@ -1320,6 +1500,7 @@ function PokerTrainer() {
   const [state, dispatch] = useReducer(reducer, undefined, () => ({ ...initialState(), settings: loadSettings() }));
   const [showScores, setShowScores] = React.useState(false);
   const [showSettings, setShowSettings] = React.useState(false);
+  const [showHands, setShowHands] = React.useState(false);
   React.useEffect(() => saveSettings(state.settings), [state.settings]);
   const { coach: helpEnabled, view: sideView } = state.settings;
   const changeSettings = (patch) => dispatch({ type: "SET_SETTINGS", patch });
@@ -1329,28 +1510,33 @@ function PokerTrainer() {
   const playersIn = PLAYER_ORDER.filter((id) => !players[id].folded && !players[id].eliminated).length;
   const playersTotal = PLAYER_ORDER.filter((id) => !players[id].eliminated).length;
   const scoreProps = { players, lastHandResult: state.lastHandResult };
+  const threats = stage === "betting" ? boardThreats(board, you.hole) : [];
   const headerBtn = { minHeight: 44, padding: "0 12px", borderRadius: 10, border: `2px solid ${COLORS.gold}`, background: "transparent", color: COLORS.gold, fontFamily: "inherit", fontSize: 15, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" };
 
   return (
     <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", fontFamily: "Georgia, serif", color: "#f2e9d8", padding: "10px 8px" }}>
       <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
 
-        <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 10 }}>
-          <div>
-            <h1 style={{ fontSize: 18, margin: 0, color: COLORS.gold, letterSpacing: .3 }}>Hold'em Trainer</h1>
-            <div style={{ fontSize: 10, opacity: .45, marginTop: 2 }}>{VERSION} · {presetOf(state.settings) === "custom" ? "Custom" : presetOf(state.settings) === "easy" ? "Easy" : "Intermediate"}</div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <div style={{ fontSize: 11, opacity: .85, textAlign: "right" }}>
+        <header style={{ marginBottom: 4, borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 }}>
+            <div>
+              <h1 style={{ fontSize: 19, margin: 0, color: COLORS.gold, letterSpacing: .3 }}>Hold'em Trainer</h1>
+              <div style={{ fontSize: 10, opacity: .45, marginTop: 2 }}>{VERSION} · {presetOf(state.settings) === "custom" ? "Custom" : presetOf(state.settings) === "easy" ? "Easy" : "Intermediate"}</div>
+            </div>
+            <div style={{ fontSize: 12, opacity: .85, textAlign: "right" }}>
               <div>Chips: {you.stack} ({netChips >= 0 ? "+" : ""}{netChips})</div>
               <div>Won: {handsWon}/{handsPlayed}</div>
             </div>
-            <button onClick={() => setShowScores(true)} style={headerBtn}>Scores</button>
-            <button onClick={() => setShowSettings(true)} aria-label="Settings" style={{ ...headerBtn, padding: 0, width: 44, fontSize: 22 }}>⚙</button>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setShowScores(true)} style={{ ...headerBtn, flex: 1 }}>Scores</button>
+            <button onClick={() => setShowHands(true)} style={{ ...headerBtn, flex: 1 }}>Hands</button>
+            <button onClick={() => setShowSettings(true)} aria-label="Settings" style={{ ...headerBtn, padding: 0, width: 52, fontSize: 22 }}>⚙</button>
           </div>
         </header>
 
         {showScores && <ScoresOverlay {...scoreProps} onClose={() => setShowScores(false)} />}
+        {showHands && <HandsOverlay onClose={() => setShowHands(false)} />}
         {showSettings && <SettingsOverlay settings={state.settings} onChange={changeSettings} onClose={() => setShowSettings(false)} midHand={stage === "betting"} />}
 
         {stage === "gameover" && (
@@ -1374,7 +1560,7 @@ function PokerTrainer() {
 
         {stage === "betting" && (
           <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: 10 }}>
-            <TableRow board={board} hole={you.hole} street={street} />
+            <TableRow board={board} hole={you.hole} street={street} threats={helpEnabled ? threats : []} />
             <PotStrip pot={pot} playersIn={playersIn} playersTotal={playersTotal} blinds={state.blinds} putIn={you.chipsInHand} stack={you.stack} />
             {you.stack - you.chipsInHand > 0 ? (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1398,7 +1584,7 @@ function PokerTrainer() {
 
 
         {stage === "betting" && helpEnabled && (
-          <CoachingArea lines={explainer} open={!!state.explainerOpen} currentTier={you.hole.length ? preflopTier(you.hole).tier : null}
+          <CoachingArea lines={explainer} open={!!state.explainerOpen} currentTier={you.hole.length ? preflopTier(you.hole).tier : null} threats={threats} hasBoard={board.length >= 3}
             onExplain={() => dispatch({ type: "EXPLAIN" })} onHide={() => dispatch({ type: "HIDE_EXPLAIN" })} />
         )}
       </div>
