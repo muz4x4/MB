@@ -42,10 +42,23 @@ const cardStr = (c) => c.r + c.s;
 function buildDeck() {
   return SUITS.flatMap((s) => RANKS.map((r) => ({ r, s })));
 }
+/** Crypto-grade random integer in [0, max) — avoids weak Math.random patterns on some phones. */
+function randomInt(max) {
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const buf = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / max) * max;
+    do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+    return buf[0] % max;
+  }
+  return Math.floor(Math.random() * max);
+}
+const sameHole = (a, b) => a.length === 2 && b.length === 2 &&
+  new Set([...a, ...b].map(cardStr)).size === 2;
+
 function shuffle(cards) {
   const d = [...cards];
   for (let i = d.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [d[i], d[j]] = [d[j], d[i]];
   }
   return d;
@@ -278,7 +291,10 @@ function dealHand(state) {
 
   const snapshot = Object.fromEntries(PLAYER_ORDER.map((id) => [id, state.players[id].stack]));
 
-  const deck = shuffle(buildDeck());
+  let deck = shuffle(buildDeck());
+  const prevHole = state.players.you.hole;
+  // never deal you the exact same two cards as last hand
+  while (sameHole(prevHole, deck.slice(-2))) deck = shuffle(buildDeck());
   const dealerId = state.handsPlayed === 0 ? state.dealerId : nextActiveId(state.dealerId, state.players);
   const dealOrder = active.slice(active.indexOf(dealerId)).concat(active.slice(0, active.indexOf(dealerId)));
   const sbId = dealOrder[1 % dealOrder.length];
@@ -312,6 +328,7 @@ function dealHand(state) {
     explainer: null,
     gameOverMessage: null,
     prevStacks: snapshot,
+    showdown: null,
     raisersThisStreet: [],
   };
 }
@@ -439,14 +456,14 @@ function resolveAfterFold(state) {
   const log = [...state.log];
   if (winnerId) log.unshift(`${settled[winnerId].name} wins the pot (${state.pot}) — ${describeHand(state.players[winnerId].hole, board)}`);
 
-  return finishHand({ ...state, players: settled, board, log, netDelta: -you.chipsInHand, lastHandResult: captureHandResult(state.players, state.pot, winnerId) });
+  return finishHand({ ...state, players: settled, board, log, netDelta: -you.chipsInHand, lastHandResult: captureHandResult(state.players, state.pot, winnerId), showdown: buildShowdown(state.players, contenders, board) });
 }
 
 function awardUncontestedWin(state) {
   const you = state.players.you;
   const settled = settleStacks(state.players, "you", state.pot);
   const log = [`All opponents folded — you win the pot uncontested.`, ...state.log];
-  return finishHand({ ...state, players: settled, log, netDelta: state.pot - you.chipsInHand, youWon: true, lastHandResult: captureHandResult(state.players, state.pot, "you") });
+  return finishHand({ ...state, players: settled, log, netDelta: state.pot - you.chipsInHand, youWon: true, lastHandResult: captureHandResult(state.players, state.pot, "you"), showdown: buildShowdown(state.players, ["you"], state.board) });
 }
 
 function resolveShowdown(state) {
@@ -467,7 +484,7 @@ function resolveShowdown(state) {
     ...state.log,
   ];
 
-  return finishHand({ ...state, players: settled, log, netDelta: (youWon ? state.pot : 0) - you.chipsInHand, youWon, lastHandResult: captureHandResult(state.players, state.pot, winnerId) });
+  return finishHand({ ...state, players: settled, log, netDelta: (youWon ? state.pot : 0) - you.chipsInHand, youWon, lastHandResult: captureHandResult(state.players, state.pot, winnerId), showdown: buildShowdown(state.players, contenders, state.board) });
 }
 
 /** Give the pot to `winnerId`, zero everyone's chipsInHand, leave others' stacks as-is (already reduced when they bet is NOT the model — see note). */
@@ -480,6 +497,29 @@ function settleStacks(players, winnerId, pot) {
     out[id] = { ...p, stack: p.stack + delta, chipsInHand: 0 };
   }
   return out;
+}
+
+/** Rank contenders' best 5-card hands, best first. Each entry: { id, name, hole, cards, category }. */
+function rankHands(players, ids, board) {
+  if (board.length < 3) return [];
+  return ids
+    .map((id) => {
+      const { value, cards } = bestHand([...players[id].hole, ...board]);
+      return { id, name: players[id].name, hole: players[id].hole, cards, value, category: CATEGORY_NAMES[value[0]] };
+    })
+    .sort((a, b) => compareHand(b.value, a.value));
+}
+
+/** Winner + next-best hand for the end-of-hand display. If no one else was in, compare with your folded hand. */
+function buildShowdown(players, contenderIds, board) {
+  const ranked = rankHands(players, contenderIds, board);
+  if (!ranked.length) return null;
+  const winner = ranked[0];
+  let runnerUp = ranked[1] || null;
+  if (!runnerUp && !contenderIds.includes("you") && players.you.hole.length) {
+    runnerUp = { ...rankHands(players, ["you"], board)[0], name: "You (folded)" };
+  }
+  return { board, winner, runnerUp };
 }
 
 function captureHandResult(players, pot, winnerId) {
@@ -504,6 +544,7 @@ function finishHand(state) {
     handsWon: state.handsWon + (state.youWon ? 1 : 0),
     pendingGameOverMessage: gameOverMessage,
     lastHandResult: state.lastHandResult,
+    showdown: state.showdown || null,
   };
 }
 
@@ -597,6 +638,43 @@ function CardView({ card }) {
       <div>{card.r}</div>
       <div style={{ fontSize: 18, marginTop: -4 }}>{card.s}</div>
     </div>
+  );
+}
+
+function BigButton({ onClick, label, color }) {
+  return <button onClick={onClick} style={{ background: color, color: "#f2e9d8", border: "none", padding: "18px 8px", minHeight: 60, borderRadius: 10, cursor: "pointer", fontFamily: "inherit", fontSize: 17, fontWeight: "bold", touchAction: "manipulation", width: "100%" }}>{label}</button>;
+}
+
+/** One player's hand at showdown: best 5 cards (hole cards outlined gold). */
+function ShowdownHand({ title, entry, highlight }) {
+  const holeSet = new Set(entry.hole.map(cardStr));
+  return (
+    <div style={{ padding: 12, borderRadius: 8, border: `1px solid ${highlight ? "#d4af7a" : "#d4af7a33"}`, background: highlight ? "#d4af7a1a" : "transparent" }}>
+      <div style={{ fontSize: 13, marginBottom: 8 }}>
+        <span style={{ opacity: .65 }}>{title}: </span>
+        <strong style={{ color: highlight ? "#d4af7a" : "inherit" }}>{entry.name}</strong> — {entry.category}
+      </div>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {[...entry.cards].sort((a, b) => RANK_VAL[b.r] - RANK_VAL[a.r]).map((c, i) => (
+          <div key={i} style={{ borderRadius: 7, outline: holeSet.has(cardStr(c)) ? "3px solid #d4af7a" : "none", outlineOffset: 1 }}>
+            <CardView card={c} />
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 11, opacity: .55, marginTop: 6 }}>Hole cards: {entry.hole.map(cardStr).join(" ")} (gold outline = used in best hand)</div>
+    </div>
+  );
+}
+
+function ShowdownPanel({ showdown }) {
+  if (!showdown) return null;
+  return (
+    <Panel title="Hand result">
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <ShowdownHand title="Winner" entry={showdown.winner} highlight />
+        {showdown.runnerUp && <ShowdownHand title="Next best" entry={showdown.runnerUp} />}
+      </div>
+    </Panel>
   );
 }
 
@@ -719,6 +797,7 @@ function PokerTrainer() {
           </div>
         )}
 
+        {(stage === "resolved" || stage === "gameover") && <ShowdownPanel showdown={state.showdown} />}
         {(stage === "idle" || stage === "resolved") && <Scoreboard players={players} prevStacks={state.prevStacks} lastHandResult={state.lastHandResult} />}
 
         {stage === "betting" && (
@@ -751,14 +830,14 @@ function PokerTrainer() {
             )}
 
             {you.stack - you.chipsInHand > 0 ? (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-                <ActionButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} label="Fold" color="#8a3a3a" />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} label="Fold" color="#8a3a3a" />
                 {toCall === 0
-                  ? <ActionButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
-                  : <ActionButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
-                <ActionButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label={`Raise to ${Math.min(toCall + 50, you.stack)}`} color="#7a8a3a" />
-                <ActionButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label={`Raise to ${Math.min(toCall + 100, you.stack)}`} color="#8a7a3a" />
-                {helpEnabled && <ActionButton onClick={() => dispatch({ type: "EXPLAIN" })} label="Explain" color="#5a4a7a" />}
+                  ? <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
+                  : <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label={`Raise to ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label={`Raise to ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
+                {helpEnabled && <div style={{ gridColumn: "1 / -1" }}><BigButton onClick={() => dispatch({ type: "EXPLAIN" })} label="Explain" color="#5a4a7a" /></div>}
               </div>
             ) : (
               <div style={{ fontSize: 13, opacity: .7, marginBottom: 14 }}>
