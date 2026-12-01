@@ -511,15 +511,16 @@ function rankHands(players, ids, board) {
 }
 
 /** Winner + next-best hand for the end-of-hand display. If no one else was in, compare with your folded hand. */
+/** End-of-hand display: the winner plus a comparison hand.
+    You won → compare with the next-best hand still in. You lost → compare with your own hand. */
 function buildShowdown(players, contenderIds, board) {
+  const you = players.you;
+  if (board.length < 3) return { holeOnly: you.hole, youWon: contenderIds[0] === "you" }; // ended before the flop
   const ranked = rankHands(players, contenderIds, board);
-  if (!ranked.length) return null;
   const winner = ranked[0];
-  let runnerUp = ranked[1] || null;
-  if (!runnerUp && !contenderIds.includes("you") && players.you.hole.length) {
-    runnerUp = { ...rankHands(players, ["you"], board)[0], name: "You (folded)" };
-  }
-  return { board, winner, runnerUp };
+  if (winner.id === "you") return { winner: { ...winner, name: "You" }, compare: ranked[1] || null, compareTitle: "Next best" };
+  const yours = rankHands(players, ["you"], board)[0];
+  return { winner, compare: { ...yours, name: you.folded ? "You (folded)" : "You" }, compareTitle: "Your hand" };
 }
 
 function captureHandResult(players, pot, winnerId) {
@@ -641,8 +642,28 @@ function CardView({ card }) {
   );
 }
 
-function BigButton({ onClick, label, color }) {
-  return <button onClick={onClick} style={{ background: color, color: "#f2e9d8", border: "none", padding: "18px 8px", minHeight: 60, borderRadius: 10, cursor: "pointer", fontFamily: "inherit", fontSize: 17, fontWeight: "bold", touchAction: "manipulation", width: "100%" }}>{label}</button>;
+function BigButton({ onClick, label, sub, color, dark, tall }) {
+  return (
+    <button onClick={onClick} style={{ background: color, color: dark ? "#0a2921" : "#f2e9d8", border: "none", padding: "16px 8px", minHeight: tall ? 84 : 64, borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: tall ? 22 : 18, fontWeight: "bold", touchAction: "manipulation", width: "100%" }}>
+      {label}
+      {sub && <div style={{ fontSize: 12, fontWeight: "normal", opacity: .8, marginTop: 3 }}>{sub}</div>}
+    </button>
+  );
+}
+
+/** Large on/off pill for the help setting. */
+function HelpToggle({ on, onToggle }) {
+  return (
+    <button onClick={onToggle} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "12px 16px", minHeight: 56, borderRadius: 12, border: `2px solid ${on ? "#d4af7a" : "#f2e9d844"}`, background: on ? "#d4af7a22" : "transparent", color: "#f2e9d8", fontFamily: "inherit", fontSize: 16, cursor: "pointer", touchAction: "manipulation" }}>
+      <span>Coaching help</span>
+      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <strong style={{ color: on ? "#d4af7a" : "#f2e9d899" }}>{on ? "ON" : "OFF"}</strong>
+        <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? "#d4af7a" : "#f2e9d833", position: "relative", transition: "background .2s" }}>
+          <span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: "#f2e9d8", transition: "left .2s" }} />
+        </span>
+      </span>
+    </button>
+  );
 }
 
 /** One player's hand at showdown: best 5 cards (hole cards outlined gold). */
@@ -671,8 +692,19 @@ function ShowdownPanel({ showdown }) {
   return (
     <Panel title="Hand result">
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <ShowdownHand title="Winner" entry={showdown.winner} highlight />
-        {showdown.runnerUp && <ShowdownHand title="Next best" entry={showdown.runnerUp} />}
+        {showdown.holeOnly ? (
+          <div>
+            <div style={{ fontSize: 13, marginBottom: 8 }}>{showdown.youWon ? "You won before the flop — opponents folded." : "Hand ended before the flop."} Your hand:</div>
+            <div style={{ display: "flex", gap: 6 }}>{showdown.holeOnly.map((c, i) => <CardView key={i} card={c} />)}</div>
+          </div>
+        ) : (
+          <>
+            <ShowdownHand title="Winner" entry={showdown.winner} highlight />
+            {showdown.compare
+              ? <ShowdownHand title={showdown.compareTitle} entry={showdown.compare} />
+              : <div style={{ fontSize: 12, opacity: .6 }}>Opponents folded — their cards stay hidden.</div>}
+          </>
+        )}
       </div>
     </Panel>
   );
@@ -776,15 +808,10 @@ function PokerTrainer() {
           </div>
         </header>
 
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, opacity: .75, cursor: "pointer" }}>
-          <input type="checkbox" checked={helpEnabled} onChange={(e) => setHelpEnabled(e.target.checked)} />
-          Show help (tier highlight + Explain button)
-        </label>
-
         {stage === "gameover" && (
           <div style={{ textAlign: "center", padding: "32px 0" }}>
             <div style={{ fontSize: 18, color: COLORS.gold, marginBottom: 16, fontWeight: "bold" }}>{gameOverMessage}</div>
-            <ActionButton onClick={() => dispatch({ type: "NEW_GAME" })} label="Start New Game" color={COLORS.gold} />
+            <BigButton onClick={() => dispatch({ type: "NEW_GAME" })} label="Start New Game" color={COLORS.gold} dark tall />
           </div>
         )}
         {stage === "gameover" && <Scoreboard players={players} prevStacks={state.prevStacks} lastHandResult={state.lastHandResult} />}
@@ -792,8 +819,8 @@ function PokerTrainer() {
         {(stage === "idle" || stage === "resolved") && (
           <div style={{ textAlign: "center", padding: "24px 0" }}>
             {stage === "resolved" && pendingGameOverMessage
-              ? <ActionButton onClick={() => dispatch({ type: "CONTINUE" })} label="Continue" color={COLORS.gold} />
-              : <ActionButton onClick={() => dispatch({ type: "DEAL_HAND" })} label={stage === "idle" ? "Deal Hand" : "Deal Next Hand"} color={COLORS.gold} />}
+              ? <BigButton onClick={() => dispatch({ type: "CONTINUE" })} label="Continue" color={COLORS.gold} dark tall />
+              : <BigButton onClick={() => dispatch({ type: "DEAL_HAND" })} label={stage === "idle" ? "Deal Hand" : "Deal Next Hand"} color={COLORS.gold} dark tall />}
           </div>
         )}
 
@@ -819,9 +846,6 @@ function PokerTrainer() {
             <div style={{ fontSize: 13, marginBottom: 14, color: COLORS.gold }}>
               You've put in this hand: <strong>{you.chipsInHand}</strong>
             </div>
-            <div style={{ fontSize: 11, opacity: .55, marginBottom: 14 }}>
-              "Raise to X" is this street's bet level. Your hand total above adds up every street.
-            </div>
 
             {postedBlind > 0 && (
               <div style={{ marginBottom: 16, padding: "10px 14px", background: "#3a2a1a44", border: `1px solid ${COLORS.border}`, borderRadius: 6, fontSize: 13 }}>
@@ -835,9 +859,10 @@ function PokerTrainer() {
                 {toCall === 0
                   ? <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
                   : <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
-                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label={`Raise to ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
-                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label={`Raise to ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label="Raise 50" sub={`puts in ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
+                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
                 {helpEnabled && <div style={{ gridColumn: "1 / -1" }}><BigButton onClick={() => dispatch({ type: "EXPLAIN" })} label="Explain" color="#5a4a7a" /></div>}
+                <div style={{ gridColumn: "1 / -1" }}><HelpToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} /></div>
               </div>
             ) : (
               <div style={{ fontSize: 13, opacity: .7, marginBottom: 14 }}>
