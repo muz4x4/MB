@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v31";
+const VERSION = "v32";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -663,16 +663,16 @@ function BigButton({ onClick, label, sub, color, dark, tall }) {
   );
 }
 
-/** Large on/off pill for the help setting. */
-function HelpToggle({ on, onToggle }) {
+/** Compact coach on/off switch that sits on the same line as Players | Hand log. */
+function CoachToggle({ on, onToggle }) {
   return (
-    <button onClick={onToggle} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "12px 16px", minHeight: 56, borderRadius: 12, border: `2px solid ${on ? "#d4af7a" : "#f2e9d844"}`, background: on ? "#d4af7a22" : "transparent", color: "#f2e9d8", fontFamily: "inherit", fontSize: 16, cursor: "pointer", touchAction: "manipulation" }}>
-      <span>Coaching help</span>
-      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <strong style={{ color: on ? "#d4af7a" : "#f2e9d899" }}>{on ? "ON" : "OFF"}</strong>
-        <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? "#d4af7a" : "#f2e9d833", position: "relative", transition: "background .2s" }}>
-          <span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: "#f2e9d8", transition: "left .2s" }} />
-        </span>
+    <button onClick={onToggle} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 52, padding: "0 12px", borderRadius: 12, border: `2px solid ${on ? COLORS.gold : "#f2e9d844"}`, background: on ? "#d4af7a22" : "transparent", color: "#f2e9d8", fontFamily: "inherit", cursor: "pointer", touchAction: "manipulation", flexShrink: 0 }}>
+      <span style={{ textAlign: "left", lineHeight: 1.1 }}>
+        <span style={{ display: "block", fontSize: 13 }}>Coach</span>
+        <strong style={{ fontSize: 13, color: on ? COLORS.gold : "#f2e9d899" }}>{on ? "ON" : "OFF"}</strong>
+      </span>
+      <span style={{ width: 44, height: 26, borderRadius: 13, background: on ? COLORS.gold : "#f2e9d833", position: "relative" }}>
+        <span style={{ position: "absolute", top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: 10, background: "#f2e9d8", transition: "left .2s" }} />
       </span>
     </button>
   );
@@ -897,12 +897,9 @@ function PlayerStatus({ players, blinds, stage }) {
                 <strong style={{ fontSize: 16, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
                 <span style={{ display: "flex", gap: 4 }}>{!p.eliminated && positionsFor(id, blinds)}</span>
               </div>
-              <div style={{ fontSize: 13, fontWeight: "bold", color: st.color, margin: "4px 0" }}>● {st.text}</div>
-              <div style={{ fontSize: 12, opacity: .8, minHeight: 16 }}>{p.lastAction && p.lastAction !== "Folded" && p.lastAction !== "Out" ? p.lastAction : ""}</div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginTop: 6 }}>
-                <span>In: <strong style={{ color: COLORS.gold }}>{stage === "betting" ? p.chipsInHand : 0}</strong></span>
-                <span>Left: <strong style={{ color: GREEN }}>{Math.max(0, p.stack - (stage === "betting" ? p.chipsInHand : 0))}</strong></span>
-              </div>
+              <div style={{ fontSize: 14, fontWeight: "bold", color: st.color, margin: "4px 0" }}>● {st.text}</div>
+              <div style={{ fontSize: 13, opacity: .85, minHeight: 18 }}>{p.lastAction && p.lastAction !== "Folded" && p.lastAction !== "Out" ? p.lastAction : ""}</div>
+              <TileNumbers putIn={stage === "betting" ? p.chipsInHand : 0} stack={p.stack} />
             </div>
           );
         })}
@@ -911,12 +908,36 @@ function PlayerStatus({ players, blinds, stage }) {
   );
 }
 
+/** Big "in" and "left" numbers with a split bar underneath. */
+function TileNumbers({ putIn, stack }) {
+  const left = Math.max(0, stack - putIn);
+  const pct = stack > 0 ? (putIn / stack) * 100 : 0;
+  const block = (label, value, color, align) => (
+    <div style={{ textAlign: align }}>
+      <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6 }}>{label}</div>
+      <div style={{ fontSize: 26, fontWeight: "bold", color, lineHeight: 1.05 }}>{value}</div>
+    </div>
+  );
+  return (
+    <div style={{ marginTop: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+        {block("IN", putIn, COLORS.gold, "left")}
+        {block("LEFT", left, GREEN, "right")}
+      </div>
+      <div style={{ height: 8, borderRadius: 4, overflow: "hidden", display: "flex", marginTop: 6, background: "#f2e9d814" }}>
+        <div style={{ width: `${pct}%`, background: COLORS.gold }} />
+        <div style={{ flex: 1, background: stack > 0 ? GREEN : "transparent" }} />
+      </div>
+    </div>
+  );
+}
+
 /** Two-option switch, e.g. Players | Log. */
 function Segmented({ options, value, onChange }) {
   return (
     <div style={{ display: "flex", borderRadius: 12, border: `2px solid ${COLORS.gold}`, overflow: "hidden" }}>
       {options.map((o) => (
-        <button key={o.value} onClick={() => onChange(o.value)} style={{ flex: 1, minHeight: 48, border: "none", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation", background: value === o.value ? COLORS.gold : "transparent", color: value === o.value ? "#0a2921" : "#f2e9d8" }}>{o.label}</button>
+        <button key={o.value} onClick={() => onChange(o.value)} style={{ flex: 1, minHeight: 52, border: "none", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation", background: value === o.value ? COLORS.gold : "transparent", color: value === o.value ? "#0a2921" : "#f2e9d8" }}>{o.label}</button>
       ))}
     </div>
   );
@@ -932,20 +953,66 @@ function LogPanel({ log }) {
   );
 }
 
-function TierTable({ currentTier }) {
+const TIER_COLORS = { Premium: "#d4af7a", Good: "#6fbf73", Marginal: "#d99a4e", Weak: "#b0544a" };
+
+/** Right column: the four pre-flop tiers as coloured blocks, yours enlarged. */
+function TierLadder({ currentTier }) {
   return (
-    <Panel title="Pre-flop tiers">
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
-        {TIERS.map((row) => (
-          <div key={row.tier} style={{ padding: "6px 8px", borderRadius: 4, background: currentTier === row.tier ? "#d4af7a33" : "transparent", border: currentTier === row.tier ? "1px solid #d4af7a88" : "1px solid transparent" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: currentTier === row.tier ? "bold" : "normal", color: currentTier === row.tier ? COLORS.gold : "inherit" }}>
-              <span>{row.tier}</span><span>{row.pct}</span>
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6 }}>START TIERS</div>
+      {TIERS.map((row) => {
+        const mine = row.tier === currentTier;
+        const c = TIER_COLORS[row.tier];
+        return (
+          <div key={row.tier} style={{ borderRadius: 8, padding: mine ? "9px 8px" : "6px 8px", background: mine ? c : `${c}26`, border: `2px solid ${mine ? "#f2e9d8" : c + "66"}`, color: mine && (row.tier === "Premium" || row.tier === "Good") ? "#0a2921" : "#f2e9d8", boxShadow: mine ? "0 0 12px " + c : "none" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold", fontSize: mine ? 15 : 13 }}>
+              <span>{row.tier}{mine ? " ◀" : ""}</span><span>{row.pct}</span>
             </div>
-            <div style={{ fontSize: 11, opacity: .6 }}>{row.examples}</div>
+            <div style={{ fontSize: 10, opacity: mine ? .85 : .6 }}>{row.examples}</div>
           </div>
-        ))}
+        );
+      })}
+    </div>
+  );
+}
+
+/** Left column: the advice, action first and large. */
+function AdviceColumn({ lines }) {
+  if (!lines) return (
+    <div style={{ fontSize: 14, opacity: .65, lineHeight: 1.5 }}>Tap <strong>Explain</strong> for advice on this hand. It updates after each of your moves.</div>
+  );
+  const find = (prefix) => lines.find((l) => l.startsWith(prefix));
+  const strip = (l, prefix) => (l ? l.slice(prefix.length).trim() : null);
+  const doLine = strip(find("Do:"), "Do:");
+  const quality = strip(find("Hand quality:"), "Hand quality:");
+  const price = strip(find("Price to call:"), "Price to call:");
+  const why = strip(find("Why:"), "Why:");
+  const raise = lines.find((l) => l.includes("raised this street"));
+  const level = quality ? quality.split(" ")[0] : "";
+  const qColor = level === "high" ? GREEN : level === "medium" ? "#d99a4e" : RED;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div>
+        <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6 }}>DO THIS</div>
+        <div style={{ fontSize: 20, fontWeight: "bold", color: COLORS.gold, lineHeight: 1.15 }}>{doLine}</div>
       </div>
-    </Panel>
+      <div>
+        <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6 }}>HAND QUALITY</div>
+        <div style={{ fontSize: 15, fontWeight: "bold", color: qColor, textTransform: "capitalize" }}>{quality}</div>
+      </div>
+      {price && <div style={{ fontSize: 13 }}><span style={{ opacity: .6 }}>Price: </span>{price}</div>}
+      {raise && <div style={{ fontSize: 13, color: RED }}>⚠ {raise}</div>}
+      {why && <div style={{ fontSize: 13, opacity: .85, lineHeight: 1.45 }}>{why}</div>}
+    </div>
+  );
+}
+
+function CoachingPanel({ lines, currentTier }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 138px", gap: 12, padding: 12, borderRadius: 12, background: "#3a2a5a33", border: "1px solid #9a7ad455" }}>
+      <AdviceColumn lines={lines} />
+      <TierLadder currentTier={currentTier} />
+    </div>
   );
 }
 
@@ -1030,7 +1097,6 @@ function PokerTrainer() {
                 <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label="Raise 50" sub={`puts in ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
                 <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
                 {helpEnabled && <div style={{ gridColumn: "1 / -1" }}><BigButton onClick={() => dispatch({ type: "EXPLAIN" })} label="Explain" color="#5a4a7a" /></div>}
-                <div style={{ gridColumn: "1 / -1" }}><HelpToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} /></div>
               </div>
             ) : (
               <div style={{ fontSize: 13, opacity: .7, marginBottom: 14 }}>
@@ -1038,17 +1104,15 @@ function PokerTrainer() {
               </div>
             )}
 
-            {helpEnabled && explainer && (
-              <div style={{ padding: "12px 14px", background: "#3a2a5a33", border: "1px solid #9a7ad455", borderRadius: 6, fontSize: 13, lineHeight: 1.7 }}>
-                {explainer.map((l, i) => <div key={i} style={{ marginBottom: 6, fontWeight: l.startsWith("Do:") ? "bold" : "normal", color: l.startsWith("Do:") ? COLORS.gold : "inherit" }}>{l}</div>)}
-              </div>
-            )}
+            {helpEnabled && <CoachingPanel lines={explainer} currentTier={currentTier || (you.hole.length ? preflopTier(you.hole).tier : null)} />}
           </div>
         )}
 
-        <Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Hand log" }]} value={sideView} onChange={setSideView} />
+        <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
+          <CoachToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} />
+          <div style={{ flex: 1 }}><Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Log" }]} value={sideView} onChange={setSideView} /></div>
+        </div>
         {sideView === "players" ? <PlayerStatus players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
-        {helpEnabled && <TierTable currentTier={currentTier} />}
       </div>
     </div>
   );
