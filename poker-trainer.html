@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v36";
+const VERSION = "v37";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -229,6 +229,70 @@ function decideBotAction(bot, board) {
   if (eq > threshold) return { type: board.length === 0 || Math.random() > 0.5 ? "call" : "check" };
   if (Math.random() < bot.looseness * 0.25) return { type: "call" };
   return { type: "fold" };
+}
+
+/* =========================================================================
+   4b. SETTINGS & BOT BRAIN
+   ========================================================================= */
+const DEFAULT_SETTINGS = { fullRounds: false, variedBots: false, bluffing: false, view: "players", coach: true };
+const PRESETS = {
+  easy: { fullRounds: false, variedBots: false, bluffing: false },
+  intermediate: { fullRounds: true, variedBots: true, bluffing: true },
+};
+const presetOf = (st) => Object.keys(PRESETS).find((k) => Object.entries(PRESETS[k]).every(([key, v]) => st[key] === v)) || "custom";
+const MAX_BOT_RAISES = 3; // per street, stops endless raising wars
+
+/** Personalities used when "Varied player styles" is on. tight = how good a hand they need, aggr = how often/big they bet. */
+const STYLES = {
+  doug: { label: "Steady", tight: 0.5, aggr: 0.5, bluff: 0.12 },
+  pam: { label: "Rock", tight: 0.75, aggr: 0.25, bluff: 0.04 },
+  ray: { label: "Maniac", tight: 0.25, aggr: 0.85, bluff: 0.28 },
+};
+const roundChips = (x) => Math.max(BIG_BLIND, Math.round(x / 25) * 25);
+
+/** Varied-style decision: weighs hand strength against the price to call, with each player's personality. */
+function styledDecision(bot, ctx) {
+  const st = STYLES[bot.id];
+  const preflop = ctx.board.length === 0;
+  // strength = how good the hand is one-on-one (drives betting); eq = real chance vs everyone still in (drives calling)
+  const strength = preflop ? preflopTier(bot.hole).pct : estimateEquity(bot.hole, ctx.board, 1, 60);
+  const eq = preflop ? strength / Math.max(1, ctx.opponents * 0.7) : estimateEquity(bot.hole, ctx.board, Math.max(1, ctx.opponents), 60);
+  const potOdds = ctx.owed > 0 ? (ctx.owed / (ctx.pot + ctx.owed)) * 100 : 0;
+  const size = st.aggr > 0.7 ? roundChips(ctx.pot) : st.aggr < 0.35 ? BIG_BLIND : roundChips(ctx.pot / 2);
+  if (strength >= 78 - st.aggr * 30 && Math.random() < 0.3 + st.aggr * 0.7) return { type: "raise", size };
+  if (ctx.owed === 0) return strength >= 62 - st.aggr * 25 && Math.random() < st.aggr * 0.8 ? { type: "raise", size } : { type: "check" };
+  if (eq >= potOdds + (st.tight - 0.5) * 45) return { type: "call" };
+  if (Math.random() < (1 - st.tight) * 0.35) return { type: "call" }; // loose "curiosity" call
+  return { type: "fold" };
+}
+
+/** Every bot decision goes through here. With all options off it is exactly the original (Easy) behaviour. */
+function botBrain(bot, ctx, rules) {
+  let d = rules.variedBots ? styledDecision(bot, ctx) : { type: decideBotAction(bot, ctx.board).type, size: BIG_BLIND * 2 };
+  if (rules.bluffing && (d.type === "check" || d.type === "fold") && ctx.owed <= ctx.pot / 2) {
+    const rate = rules.variedBots ? STYLES[bot.id].bluff : 0.12;
+    if (Math.random() < (ctx.board.length >= 3 ? rate : rate / 2)) d = { type: "raise", size: roundChips(ctx.pot / 2), bluff: true };
+  }
+  // keep it legal: never fold for free, never check facing a bet, respect the raise cap
+  if (d.type === "raise" && ctx.raisesThisStreet >= MAX_BOT_RAISES) d = { type: "call" };
+  if (d.type === "fold" && ctx.owed === 0) d = { type: "check" };
+  if (d.type === "check" && ctx.owed > 0) d = { type: "call" };
+  if (d.type === "call" && ctx.owed === 0) d = { type: "check" };
+  return d;
+}
+
+/** Apply a bot's decision to the table. Returns the new players, chips added, a log line and whether it raised. */
+function applyBotMove(players, id, d, owed) {
+  const bot = players[id];
+  const name = bot.name;
+  if (d.type === "fold") return { players: withAction(players, id, "Folded", { folded: true }), added: 0, line: `${name} folds.`, raised: false };
+  if (d.type === "check") return { players: withAction(players, id, "Checked"), added: 0, line: `${name} checks.`, raised: false };
+  const available = bot.stack - bot.chipsInHand;
+  const amount = Math.min(d.type === "raise" ? owed + d.size : owed, available);
+  const raised = amount > owed;
+  const text = amount === available ? `All-in ${amount}` : raised ? `Raised, put in ${amount}` : `Called ${amount}`;
+  const line = raised ? (owed === 0 ? `${name} bets ${amount}.` : `${name} raises, putting in ${amount}.`) : `${name} calls ${amount}.`;
+  return { players: withAction(players, id, text, { chipsInHand: bot.chipsInHand + amount }), added: amount, line, raised };
 }
 
 /* =========================================================================
@@ -266,6 +330,10 @@ function initialState() {
     lastHandResult: null, // { pot, contributions: {id: amount}, winnerId }
     raisersThisStreet: [],
     awaitingRaiseResponse: false,
+    settings: { ...DEFAULT_SETTINGS },
+    handRules: { ...PRESETS.easy }, // copied from settings when each hand is dealt
+    queue: [],                       // full betting rounds: who still has to act this street
+    raiseCount: 0,
   };
 }
 
@@ -402,20 +470,14 @@ function runBotsThenAdvance(state) {
     const owed = Math.max(0, highest - bot.chipsInHand);
     const available = bot.stack - bot.chipsInHand;
     if (available <= 0) { players = withAction(players, id, "All-in"); continue; } // all-in: stays in, can't act
-    let type = decideBotAction(bot, state.board).type;
-    if (type === "fold" && owed === 0) type = "check";   // never fold when checking is free
-    if (type === "check" && owed > 0) type = "call";     // can't check facing a bet
-    if (type === "call" && owed === 0) type = "check";   // nothing to call
-    if (type === "fold") { players = withAction(players, id, "Folded", { folded: true }); log.unshift(`${bot.name} folds.`); continue; }
-    if (type === "check") { players = withAction(players, id, "Checked"); log.unshift(`${bot.name} checks.`); continue; }
-    const amount = Math.min(type === "raise" ? owed + BIG_BLIND * 2 : owed, available);
-    const allIn = amount === available;
-    const actionText = type === "raise" ? `Raised, put in ${amount}` : `Called ${amount}`;
-    players = withAction(players, id, allIn ? `All-in ${amount}` : actionText, { chipsInHand: bot.chipsInHand + amount });
-    pot += amount;
-    if (type === "raise") raisers.push(bot.name);
-    raiseTarget = Math.max(raiseTarget, players[id].chipsInHand);
-    log.unshift(type === "raise" ? `${bot.name} raises, putting in ${amount}.` : `${bot.name} calls ${amount}.`);
+    const live = PLAYER_ORDER.filter((pid) => !players[pid].folded && !players[pid].eliminated).length;
+    const d = botBrain(bot, { board: state.board, owed, pot, opponents: live - 1, raisesThisStreet: raisers.length }, state.handRules || PRESETS.easy);
+    const move = applyBotMove(players, id, d, owed);
+    players = move.players;
+    pot += move.added;
+    if (move.raised) raisers.push(bot.name);
+    if (!players[id].folded) raiseTarget = Math.max(raiseTarget, players[id].chipsInHand);
+    log.unshift(move.line);
   }
 
   const stillIn = activeIds(players).filter((id) => !players[id].folded);
@@ -458,6 +520,97 @@ function dealNextStreet(state) {
     raisersThisStreet: [],
     log: [`— ${street} —`, ...state.log],
   };
+}
+
+/* =========================================================================
+   5b. FULL BETTING ROUNDS — real table order; action continues until everyone
+       has matched the biggest bet or folded. Used when settings.fullRounds is on.
+   ========================================================================= */
+const canAct = (p) => !p.folded && !p.eliminated && p.stack - p.chipsInHand > 0;
+const seatsFrom = (startId) => { const i = PLAYER_ORDER.indexOf(startId); return [...PLAYER_ORDER.slice(i), ...PLAYER_ORDER.slice(0, i)]; };
+const seatAfter = (id) => PLAYER_ORDER[(PLAYER_ORDER.indexOf(id) + 1) % PLAYER_ORDER.length];
+const livePlayers = (players) => PLAYER_ORDER.filter((id) => !players[id].folded && !players[id].eliminated);
+const owedBy = (players, id) => Math.max(0, Math.max(...livePlayers(players).map((x) => players[x].chipsInHand)) - players[id].chipsInHand);
+
+/** Who must act this street, in table order from `startId`. If no betting is possible but you're
+    still in the hand, you get one turn anyway so each new card is shown before moving on. */
+function buildQueue(players, startId) {
+  let q = seatsFrom(startId).filter((id) => canAct(players[id]));
+  if (q.length <= 1 && q.every((id) => owedBy(players, id) === 0)) q = [];
+  if (!q.length && !players.you.folded && !players.you.eliminated) q = ["you"];
+  return q;
+}
+
+/** After a raise, everyone else who can still bet must respond, starting with the next seat. */
+const requeueAfterRaise = (players, raiserId) => seatsFrom(seatAfter(raiserId)).filter((id) => id !== raiserId && canAct(players[id]));
+
+function startHandFull(state) {
+  if (state.stage !== "betting") return state;
+  return runTable({ ...state, queue: buildQueue(state.players, seatAfter(state.blinds.bbId)), raiseCount: 0 });
+}
+
+function botActsFull(state, id) {
+  const owed = owedBy(state.players, id);
+  const ctx = { board: state.board, owed, pot: state.pot, opponents: livePlayers(state.players).length - 1, raisesThisStreet: state.raiseCount };
+  const move = applyBotMove(state.players, id, botBrain(state.players[id], ctx, state.handRules), owed);
+  return {
+    ...state,
+    players: move.players,
+    pot: state.pot + move.added,
+    log: [move.line, ...state.log],
+    queue: move.raised ? requeueAfterRaise(move.players, id) : state.queue.slice(1),
+    raiseCount: state.raiseCount + (move.raised ? 1 : 0),
+    raisersThisStreet: move.raised ? [...state.raisersThisStreet, state.players[id].name] : state.raisersThisStreet,
+  };
+}
+
+/** Pause for your decision: work out what you owe and refresh the advice. */
+function waitForYou(state) {
+  const toCall = owedBy(state.players, "you");
+  const opponents = livePlayers(state.players).length - 1;
+  return { ...state, stage: "betting", toCall, advice: computeAdvice(state.players.you.hole, state.board, state.pot, toCall, opponents) };
+}
+
+/** Run the table until it's your turn or the hand ends. */
+function runTable(state) {
+  let s = state;
+  for (let guard = 0; guard < 200; guard++) {
+    const live = livePlayers(s.players);
+    if (live.length === 1) return live[0] === "you" ? awardUncontestedWin(s) : resolveAfterFold(s);
+    if (!s.queue.length) {
+      if (s.street === "river") return resolveShowdown(s);
+      const next = dealNextStreet(s);
+      s = { ...next, queue: buildQueue(next.players, seatAfter(s.blinds.dealerId)), raiseCount: 0 };
+      continue;
+    }
+    if (s.queue[0] === "you") return waitForYou(s);
+    s = botActsFull(s, s.queue[0]);
+  }
+  return resolveShowdown({ ...s, log: ["(Betting stopped after too many actions.)", ...s.log] });
+}
+
+function applyYourActionFull(state, type, raiseBy = 0) {
+  const you = state.players.you;
+  if (type === "fold") {
+    return resolveAfterFold({ ...state, players: withAction(state.players, "you", "Folded", { folded: true }), log: ["You fold.", ...state.log] });
+  }
+  const owed = owedBy(state.players, "you");
+  const available = you.stack - you.chipsInHand;
+  const amount = type === "call" ? Math.min(owed, available) : type === "raise" ? Math.min(owed + raiseBy, available) : 0;
+  const raised = amount > owed;
+  const note = available <= 0 ? "You're all-in — next card."
+    : type === "check" ? "You check."
+    : amount === available ? `You go all-in for ${amount}.`
+    : raised ? `You raise, putting in ${amount}.` : `You call ${amount}.`;
+  const text = available <= 0 ? "All-in" : type === "check" ? "Checked" : raised ? `Raised, put in ${amount}` : `Called ${amount}`;
+  const players = withAction(state.players, "you", text, { chipsInHand: you.chipsInHand + amount });
+  return runTable({
+    ...state,
+    players,
+    pot: state.pot + amount,
+    log: [note, ...state.log],
+    queue: raised ? requeueAfterRaise(players, "you") : state.queue.slice(1),
+  });
 }
 
 /** Player folded: remaining bots play out (auto-completing the board) and best bot wins the pot. */
@@ -601,9 +754,14 @@ function checkGameOver(players) {
    ========================================================================= */
 function reducer(state, action) {
   switch (action.type) {
-    case "DEAL_HAND": return { ...dealHand(state), explainerOpen: false };
+    case "DEAL_HAND": {
+      const rules = { fullRounds: state.settings.fullRounds, variedBots: state.settings.variedBots, bluffing: state.settings.bluffing };
+      const dealt = dealHand({ ...state, handRules: rules });
+      return { ...(rules.fullRounds ? startHandFull(dealt) : dealt), explainerOpen: false };
+    }
+    case "SET_SETTINGS": return { ...state, settings: { ...state.settings, ...action.patch } };
     case "PLAYER_ACTION": {
-      const next = applyYourAction(state, action.action, action.raiseBy);
+      const next = (state.handRules.fullRounds ? applyYourActionFull : applyYourAction)(state, action.action, action.raiseBy);
       const keepOpen = state.explainerOpen && next.stage === "betting";
       return { ...next, explainer: keepOpen ? buildExplainer(next) : null, explainerOpen: keepOpen };
     }
@@ -612,7 +770,7 @@ function reducer(state, action) {
     case "CONTINUE": return state.pendingGameOverMessage
       ? { ...state, stage: "gameover", gameOverMessage: state.pendingGameOverMessage, pendingGameOverMessage: null }
       : state;
-    case "NEW_GAME": return initialState();
+    case "NEW_GAME": return { ...initialState(), settings: state.settings };
     default: return state;
   }
 }
@@ -680,21 +838,6 @@ function BigButton({ onClick, label, sub, color, dark, tall }) {
     <button onClick={onClick} style={{ background: color, color: dark ? "#0a2921" : "#f2e9d8", border: "none", padding: "16px 8px", minHeight: tall ? 84 : 64, borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: tall ? 22 : 18, fontWeight: "bold", touchAction: "manipulation", width: "100%" }}>
       {label}
       {sub && <div style={{ fontSize: 12, fontWeight: "normal", opacity: .8, marginTop: 3 }}>{sub}</div>}
-    </button>
-  );
-}
-
-/** Compact coach on/off switch that sits on the same line as Players | Hand log. */
-function CoachToggle({ on, onToggle }) {
-  return (
-    <button onClick={onToggle} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 52, padding: "0 12px", borderRadius: 12, border: `2px solid ${on ? COLORS.gold : "#f2e9d844"}`, background: on ? "#d4af7a22" : "transparent", color: "#f2e9d8", fontFamily: "inherit", cursor: "pointer", touchAction: "manipulation", flexShrink: 0 }}>
-      <span style={{ textAlign: "left", lineHeight: 1.1 }}>
-        <span style={{ display: "block", fontSize: 13 }}>Coach</span>
-        <strong style={{ fontSize: 13, color: on ? COLORS.gold : "#f2e9d899" }}>{on ? "ON" : "OFF"}</strong>
-      </span>
-      <span style={{ width: 44, height: 26, borderRadius: 13, background: on ? COLORS.gold : "#f2e9d833", position: "relative" }}>
-        <span style={{ position: "absolute", top: 3, left: on ? 21 : 3, width: 20, height: 20, borderRadius: 10, background: "#f2e9d8", transition: "left .2s" }} />
-      </span>
     </button>
   );
 }
@@ -987,7 +1130,7 @@ function ActButton({ onClick, label, sub, color }) {
 }
 
 /** Shorter player tiles: name, position chips, status, last action, big In / Left. */
-function PlayerGrid({ players, blinds, stage }) {
+function PlayerGrid({ players, blinds, stage, showStyles }) {
   const statusOf = (p) => {
     if (p.eliminated) return { text: "Out", color: "#f2e9d855" };
     if (p.folded) return { text: "Folded", color: RED };
@@ -1007,6 +1150,7 @@ function PlayerGrid({ players, blinds, stage }) {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 36, overflow: "visible" }}>
               <div style={{ lineHeight: 1.1 }}>
                 <strong style={{ fontSize: 15, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
+                {showStyles && STYLES[id] && <span style={{ fontSize: 11, opacity: .6 }}> · {STYLES[id].label}</span>}
                 <div style={{ fontSize: 12, fontWeight: "bold", color: st.color }}>● {st.text}</div>
               </div>
               <span style={{ display: "flex", gap: 3 }}>{!p.eliminated && positionsFor(id, blinds)}</span>
@@ -1045,20 +1189,80 @@ function CoachingArea({ lines, open, currentTier, onExplain, onHide }) {
   );
 }
 
+/** Big labelled on/off row for the settings screen. */
+function ToggleRow({ label, detail, on, onToggle }) {
+  return (
+    <button onClick={onToggle} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%", textAlign: "left", padding: "12px 14px", minHeight: 60, borderRadius: 12, border: `2px solid ${on ? COLORS.gold : "#f2e9d833"}`, background: on ? "#d4af7a1a" : "transparent", color: "#f2e9d8", fontFamily: "inherit", cursor: "pointer", touchAction: "manipulation" }}>
+      <span>
+        <span style={{ display: "block", fontSize: 16, fontWeight: "bold" }}>{label}</span>
+        {detail && <span style={{ display: "block", fontSize: 12, opacity: .65, marginTop: 2 }}>{detail}</span>}
+      </span>
+      <span style={{ width: 52, height: 30, borderRadius: 15, background: on ? COLORS.gold : "#f2e9d833", position: "relative", flexShrink: 0 }}>
+        <span style={{ position: "absolute", top: 3, left: on ? 25 : 3, width: 24, height: 24, borderRadius: 12, background: "#f2e9d8", transition: "left .2s" }} />
+      </span>
+    </button>
+  );
+}
+
+const SectionLabel = ({ children }) => <div style={{ fontSize: 12, letterSpacing: 1.2, opacity: .6, margin: "6px 0 -2px" }}>{children}</div>;
+
+/** Full-screen settings: difficulty, game options, display options. */
+function SettingsOverlay({ settings, onChange, onClose, midHand }) {
+  const preset = presetOf(settings);
+  const flip = (key) => onChange({ [key]: !settings[key] });
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 50, overflowY: "auto", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", padding: "20px 12px" }}>
+      <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ fontSize: 22, color: COLORS.gold, fontWeight: "bold" }}>Settings</div>
+
+        <SectionLabel>DIFFICULTY</SectionLabel>
+        <Segmented options={[{ value: "easy", label: "Easy" }, { value: "intermediate", label: "Intermediate" }]} value={preset} onChange={(v) => onChange(PRESETS[v])} />
+        <div style={{ fontSize: 12, opacity: .65 }}>
+          {preset === "easy" ? "Simple bots, one pass of betting per round." : preset === "intermediate" ? "Real betting rounds, distinct player styles and bluffs." : "Custom mix of the options below."}
+        </div>
+
+        <SectionLabel>GAME OPTIONS</SectionLabel>
+        <ToggleRow label="Full betting rounds" detail="Real table order; betting continues until everyone matches or folds." on={settings.fullRounds} onToggle={() => flip("fullRounds")} />
+        <ToggleRow label="Varied player styles" detail="Doug: Steady · Pam: Rock (tight) · Ray: Maniac (loose, aggressive)." on={settings.variedBots} onToggle={() => flip("variedBots")} />
+        <ToggleRow label="Bluffing" detail="Bots sometimes bet or raise with weak hands." on={settings.bluffing} onToggle={() => flip("bluffing")} />
+        {midHand && <div style={{ fontSize: 12, color: COLORS.gold }}>Game option changes start from the next hand.</div>}
+
+        <SectionLabel>DISPLAY</SectionLabel>
+        <Segmented options={[{ value: "players", label: "Show players" }, { value: "log", label: "Show hand log" }]} value={settings.view} onChange={(v) => onChange({ view: v })} />
+        <ToggleRow label="Coaching" detail="Explain button with advice and starting-hand tiers." on={settings.coach} onToggle={() => flip("coach")} />
+
+        <div style={{ marginTop: 8 }}><BigButton onClick={onClose} label="Back to game" color={COLORS.gold} dark tall /></div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- remember settings on this phone ---- */
+const SETTINGS_KEY = "holdem-trainer-settings";
+function loadSettings() {
+  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; } catch { return { ...DEFAULT_SETTINGS }; }
+}
+function saveSettings(settings) {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* storage unavailable — settings just won't persist */ }
+}
+
 /* =========================================================================
    8. MAIN APP
    ========================================================================= */
 function PokerTrainer() {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
-  const [helpEnabled, setHelpEnabled] = React.useState(true);
+  const [state, dispatch] = useReducer(reducer, undefined, () => ({ ...initialState(), settings: loadSettings() }));
   const [showScores, setShowScores] = React.useState(false);
-  const [sideView, setSideView] = React.useState("players"); // "players" | "log"
+  const [showSettings, setShowSettings] = React.useState(false);
+  React.useEffect(() => saveSettings(state.settings), [state.settings]);
+  const { coach: helpEnabled, view: sideView } = state.settings;
+  const changeSettings = (patch) => dispatch({ type: "SET_SETTINGS", patch });
   const { stage, street, board, players, pot, toCall, log, advice, explainer, gameOverMessage, pendingGameOverMessage, handsPlayed, handsWon, netChips } = state;
   const you = players.you;
   const currentTier = board.length === 0 && you.hole.length ? preflopTier(you.hole).tier : null;
   const playersIn = PLAYER_ORDER.filter((id) => !players[id].folded && !players[id].eliminated).length;
   const playersTotal = PLAYER_ORDER.filter((id) => !players[id].eliminated).length;
   const scoreProps = { players, lastHandResult: state.lastHandResult };
+  const headerBtn = { minHeight: 44, padding: "0 12px", borderRadius: 10, border: `2px solid ${COLORS.gold}`, background: "transparent", color: COLORS.gold, fontFamily: "inherit", fontSize: 15, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" };
 
   return (
     <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", fontFamily: "Georgia, serif", color: "#f2e9d8", padding: "10px 8px" }}>
@@ -1066,19 +1270,21 @@ function PokerTrainer() {
 
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 10 }}>
           <div>
-            <h1 style={{ fontSize: 19, margin: 0, color: COLORS.gold, letterSpacing: .5 }}>Hold'em Trainer</h1>
-            <div style={{ fontSize: 10, opacity: .45, marginTop: 2 }}>{VERSION}</div>
+            <h1 style={{ fontSize: 18, margin: 0, color: COLORS.gold, letterSpacing: .3 }}>Hold'em Trainer</h1>
+            <div style={{ fontSize: 10, opacity: .45, marginTop: 2 }}>{VERSION} · {presetOf(state.settings) === "custom" ? "Custom" : presetOf(state.settings) === "easy" ? "Easy" : "Intermediate"}</div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div style={{ fontSize: 12, opacity: .85, textAlign: "right" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ fontSize: 11, opacity: .85, textAlign: "right" }}>
               <div>Chips: {you.stack} ({netChips >= 0 ? "+" : ""}{netChips})</div>
-              <div>Hands: {handsWon}/{handsPlayed} won</div>
+              <div>Won: {handsWon}/{handsPlayed}</div>
             </div>
-            <button onClick={() => setShowScores(true)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: `2px solid ${COLORS.gold}`, background: "transparent", color: COLORS.gold, fontFamily: "inherit", fontSize: 15, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" }}>Scores</button>
+            <button onClick={() => setShowScores(true)} style={headerBtn}>Scores</button>
+            <button onClick={() => setShowSettings(true)} aria-label="Settings" style={{ ...headerBtn, padding: 0, width: 44, fontSize: 22 }}>⚙</button>
           </div>
         </header>
 
         {showScores && <ScoresOverlay {...scoreProps} onClose={() => setShowScores(false)} />}
+        {showSettings && <SettingsOverlay settings={state.settings} onChange={changeSettings} onClose={() => setShowSettings(false)} midHand={stage === "betting"} />}
 
         {stage === "gameover" && (
           <div style={{ textAlign: "center", padding: "32px 0" }}>
@@ -1121,12 +1327,8 @@ function PokerTrainer() {
           </div>
         )}
 
-        {sideView === "players" ? <PlayerGrid players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
+        {sideView === "players" ? <PlayerGrid players={players} blinds={state.blinds} stage={stage} showStyles={state.handRules.variedBots} /> : <LogPanel log={log} />}
 
-        <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
-          <div style={{ flex: 1 }}><Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Log" }]} value={sideView} onChange={setSideView} /></div>
-          <CoachToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} />
-        </div>
 
         {stage === "betting" && helpEnabled && (
           <CoachingArea lines={explainer} open={!!state.explainerOpen} currentTier={you.hole.length ? preflopTier(you.hole).tier : null}
