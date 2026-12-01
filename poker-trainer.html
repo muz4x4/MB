@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v34";
+const VERSION = "v35";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -916,17 +916,13 @@ function AdviceColumn({ lines }) {
 function TableRow({ board, hole, street }) {
   const label = (t) => <div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6, marginBottom: 4, textTransform: "uppercase" }}>{t}</div>;
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-      <div>
-        {label(`Board · ${street}`)}
-        <div style={{ display: "flex", gap: 4, minHeight: 56, alignItems: "center" }}>
-          {board.length ? board.map((c, i) => <CardView key={i} card={c} />) : <span style={{ opacity: .4, fontSize: 13 }}>no cards yet</span>}
-        </div>
+    <div style={{ marginBottom: 10 }}>
+      {label(`Shared cards · ${street}`)}
+      <div style={{ display: "flex", gap: 5, minHeight: 56, alignItems: "center", marginBottom: 8 }}>
+        {board.length ? board.map((c, i) => <CardView key={i} card={c} />) : <span style={{ opacity: .4, fontSize: 13 }}>no shared cards yet</span>}
       </div>
-      <div style={{ paddingLeft: 10, borderLeft: "1px solid #d4af7a33" }}>
-        {label("Your hand")}
-        <div style={{ display: "flex", gap: 4 }}>{hole.map((c, i) => <CardView key={i} card={c} />)}</div>
-      </div>
+      {label("Your hand")}
+      <div style={{ display: "flex", gap: 5 }}>{hole.map((c, i) => <CardView key={i} card={c} />)}</div>
     </div>
   );
 }
@@ -997,7 +993,7 @@ function PlayerGrid({ players, blinds, stage }) {
         const action = p.lastAction && !["Folded", "Out"].includes(p.lastAction) ? p.lastAction : "";
         return (
           <div key={id} style={{ padding: "7px 9px", borderRadius: 10, border: `2px solid ${isYou ? COLORS.gold : st.color === GREEN ? "#6fbf7355" : "#f2e9d822"}`, background: p.folded || p.eliminated ? "#00000033" : "#f2e9d80a", opacity: p.eliminated ? .45 : 1 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 30 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 36, overflow: "visible" }}>
               <div style={{ lineHeight: 1.1 }}>
                 <strong style={{ fontSize: 15, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
                 <div style={{ fontSize: 12, fontWeight: "bold", color: st.color }}>● {st.text}</div>
