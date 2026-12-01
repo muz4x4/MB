@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v33";
+const VERSION = "v34";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -397,16 +397,25 @@ function runBotsThenAdvance(state) {
     if (id === "you") continue;
     const bot = players[id];
     if (bot.folded || bot.eliminated) continue;
-    const decision = decideBotAction(bot, state.board);
-    if (decision.type === "fold") { players = withAction(players, id, "Folded", { folded: true }); log.unshift(`${bot.name} folds.`); continue; }
-    if (decision.type === "check") { players = withAction(players, id, "Checked"); log.unshift(`${bot.name} checks.`); continue; }
-    const callAmount = decision.type === "raise" ? decision.amount : Math.min(BIG_BLIND, bot.stack - bot.chipsInHand);
-    const updatedBot = { ...bot, chipsInHand: bot.chipsInHand + callAmount, lastAction: decision.type === "raise" ? `Bet ${callAmount}` : `Called ${callAmount}` };
-    players = { ...players, [id]: updatedBot };
-    pot += callAmount;
-    if (decision.type === "raise") raisers.push(bot.name);
-    raiseTarget = Math.max(raiseTarget, updatedBot.chipsInHand);
-    log.unshift(decision.type === "raise" ? `${bot.name} bets ${callAmount}.` : `${bot.name} calls.`);
+    // what this bot must add to match the biggest total anyone still in has put in
+    const highest = Math.max(...PLAYER_ORDER.filter((pid) => !players[pid].folded && !players[pid].eliminated).map((pid) => players[pid].chipsInHand));
+    const owed = Math.max(0, highest - bot.chipsInHand);
+    const available = bot.stack - bot.chipsInHand;
+    if (available <= 0) { players = withAction(players, id, "All-in"); continue; } // all-in: stays in, can't act
+    let type = decideBotAction(bot, state.board).type;
+    if (type === "fold" && owed === 0) type = "check";   // never fold when checking is free
+    if (type === "check" && owed > 0) type = "call";     // can't check facing a bet
+    if (type === "call" && owed === 0) type = "check";   // nothing to call
+    if (type === "fold") { players = withAction(players, id, "Folded", { folded: true }); log.unshift(`${bot.name} folds.`); continue; }
+    if (type === "check") { players = withAction(players, id, "Checked"); log.unshift(`${bot.name} checks.`); continue; }
+    const amount = Math.min(type === "raise" ? owed + BIG_BLIND * 2 : owed, available);
+    const allIn = amount === available;
+    const actionText = type === "raise" ? `Raised, put in ${amount}` : `Called ${amount}`;
+    players = withAction(players, id, allIn ? `All-in ${amount}` : actionText, { chipsInHand: bot.chipsInHand + amount });
+    pot += amount;
+    if (type === "raise") raisers.push(bot.name);
+    raiseTarget = Math.max(raiseTarget, players[id].chipsInHand);
+    log.unshift(type === "raise" ? `${bot.name} raises, putting in ${amount}.` : `${bot.name} calls ${amount}.`);
   }
 
   const stillIn = activeIds(players).filter((id) => !players[id].folded);
@@ -582,12 +591,14 @@ function checkGameOver(players) {
    ========================================================================= */
 function reducer(state, action) {
   switch (action.type) {
-    case "DEAL_HAND": return dealHand(state);
+    case "DEAL_HAND": return { ...dealHand(state), explainerOpen: false };
     case "PLAYER_ACTION": {
       const next = applyYourAction(state, action.action, action.raiseBy);
-      return next.stage === "betting" ? { ...next, explainer: buildExplainer(next) } : next;
+      const keepOpen = state.explainerOpen && next.stage === "betting";
+      return { ...next, explainer: keepOpen ? buildExplainer(next) : null, explainerOpen: keepOpen };
     }
-    case "EXPLAIN": return { ...state, explainer: buildExplainer(state) };
+    case "EXPLAIN": return { ...state, explainer: buildExplainer(state), explainerOpen: true };
+    case "HIDE_EXPLAIN": return { ...state, explainer: null, explainerOpen: false };
     case "CONTINUE": return state.pendingGameOverMessage
       ? { ...state, stage: "gameover", gameOverMessage: state.pendingGameOverMessage, pendingGameOverMessage: null }
       : state;
@@ -821,124 +832,6 @@ function positionsFor(id, blinds) {
   return out;
 }
 
-/** Big blind / small blind banner for you. */
-function YourBlindBanner({ blinds }) {
-  const kind = blinds && (blinds.bbId === "you" ? "bb" : blinds.sbId === "you" ? "sb" : null);
-  if (!kind) return null;
-  const b = BLIND_STYLE[kind];
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 10, background: `${b.color}33`, border: `2px solid ${b.color}`, marginBottom: 14 }}>
-      <ChipBadge text={<>{b.label}<br />{b.amount}</>} color={b.color} size={46} />
-      <div style={{ fontSize: 15 }}>
-        You posted the <strong>{kind === "bb" ? "Big Blind" : "Small Blind"} ({b.amount})</strong>
-        <div style={{ fontSize: 12, opacity: .7 }}>Already counted in what you've put in.</div>
-      </div>
-    </div>
-  );
-}
-
-/** Pot as a stack of chips with the number, plus players still in. */
-function PotDisplay({ pot, playersIn, playersTotal }) {
-  const chips = Math.min(8, Math.max(1, Math.round(pot / 50)));
-  return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 12, background: "#00000033", border: `1px solid ${COLORS.border}`, marginBottom: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ position: "relative", width: 40, height: 24 + chips * 4 }}>
-          {Array.from({ length: chips }, (_, i) => (
-            <div key={i} style={{ position: "absolute", bottom: i * 4, left: 0, width: 40, height: 12, borderRadius: "50%", background: i % 2 ? "#b04a3a" : COLORS.gold, border: "2px solid #0a2921" }} />
-          ))}
-        </div>
-        <div>
-          <div style={{ fontSize: 11, opacity: .6, letterSpacing: 1.5 }}>POT</div>
-          <div style={{ fontSize: 28, fontWeight: "bold", color: COLORS.gold, lineHeight: 1 }}>{pot}</div>
-        </div>
-      </div>
-      <div style={{ textAlign: "right" }}>
-        <div style={{ display: "flex", gap: 4, justifyContent: "flex-end", marginBottom: 4 }}>
-          {Array.from({ length: playersTotal }, (_, i) => (
-            <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: i < playersIn ? GREEN : "#f2e9d822" }} />
-          ))}
-        </div>
-        <div style={{ fontSize: 13 }}><strong>{playersIn}</strong> of {playersTotal} still in</div>
-      </div>
-    </div>
-  );
-}
-
-/** Your chips this hand: put in (gold) vs left (green) as one bar. */
-function YourChipsBar({ putIn, stack }) {
-  const left = Math.max(0, stack - putIn);
-  const pct = stack > 0 ? (putIn / stack) * 100 : 0;
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 6 }}>
-        <span>Put in: <strong style={{ color: COLORS.gold }}>{putIn}</strong></span>
-        <span>Left: <strong style={{ color: GREEN }}>{left}</strong></span>
-      </div>
-      <div style={{ height: 14, borderRadius: 7, background: "#6fbf7344", overflow: "hidden", display: "flex" }}>
-        <div style={{ width: `${pct}%`, background: COLORS.gold }} />
-        <div style={{ flex: 1, background: GREEN }} />
-      </div>
-    </div>
-  );
-}
-
-/** One tile per player: position chips, status, last action, put in and chips left. */
-function PlayerStatus({ players, blinds, stage }) {
-  const statusOf = (p) => {
-    if (p.eliminated) return { text: "Out", color: "#f2e9d855" };
-    if (p.folded) return { text: "Folded", color: RED };
-    if (stage === "betting" && p.stack - p.chipsInHand <= 0) return { text: "All-in", color: COLORS.gold };
-    return { text: stage === "betting" ? "In" : "Stayed to the end", color: GREEN };
-  };
-  return (
-    <Panel title="Players">
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        {PLAYER_ORDER.map((id) => {
-          const p = players[id];
-          const st = statusOf(p);
-          const isYou = id === "you";
-          return (
-            <div key={id} style={{ padding: 10, borderRadius: 10, border: `2px solid ${isYou ? COLORS.gold : st.color === GREEN ? "#6fbf7366" : "#f2e9d822"}`, background: p.folded || p.eliminated ? "#00000022" : "#f2e9d80a", opacity: p.eliminated ? .5 : 1 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, minHeight: 34 }}>
-                <strong style={{ fontSize: 16, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
-                <span style={{ display: "flex", gap: 4 }}>{!p.eliminated && positionsFor(id, blinds)}</span>
-              </div>
-              <div style={{ fontSize: 14, fontWeight: "bold", color: st.color, margin: "4px 0" }}>● {st.text}</div>
-              <div style={{ fontSize: 13, opacity: .85, minHeight: 18 }}>{p.lastAction && p.lastAction !== "Folded" && p.lastAction !== "Out" ? p.lastAction : ""}</div>
-              <TileNumbers putIn={stage === "betting" ? p.chipsInHand : 0} stack={p.stack} />
-            </div>
-          );
-        })}
-      </div>
-    </Panel>
-  );
-}
-
-/** Big "in" and "left" numbers with a split bar underneath. */
-function TileNumbers({ putIn, stack }) {
-  const left = Math.max(0, stack - putIn);
-  const pct = stack > 0 ? (putIn / stack) * 100 : 0;
-  const block = (label, value, color, align) => (
-    <div style={{ textAlign: align }}>
-      <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6 }}>{label}</div>
-      <div style={{ fontSize: 26, fontWeight: "bold", color, lineHeight: 1.05 }}>{value}</div>
-    </div>
-  );
-  return (
-    <div style={{ marginTop: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-        {block("IN", putIn, COLORS.gold, "left")}
-        {block("LEFT", left, GREEN, "right")}
-      </div>
-      <div style={{ height: 8, borderRadius: 4, overflow: "hidden", display: "flex", marginTop: 6, background: "#f2e9d814" }}>
-        <div style={{ width: `${pct}%`, background: COLORS.gold }} />
-        <div style={{ flex: 1, background: stack > 0 ? GREEN : "transparent" }} />
-      </div>
-    </div>
-  );
-}
-
 /** Two-option switch, e.g. Players | Log. */
 function Segmented({ options, value, onChange }) {
   return (
@@ -975,10 +868,10 @@ function TierLadder({ currentTier }) {
         const c = TIER_COLORS[row.tier];
         return (
           <div key={row.tier} style={{ borderRadius: 8, padding: mine ? "9px 8px" : "6px 8px", background: mine ? c : `${c}26`, border: `2px solid ${mine ? "#f2e9d8" : c + "66"}`, color: mine && (row.tier === "Premium" || row.tier === "Good") ? "#0a2921" : "#f2e9d8", boxShadow: mine ? "0 0 12px " + c : "none" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: "bold", fontSize: mine ? 15 : 13 }}>
-              <span>{row.tier}{mine ? " ◀" : ""}</span><span>{row.pct}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 4, fontWeight: "bold", fontSize: 13, whiteSpace: "nowrap" }}>
+              <span>{row.tier}</span><span>{row.pct}</span>
             </div>
-            <div style={{ fontSize: 10, opacity: mine ? .85 : .6 }}>{row.examples}</div>
+            <div style={{ fontSize: 10, opacity: mine ? .9 : .6 }}>{mine ? "YOUR HAND · " : ""}{row.examples}</div>
           </div>
         );
       })}
@@ -1017,11 +910,130 @@ function AdviceColumn({ lines }) {
   );
 }
 
-function CoachingPanel({ lines, currentTier }) {
+/* ---- compact in-play layout (fits board, buttons and all players on one phone screen) ---- */
+
+/** Board on the left, your two cards on the right, one row. */
+function TableRow({ board, hole, street }) {
+  const label = (t) => <div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6, marginBottom: 4, textTransform: "uppercase" }}>{t}</div>;
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 138px", gap: 12, padding: 12, borderRadius: 12, background: "#3a2a5a33", border: "1px solid #9a7ad455" }}>
-      <AdviceColumn lines={lines} />
-      <TierLadder currentTier={currentTier} />
+    <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
+      <div>
+        {label(`Board · ${street}`)}
+        <div style={{ display: "flex", gap: 4, minHeight: 56, alignItems: "center" }}>
+          {board.length ? board.map((c, i) => <CardView key={i} card={c} />) : <span style={{ opacity: .4, fontSize: 13 }}>no cards yet</span>}
+        </div>
+      </div>
+      <div style={{ paddingLeft: 10, borderLeft: "1px solid #d4af7a33" }}>
+        {label("Your hand")}
+        <div style={{ display: "flex", gap: 4 }}>{hole.map((c, i) => <CardView key={i} card={c} />)}</div>
+      </div>
+    </div>
+  );
+}
+
+/** One strip: pot (chips + number + players in), your blind chip if posted, your In / Left. */
+function PotStrip({ pot, playersIn, playersTotal, blinds, putIn, stack }) {
+  const chips = Math.min(6, Math.max(1, Math.round(pot / 50)));
+  const blindKind = blinds && (blinds.bbId === "you" ? "bb" : blinds.sbId === "you" ? "sb" : null);
+  const left = Math.max(0, stack - putIn);
+  const pct = stack > 0 ? (putIn / stack) * 100 : 0;
+  return (
+    <div style={{ padding: "8px 10px", borderRadius: 10, background: "#00000033", border: `1px solid ${COLORS.border}`, marginBottom: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ position: "relative", width: 30, height: 12 + chips * 4 }}>
+            {Array.from({ length: chips }, (_, i) => (
+              <div key={i} style={{ position: "absolute", bottom: i * 4, width: 30, height: 10, borderRadius: "50%", background: i % 2 ? "#b04a3a" : COLORS.gold, border: "2px solid #0a2921" }} />
+            ))}
+          </div>
+          <div>
+            <div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6 }}>POT</div>
+            <div style={{ fontSize: 24, fontWeight: "bold", color: COLORS.gold, lineHeight: 1 }}>{pot}</div>
+            <div style={{ fontSize: 11, opacity: .75, marginTop: 2 }}>{playersIn} of {playersTotal} in</div>
+          </div>
+        </div>
+        {blindKind && (
+          <div style={{ textAlign: "center" }}>
+            <ChipBadge text={<>{BLIND_STYLE[blindKind].label}<br />{BLIND_STYLE[blindKind].amount}</>} color={BLIND_STYLE[blindKind].color} size={42} />
+            <div style={{ fontSize: 10, marginTop: 2, color: "#f2e9d8cc" }}>you posted</div>
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 12, textAlign: "right" }}>
+          <div><div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6 }}>YOU IN</div><div style={{ fontSize: 22, fontWeight: "bold", color: COLORS.gold, lineHeight: 1.05 }}>{putIn}</div></div>
+          <div><div style={{ fontSize: 10, letterSpacing: 1.2, opacity: .6 }}>LEFT</div><div style={{ fontSize: 22, fontWeight: "bold", color: GREEN, lineHeight: 1.05 }}>{left}</div></div>
+        </div>
+      </div>
+      <div style={{ height: 6, borderRadius: 3, overflow: "hidden", display: "flex", marginTop: 8 }}>
+        <div style={{ width: `${pct}%`, background: COLORS.gold }} />
+        <div style={{ flex: 1, background: GREEN }} />
+      </div>
+    </div>
+  );
+}
+
+function ActButton({ onClick, label, sub, color }) {
+  return (
+    <button onClick={onClick} style={{ background: color, color: "#f2e9d8", border: "none", minHeight: 54, padding: "6px 4px", borderRadius: 10, fontFamily: "inherit", fontSize: 17, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation", width: "100%" }}>
+      {label}{sub && <div style={{ fontSize: 11, fontWeight: "normal", opacity: .8 }}>{sub}</div>}
+    </button>
+  );
+}
+
+/** Shorter player tiles: name, position chips, status, last action, big In / Left. */
+function PlayerGrid({ players, blinds, stage }) {
+  const statusOf = (p) => {
+    if (p.eliminated) return { text: "Out", color: "#f2e9d855" };
+    if (p.folded) return { text: "Folded", color: RED };
+    if (stage === "betting" && p.stack - p.chipsInHand <= 0) return { text: "All-in", color: COLORS.gold };
+    return { text: stage === "betting" ? "In" : "To the end", color: GREEN };
+  };
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      {PLAYER_ORDER.map((id) => {
+        const p = players[id], st = statusOf(p), isYou = id === "you";
+        const putIn = stage === "betting" ? p.chipsInHand : 0;
+        const left = Math.max(0, p.stack - putIn);
+        const pct = p.stack > 0 ? (putIn / p.stack) * 100 : 0;
+        const action = p.lastAction && !["Folded", "Out"].includes(p.lastAction) ? p.lastAction : "";
+        return (
+          <div key={id} style={{ padding: "7px 9px", borderRadius: 10, border: `2px solid ${isYou ? COLORS.gold : st.color === GREEN ? "#6fbf7355" : "#f2e9d822"}`, background: p.folded || p.eliminated ? "#00000033" : "#f2e9d80a", opacity: p.eliminated ? .45 : 1 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 30 }}>
+              <div style={{ lineHeight: 1.1 }}>
+                <strong style={{ fontSize: 15, color: isYou ? COLORS.gold : "inherit" }}>{p.name}</strong>
+                <div style={{ fontSize: 12, fontWeight: "bold", color: st.color }}>● {st.text}</div>
+              </div>
+              <span style={{ display: "flex", gap: 3 }}>{!p.eliminated && positionsFor(id, blinds)}</span>
+            </div>
+            <div style={{ fontSize: 11, opacity: .8, height: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{action}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span><span style={{ fontSize: 10, opacity: .6 }}>IN </span><strong style={{ fontSize: 21, color: COLORS.gold }}>{putIn}</strong></span>
+              <span><span style={{ fontSize: 10, opacity: .6 }}>LEFT </span><strong style={{ fontSize: 21, color: GREEN }}>{left}</strong></span>
+            </div>
+            <div style={{ height: 5, borderRadius: 3, overflow: "hidden", display: "flex", marginTop: 3, background: "#f2e9d814" }}>
+              <div style={{ width: `${pct}%`, background: COLORS.gold }} />
+              <div style={{ flex: 1, background: p.stack > 0 ? GREEN : "transparent" }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Coaching area: Explain button lives here; advice + tiers appear only when asked. */
+function CoachingArea({ lines, open, currentTier, onExplain, onHide }) {
+  return (
+    <div style={{ padding: 12, borderRadius: 12, background: "#3a2a5a33", border: "1px solid #9a7ad455" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+        <div style={{ fontSize: 12, letterSpacing: 1.2, opacity: .7 }}>COACHING</div>
+        <button onClick={open ? onHide : onExplain} style={{ minHeight: 46, padding: "0 20px", borderRadius: 10, border: "none", background: open ? "transparent" : "#5a4a7a", outline: open ? "1px solid #9a7ad4" : "none", color: "#f2e9d8", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation" }}>{open ? "Hide" : "Explain"}</button>
+      </div>
+      {open && lines && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 138px", gap: 12, marginTop: 12 }}>
+          <AdviceColumn lines={lines} />
+          <TierLadder currentTier={currentTier} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1042,8 +1054,8 @@ function PokerTrainer() {
   const scoreProps = { players, lastHandResult: state.lastHandResult };
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", fontFamily: "Georgia, serif", color: "#f2e9d8", padding: "16px 12px" }}>
-      <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse at center, #0f3d2e 0%, #0a2921 60%, #071a15 100%)", fontFamily: "Georgia, serif", color: "#f2e9d8", padding: "10px 8px" }}>
+      <div style={{ maxWidth: 640, margin: "0 auto", display: "flex", flexDirection: "column", gap: 10 }}>
 
         <header style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 4, borderBottom: `1px solid ${COLORS.border}`, paddingBottom: 10 }}>
           <div>
@@ -1081,48 +1093,37 @@ function PokerTrainer() {
         {(stage === "idle" || stage === "resolved") && <Scoreboard {...scoreProps} />}
 
         {stage === "betting" && (
-          <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: 16 }}>
-            <div style={{ fontSize: 11, opacity: .65, textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>Board — {street}</div>
-            <div style={{ display: "flex", gap: 6, marginBottom: 18, minHeight: 50, flexWrap: "wrap" }}>
-              {board.map((c, i) => <CardView key={i} card={c} />)}
-              {!board.length && <span style={{ opacity: .4, fontSize: 13, alignSelf: "center" }}>— pre-flop —</span>}
-            </div>
-
-            <div style={{ fontSize: 11, opacity: .65, textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 8 }}>Your hand</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 14 }}>
-              {you.hole.map((c, i) => <CardView key={i} card={c} />)}
-              <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>{positionsFor("you", state.blinds)}</span>
-            </div>
-
-            {street === "preflop" && <YourBlindBanner blinds={state.blinds} />}
-            <PotDisplay pot={pot} playersIn={playersIn} playersTotal={playersTotal} />
-            <YourChipsBar putIn={you.chipsInHand} stack={you.stack} />
-
+          <div style={{ background: COLORS.panel, border: `1px solid ${COLORS.border}`, borderRadius: 10, padding: 10 }}>
+            <TableRow board={board} hole={you.hole} street={street} />
+            <PotStrip pot={pot} playersIn={playersIn} playersTotal={playersTotal} blinds={state.blinds} putIn={you.chipsInHand} stack={you.stack} />
             {you.stack - you.chipsInHand > 0 ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
-                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} label="Fold" color="#8a3a3a" />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} label="Fold" color="#8a3a3a" />
                 {toCall === 0
-                  ? <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
-                  : <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
-                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label="Raise 50" sub={`puts in ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
-                <BigButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
-                {helpEnabled && <div style={{ gridColumn: "1 / -1" }}><BigButton onClick={() => dispatch({ type: "EXPLAIN" })} label="Explain" color="#5a4a7a" /></div>}
+                  ? <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
+                  : <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
+                <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label="Raise 50" sub={`puts in ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
+                <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
               </div>
             ) : (
-              <div style={{ fontSize: 13, opacity: .7, marginBottom: 14 }}>
+              <div style={{ fontSize: 13, opacity: .7 }}>
                 No chips left — <button onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} style={{ background: "none", border: "none", color: COLORS.gold, textDecoration: "underline", cursor: "pointer", fontFamily: "inherit", fontSize: 13 }}>fold</button> to continue.
               </div>
             )}
-
-            {helpEnabled && <CoachingPanel lines={explainer} currentTier={currentTier || (you.hole.length ? preflopTier(you.hole).tier : null)} />}
           </div>
         )}
+
+        {sideView === "players" ? <PlayerGrid players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
 
         <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
           <div style={{ flex: 1 }}><Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Log" }]} value={sideView} onChange={setSideView} /></div>
           <CoachToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} />
         </div>
-        {sideView === "players" ? <PlayerStatus players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
+
+        {stage === "betting" && helpEnabled && (
+          <CoachingArea lines={explainer} open={!!state.explainerOpen} currentTier={you.hole.length ? preflopTier(you.hole).tier : null}
+            onExplain={() => dispatch({ type: "EXPLAIN" })} onHide={() => dispatch({ type: "HIDE_EXPLAIN" })} />
+        )}
       </div>
     </div>
   );
