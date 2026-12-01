@@ -208,7 +208,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v32";
+const VERSION = "v33";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -687,6 +687,13 @@ function ShowdownHand({ title, entry, highlight }) {
         <span style={{ opacity: .65 }}>{title}: </span>
         <strong style={{ color: highlight ? "#d4af7a" : "inherit" }}>{entry.name}</strong> — {entry.category}
       </div>
+      <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6, marginBottom: 4 }}>PRE-FLOP CARDS</div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
+        {entry.hole.map((c, i) => (
+          <div key={i} style={{ borderRadius: 7, outline: "3px solid #d4af7a", outlineOffset: 1 }}><CardView card={c} /></div>
+        ))}
+      </div>
+      <div style={{ fontSize: 11, letterSpacing: 1, opacity: .6, marginBottom: 4 }}>BEST 5-CARD HAND</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {[...entry.cards].sort((a, b) => RANK_VAL[b.r] - RANK_VAL[a.r]).map((c, i) => (
           <div key={i} style={{ borderRadius: 7, outline: holeSet.has(cardStr(c)) ? "3px solid #d4af7a" : "none", outlineOffset: 1 }}>
@@ -694,7 +701,7 @@ function ShowdownHand({ title, entry, highlight }) {
           </div>
         ))}
       </div>
-      <div style={{ fontSize: 11, opacity: .55, marginTop: 6 }}>Hole cards: {entry.hole.map(cardStr).join(" ")} (gold outline = used in best hand)</div>
+      <div style={{ fontSize: 11, opacity: .55, marginTop: 6 }}>Gold outline = one of their pre-flop cards</div>
     </div>
   );
 }
@@ -935,10 +942,13 @@ function TileNumbers({ putIn, stack }) {
 /** Two-option switch, e.g. Players | Log. */
 function Segmented({ options, value, onChange }) {
   return (
-    <div style={{ display: "flex", borderRadius: 12, border: `2px solid ${COLORS.gold}`, overflow: "hidden" }}>
-      {options.map((o) => (
-        <button key={o.value} onClick={() => onChange(o.value)} style={{ flex: 1, minHeight: 52, border: "none", fontFamily: "inherit", fontSize: 16, fontWeight: "bold", cursor: "pointer", touchAction: "manipulation", background: value === o.value ? COLORS.gold : "transparent", color: value === o.value ? "#0a2921" : "#f2e9d8" }}>{o.label}</button>
-      ))}
+    <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 12, border: "2px solid #f2e9d844", minHeight: 52, boxSizing: "border-box" }}>
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button key={o.value} onClick={() => onChange(o.value)} style={{ flex: 1, borderRadius: 8, border: on ? "1px solid #d4af7a88" : "1px solid transparent", fontFamily: "inherit", fontSize: 15, fontWeight: on ? "bold" : "normal", cursor: "pointer", touchAction: "manipulation", background: on ? "#d4af7a22" : "transparent", color: on ? COLORS.gold : "#f2e9d899" }}>{o.label}</button>
+        );
+      })}
     </div>
   );
 }
@@ -1109,8 +1119,8 @@ function PokerTrainer() {
         )}
 
         <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
-          <CoachToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} />
           <div style={{ flex: 1 }}><Segmented options={[{ value: "players", label: "Players" }, { value: "log", label: "Log" }]} value={sideView} onChange={setSideView} /></div>
+          <CoachToggle on={helpEnabled} onToggle={() => setHelpEnabled((v) => !v)} />
         </div>
         {sideView === "players" ? <PlayerStatus players={players} blinds={state.blinds} stage={stage} /> : <LogPanel log={log} />}
       </div>
