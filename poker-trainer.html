@@ -219,7 +219,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v38";
+const VERSION = "v39";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -648,40 +648,66 @@ function resolveShowdown(state) {
 
 /** Main pot + side pots. A player can only win, from each opponent, up to what they put in themselves;
     each slice goes to the best hand among players who covered it, and ties split. Returns { id: chips won }. */
-function computePayouts(players, contenderIds, board) {
+/** Split the chips into pots. Each pot: { kind: "main" | "side" | "returned", amount, eligible, winners, shares }.
+    A player can only win, from each opponent, up to what they put in themselves; ties split the pot. */
+function computePots(players, contenderIds, board) {
   const contrib = Object.fromEntries(PLAYER_ORDER.map((id) => [id, players[id].chipsInHand]));
   const value = (id) => (board.length >= 3 ? bestHand([...players[id].hole, ...board]).value : [0, []]);
-  const payouts = Object.fromEntries(PLAYER_ORDER.map((id) => [id, 0]));
   const deepest = Math.max(...contenderIds.map((id) => contrib[id]));
-  const levels = [...new Set([...contenderIds.map((id) => contrib[id]), ...Object.values(contrib)])].filter((l) => l > 0).sort((a, b) => a - b);
+  const levels = [...new Set(Object.values(contrib))].filter((l) => l > 0).sort((a, b) => a - b);
+  const pots = [];
   let prev = 0;
   for (const level of levels) {
-    const slice = PLAYER_ORDER.reduce((sum, id) => sum + Math.min(contrib[id], level) - Math.min(contrib[id], prev), 0);
+    const amount = PLAYER_ORDER.reduce((sum, id) => sum + Math.min(contrib[id], level) - Math.min(contrib[id], prev), 0);
     prev = level;
-    if (slice <= 0) continue;
+    if (amount <= 0) continue;
     const eligible = contenderIds.filter((id) => contrib[id] >= Math.min(level, deepest));
     let best = null, winners = [];
     for (const id of eligible) {
       const v = value(id), cmp = best ? compareHand(v, best) : 1;
       if (cmp > 0) { best = v; winners = [id]; } else if (cmp === 0) winners.push(id);
     }
-    const share = Math.floor(slice / winners.length);
-    winners.forEach((id, i) => { payouts[id] += share + (i === 0 ? slice - share * winners.length : 0); });
+    const last = pots[pots.length - 1];
+    if (last && last.eligible.join() === eligible.join()) { last.amount += amount; continue; } // same players → same pot
+    pots.push({ amount, eligible, winners });
   }
-  return payouts;
+  pots.forEach((pot, i) => {
+    pot.kind = pot.eligible.length === 1 && pots.length > 1 ? "returned" : i === 0 ? "main" : "side";
+    const share = Math.floor(pot.amount / pot.winners.length);
+    pot.shares = Object.fromEntries(pot.winners.map((id, j) => [id, share + (j === 0 ? pot.amount - share * pot.winners.length : 0)]));
+  });
+  return pots;
+}
+
+/** Chips won per player, summed across all pots. */
+function payoutsFrom(pots) {
+  const out = Object.fromEntries(PLAYER_ORDER.map((id) => [id, 0]));
+  pots.forEach((pot) => Object.entries(pot.shares).forEach(([id, amt]) => { out[id] += amt; }));
+  return out;
+}
+const computePayouts = (players, contenderIds, board) => payoutsFrom(computePots(players, contenderIds, board));
+
+/** One plain-English line per pot, e.g. "Side pot 700 (You, Doug): You". */
+function describePot(pot, players, withAmount = true) {
+  const names = (ids) => ids.map((id) => players[id].name).join(" & ");
+  const amt = withAmount ? `${pot.amount} ` : "";
+  if (pot.kind === "returned") return `${amt}${withAmount ? "r" : "R"}eturned to ${names(pot.winners)} (nobody matched it)`;
+  const label = pot.kind === "main" ? "Main pot" : "Side pot";
+  const who = pot.eligible.length > 1 ? ` between ${names(pot.eligible)}` : "";
+  return `${label}${withAmount ? " " + pot.amount : ""}${who} → ${names(pot.winners)}${pot.winners.length > 1 ? " (split)" : ""}`;
 }
 
 /** Single place chips move at the end of a hand: everyone pays what they put in and collects what they won. */
 function settleHand(state, contenderIds, headline) {
   const ranked = state.board.length >= 3 ? rankHands(state.players, contenderIds, state.board) : contenderIds.map((id) => ({ id }));
   const winnerId = ranked[0].id;
-  const payouts = computePayouts(state.players, contenderIds, state.board);
+  const pots = computePots(state.players, contenderIds, state.board);
+  const payouts = payoutsFrom(pots);
   const players = Object.fromEntries(PLAYER_ORDER.map((id) => {
     const p = state.players[id];
     return [id, { ...p, stack: p.stack - p.chipsInHand + payouts[id], chipsInHand: 0 }];
   }));
-  const extras = PLAYER_ORDER.filter((id) => id !== winnerId && payouts[id] > 0)
-    .map((id) => `${state.players[id].name} collects ${payouts[id]} from a side pot.`);
+  const extras = pots.length > 1 ? pots.slice().reverse().map((pot) => describePot(pot, state.players)) : [];
   // full record at a showdown: every player's best hand, so any result can be checked card by card
   const record = contenderIds.length > 1 && state.board.length === 5
     ? ["Shared cards: " + state.board.map(cardStr).join(" "),
@@ -694,8 +720,8 @@ function settleHand(state, contenderIds, headline) {
     log: [...extras, headline(winnerId), ...record, ...state.log],
     netDelta: payouts.you - you.chipsInHand,
     youWon: winnerId === "you",
-    lastHandResult: { ...captureHandResult(state.players, state.pot, winnerId, state.prevStacks), payouts },
-    showdown: buildShowdown(state.players, contenderIds, state.board),
+    lastHandResult: { ...captureHandResult(state.players, state.pot, winnerId, state.prevStacks), payouts, pots },
+    showdown: { ...buildShowdown(state.players, contenderIds, state.board), pots: pots.length > 1 ? pots.map((pot) => ({ ...pot, text: describePot(pot, state.players, false) })) : null },
   });
 }
 
@@ -886,6 +912,24 @@ function ShowdownHand({ title, entry, highlight }) {
   );
 }
 
+/** Shown when the chips split into more than one pot (someone was all-in for less). */
+function PotBreakdown({ pots }) {
+  const color = { main: COLORS.gold, side: "#7fa8c9", returned: "#f2e9d899" };
+  return (
+    <div style={{ padding: 12, borderRadius: 8, border: "1px solid #7fa8c955", background: "#7fa8c914" }}>
+      <div style={{ fontSize: 13, marginBottom: 8, lineHeight: 1.4 }}>
+        Someone was <strong>all-in</strong> for less, so the chips were split into separate pots. Each player can only win as much from each opponent as they put in themselves.
+      </div>
+      {pots.map((pot, i) => (
+        <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", borderTop: i ? "1px solid #f2e9d81a" : "none" }}>
+          <span style={{ minWidth: 64, fontSize: 18, fontWeight: "bold", color: color[pot.kind] }}>{pot.amount}</span>
+          <span style={{ fontSize: 14 }}>{pot.text}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ShowdownPanel({ showdown }) {
   if (!showdown) return null;
   return (
@@ -898,7 +942,8 @@ function ShowdownPanel({ showdown }) {
           </div>
         ) : (
           <>
-            <ShowdownHand title="Winner" entry={showdown.winner} highlight />
+            {showdown.pots && <PotBreakdown pots={showdown.pots} />}
+            <ShowdownHand title={showdown.pots ? "Best hand (main pot)" : "Winner"} entry={showdown.winner} highlight />
             {showdown.compare
               ? <ShowdownHand title={showdown.compareTitle} entry={showdown.compare} />
               : <div style={{ fontSize: 12, opacity: .6 }}>Opponents folded — their cards stay hidden.</div>}
@@ -924,6 +969,12 @@ const GREEN = "#6fbf73", RED = "#e07a6a";
 /** Visual scoreboard: rank badge, stack bar (share of all chips), change from last hand, and the working. */
 function Scoreboard({ players, lastHandResult, title = "Scoreboard" }) {
   const prevStacks = lastHandResult ? lastHandResult.prevStacks : null;
+  const winParts = (id) => {
+    const pots = lastHandResult.pots;
+    if (!pots || pots.length < 2) return ` + ${wonBy(id)} won`;
+    const label = { main: "main pot", side: "side pot", returned: "returned" };
+    return pots.filter((pot) => pot.shares[id]).map((pot) => ` + ${pot.shares[id]} ${label[pot.kind]}`).join("");
+  };
   const wonBy = (id) => (lastHandResult.payouts ? lastHandResult.payouts[id] : lastHandResult.winnerId === id ? lastHandResult.pot : 0);
   const afterHand = (p) => {
     if (!lastHandResult) return p.stack;
@@ -960,7 +1011,7 @@ function Scoreboard({ players, lastHandResult, title = "Scoreboard" }) {
               </div>
               {prev !== null && (
                 <div style={{ fontSize: 12, opacity: .6, marginLeft: 40 }}>
-                  {wonBy(p.id) > 0 ? `${prev} − ${put} put in + ${wonBy(p.id)} won = ${p.stack}`
+                  {wonBy(p.id) > 0 ? `${prev} − ${put} put in${winParts(p.id)} = ${p.stack}`
                     : put > 0 ? `${prev} − ${put} put in = ${p.stack}` : "no change"}
                 </div>
               )}
