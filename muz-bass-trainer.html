@@ -85,7 +85,7 @@ body.focus .stage{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
-<div class="brand"><span class="ver">v13</span>
+<div class="brand"><span class="ver">v14</span>
   <div><p class="logo"><b>Muz</b> Bass Trainer</p><p id="title"></p></div>
   <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </div>
@@ -348,14 +348,22 @@ function draw(M){
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,s0=r+1,s1=r+4;
       if(L<=s0+s1)continue;
       const x1=a[0]+ux*s0,y1=a[1]+uy*s0,x2=b[0]-ux*s1,y2=b[1]-uy*s1;
-      if(M.Lm[i].slide){
+      if(M.Lm[i].slide){if(!st.arrows)continue; // slides only show with Arrows on
         // wavy line along the string, then a straight tip and a proper arrowhead pointing the way you slide
         const H=11,L2=Math.hypot(x2-x1,y2-y1),wl=Math.max(0,L2-H),n=Math.max(2,Math.round(wl/7)),px=-uy,py=ux;
         let d=`M${x1},${y1}`;
         for(let k=1;k<=n;k++){const t=wl*k/n,tm=wl*(k-.5)/n,sg=k%2?4.5:-4.5;d+=` Q${x1+ux*tm+px*sg},${y1+uy*tm+py*sg} ${x1+ux*t},${y1+uy*t}`}
         const bx=x2-ux*H,by=y2-uy*H,head=`${x2},${y2} ${bx+px*7.5},${by+py*7.5} ${bx-px*7.5},${by-py*7.5}`;
         g+=`<path d="${d}" fill="none" stroke="#6b3f00" stroke-width="6.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-linecap="round"/><polygon points="${head}" fill="${GOLD}" stroke="#6b3f00" stroke-width="1.5" stroke-linejoin="round"/><text x="${x1+9}" y="${(y1+y2)/2}" font-size="11" font-weight="800" text-anchor="start" dominant-baseline="central" fill="#7a4a00" stroke="${WOOD}" stroke-width="3" paint-order="stroke">sl</text>`;
-      }else if(st.arrows)g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PATH}" stroke-width="2.5" marker-end="url(#ar)"/>`}
+      }else if(st.arrows){
+        if(M.Lm[i].s===M.Lm[i-1].s)g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PATH}" stroke-width="2.5" marker-end="url(#ar)"/>`;
+        else{ // crossing strings: bow the arrow so it doesn't run over the dots in between
+          const k=Math.min(.45*L,sg*.55),cx=(a[0]+b[0])/2+uy*k,cy=(a[1]+b[1])/2-ux*k;
+          const v1x=cx-a[0],v1y=cy-a[1],l1=Math.hypot(v1x,v1y)||1,v2x=b[0]-cx,v2y=b[1]-cy,l2=Math.hypot(v2x,v2y)||1;
+          const sx=a[0]+v1x/l1*s0,sy=a[1]+v1y/l1*s0,ex=b[0]-v2x/l2*s1,ey=b[1]-v2y/l2*s1;
+          g+=`<path d="M${sx},${sy} Q${cx},${cy} ${ex},${ey}" fill="none" stroke="${PATH}" stroke-width="2.5" marker-end="url(#ar)"/>`;
+        }
+      }}
   }
   for(let s=0;s<NS;s++)for(let f=1;f<=nF;f++){
     const m=OPEN[s]+f,im=mod(m-st.root),inM=M.sc.iv.includes(im),inO=!!M.ov&&M.ov.sc.iv.includes(mod(m-M.ov.root));
@@ -417,7 +425,7 @@ function render(){
   draw(M);
   const f0=st.fing;st.fing=1;const ideal=pickRootFret();st.fing=f0;const fg=FG();
   const moved=ideal!=null&&ideal!==M.rf?`<br><b>Moved up:</b> finger ${fg} doesn't fit at fret ${ideal} (no open strings)`:'';
-  $('#info').innerHTML=M.oct2?`<b>Full range</b> from ${SN[st.rs]} string, fret ${M.rf} · ${M.Lm.filter(n=>n.slide).length} slides<br>gold wavy line = slide`:`Root <b>${SN[st.rs]} string, fret ${M.rf}</b><br>finger ${fg}${st.fing==='auto'?' (auto)':''} · frets ${M.p}–${M.p+3}${moved}`;
+  $('#info').innerHTML=M.oct2?`<b>Full range</b> from ${SN[st.rs]} string, fret ${M.rf} · ${M.Lm.filter(n=>n.slide).length} slides<br>${st.arrows?'gold wavy line = slide':'turn on Arrows to see slides'}`:`Root <b>${SN[st.rs]} string, fret ${M.rf}</b><br>finger ${fg}${st.fing==='auto'?' (auto)':''} · frets ${M.p}–${M.p+3}${moved}`;
   save();
 }
 const on=(id,fn)=>{$(id).onclick=e=>{const b=e.target.closest('button[data-v]');if(b){fn(b.dataset.v);render()}}};
