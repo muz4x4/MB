@@ -85,7 +85,7 @@ body.focus .stage{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
-<div class="brand"><span class="ver">v14</span>
+<div class="brand"><span class="ver">v15</span>
   <div><p class="logo"><b>Muz</b> Bass Trainer</p><p id="title"></p></div>
   <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </div>
@@ -268,26 +268,32 @@ function twoOct(iv,rootPc,s0,f0,shift=false){
   if(!best)for(const a of layer.values())if(!best||a.cost<best.cost)best=a;
   return best.path;
 }
-// Box mode: the notes are fixed by the position; choose fingers for them with the same finger-gap table
-// (no slides). Prefers the finger that sits over that fret (one finger per fret from the box's first fret).
-function boxFingers(L0,p){
-  const r=boxTry(L0,p);if(r)return r;
-  const inBox=L0.filter(n=>!n.str);const r2=boxTry(inBox,p);if(r2)return r2; // drop stretch notes the hand can't reach
-  return L0;
-}
-function boxTry(L,p){
-  if(!L.length)return L;
-  let layer=[];for(let j=1;j<=4;j++)layer.push({j,cost:Math.abs(j-(L[0].f-p+1))*.3,fins:[j]});
-  for(let i=1;i<L.length;i++){const n=L[i],q=L[i-1],next=[];
-    for(let j=1;j<=4;j++){let bestS=null;
-      for(const a of layer){let c;
-        if(a.j===j)c=(n.f===q.f&&n.s!==q.s)?.2:-1;else c=gapOK(a.j,q.f,j,n.f);
-        if(c<0)continue;const t=a.cost+c+Math.abs(j-(n.f-p+1))*.3;if(!bestS||t<bestS.cost)bestS={j,cost:t,fins:a.fins.concat([j])}}
-      if(bestS)next.push(bestS)}
-    if(!next.length)return null;
-    layer=next}
+// Box mode: every scale note between one fret below and one fret above the 4-fret box is a candidate,
+// on any string. For each pitch (low to high) pick one candidate and a finger, following the finger-gap
+// table between consecutive notes (no slides). A pitch is only left out if no candidate can be fingered.
+function boxNotes(iv,rootPc,p){
+  const lo=Math.max(1,p-1),hi=Math.min(24,p+4),byM=new Map();
+  for(let s=0;s<NS;s++)for(let f=lo;f<=hi;f++){const m=OPEN[s]+f;if(!iv.includes(mod(m-rootPc)))continue;if(!byM.has(m))byM.set(m,[]);byM.get(m).push({s,f,m,out:f<p||f>p+3})}
+  const pitches=[...byM.keys()].sort((a,b)=>a-b);
+  let layer=[{key:'start',cost:0,last:null,path:[]}];
+  for(const m of pitches){
+    const cands=byM.get(m),allOut=cands.every(c=>c.out),next=new Map();
+    const put=(k,o)=>{const e=next.get(k);if(!e||o.cost<e.cost)next.set(k,o)};
+    for(const a of layer){
+      put(a.key,{key:a.key,cost:a.cost+(allOut?6:25),last:a.last,path:a.path}); // leave this pitch out
+      for(const c of cands)for(let j=1;j<=4;j++){
+        const q=a.last;let t=0;
+        if(q){if(c.s<q.s)continue;
+          if(q.fin===j){if(!(c.f===q.f&&c.s!==q.s))continue;t=.2}
+          else{t=gapOK(q.fin,q.f,j,c.f);if(t<0)continue}}
+        const n={...c,fin:j,str:c.out,slide:false};
+        put(c.s+'|'+c.f+'|'+j,{key:c.s+'|'+c.f+'|'+j,cost:a.cost+t+(c.out?1:0)+Math.abs(j-(c.f-p+1))*.3,last:n,path:a.path.concat([n])});
+      }
+    }
+    layer=[...next.values()];
+  }
   let b=layer[0];for(const a of layer)if(a.cost<b.cost)b=a;
-  return L.map((n,i)=>({...n,fin:b.fins[i],str:n.str||b.fins[i]===2&&n.f-p===2||b.fins[i]===4&&n.f-p>=4}));
+  return b.path;
 }
 function rootFretOn(s){const c=[];for(let f=1;f<=21;f++)if(mod(OPEN[s]+f)===st.root)c.push(f);if(!c.length)return null;if(st.rf2==null)return c[0];return c.reduce((a,b)=>Math.abs(b-st.rf2)<Math.abs(a-st.rf2)?b:a)}
 function model(){
@@ -296,7 +302,7 @@ function model(){
     return {sc,p:rf,rf,ov,Lm,Lo:ov?position(ov.sc.iv,ov.root,rf):[],oct2:true}}
   const rf=pickRootFret();if(rf==null)return null;
   const p=rf-(FG()-1);
-  return {sc,p,rf,ov,Lm:boxFingers(position(sc.iv,st.root,p),p),Lo:ov?boxFingers(position(ov.sc.iv,ov.root,p),p):[]};
+  return {sc,p,rf,ov,Lm:boxNotes(sc.iv,st.root,p),Lo:ov?boxNotes(ov.sc.iv,ov.root,p):[]};
 }
 
 
