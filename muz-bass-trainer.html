@@ -78,16 +78,35 @@ select{font:16px Inter,system-ui,sans-serif;min-height:46px;width:100%;padding:0
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .note{font-size:12px;color:var(--mut);margin:10px 0 0}
 .note b{color:var(--ink)}
-@media(max-width:420px){.gear{width:46px;height:46px}.hbtns{gap:6px}.brand{padding-bottom:8px}}
+@media(max-width:420px){.gear{width:42px;height:42px}.gear svg{width:24px;height:24px}#modesBtn svg{width:32px;height:32px}.hbtns{gap:5px}.logo{font-size:18px}.brand{padding-bottom:8px}}
 body.focus .side{display:none}
+#modesView{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#modesView header{display:flex;align-items:center;gap:10px;padding:2px 4px 8px}
+#modesView header div{flex:1}
+#modesView h1{margin:0;font-size:19px;font-weight:800;color:#fff}
+#modesView header p{margin:0;font-size:13px;color:var(--mut)}
+#modesGrid{flex:1;min-height:0;display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+@media (orientation:landscape) and (max-height:600px){#modesGrid{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}.mchain .t,.mchain .c{display:none}.mchain{justify-content:center}}
+.mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 4px 4px;display:flex;flex-direction:column;min-height:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 3px}
+.mnum{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#2a1a00;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.mname{font-weight:700;font-size:clamp(11px,3.2vw,15px);text-align:center;white-space:nowrap;padding:2px 0 0;letter-spacing:-.01em}
+.mpill{flex:none;font-size:12px;font-weight:800;color:#2a1a00;background:#e8a317;border-radius:6px;padding:1px 5px}
+.mcard svg{flex:1;min-height:0;width:100%}
+.mchain{justify-content:center;gap:2px;padding:6px;overflow:hidden}
+.mchain div{font-size:clamp(10px,2.9vw,14px);display:flex;gap:4px;align-items:baseline;white-space:nowrap}
+.mchain b{color:var(--gold);width:12px;text-align:right;flex:none}
+.mchain span{color:var(--mut)}
+.mchain .t{color:var(--mut);font-size:clamp(10px,2.6vw,13px);margin-bottom:4px;white-space:normal}
+@media (max-width:420px) and (orientation:portrait){.mnum{width:20px;height:20px;font-size:12px}.mpill{font-size:11px;padding:0 4px}}
 body.focus .stage{grid-template-columns:minmax(0,1fr)}
 @media(min-width:700px){.stage{grid-template-columns:128px minmax(0,1fr) 200px;gap:18px}.key{font-size:21px;min-height:60px}.sc,.tab{font-size:15px}.b small{font-size:12px}.logo{font-size:28px}main{padding:16px}}
 </style>
 </head>
 <body>
-<div class="brand"><span class="ver">v15</span>
+<div class="brand"><span class="ver">v17</span>
   <div><p class="logo"><b>Muz</b> Bass Trainer</p><p id="title"></p></div>
-  <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="modesBtn" aria-label="The 7 modes reference"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a9.5 9.5 0 0 0 0 19z" fill="#e8b04a" stroke="none"/><text x="7.4" y="15.4" text-anchor="middle" font-size="9" font-weight="900" fill="#20303a" stroke="none" font-family="Arial Black,Arial,sans-serif">M</text><text x="16.4" y="15.4" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="none" font-family="Arial Black,Arial,sans-serif">7</text></svg></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </div>
 <main>
   <div class="stage">
@@ -104,6 +123,10 @@ body.focus .stage{grid-template-columns:minmax(0,1fr)}
   </div>
 </main>
 
+<div id="modesView" hidden role="dialog" aria-label="The 7 modes">
+  <header><div><h1>The 7 modes · bright → dark</h1><p id="modesKey"></p></div><button class="gear" id="modesClose" aria-label="Close"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button></header>
+  <div id="modesGrid"></div>
+</div>
 <div id="sheet" hidden>
   <div class="panel" role="dialog" aria-label="Settings">
     <header><div><h1>Settings</h1><p class="note" style="margin:0">Saved on this device</p></div><button class="gear" id="closeSet">Done</button></header>
@@ -266,7 +289,7 @@ function twoOct(iv,rootPc,s0,f0,shift=false){
   }
   if(!best&&!shift)return twoOct(iv,rootPc,s0,f0,true);
   if(!best)for(const a of layer.values())if(!best||a.cost<best.cost)best=a;
-  return best.path;
+  return markStretch(best.path);
 }
 // Box mode: every scale note between one fret below and one fret above the 4-fret box is a candidate,
 // on any string. For each pitch (low to high) pick one candidate and a finger, following the finger-gap
@@ -293,7 +316,15 @@ function boxNotes(iv,rootPc,p){
     layer=[...next.values()];
   }
   let b=layer[0];for(const a of layer)if(a.cost<b.cost)b=a;
-  return b.path;
+  return markStretch(b.path);
+}
+// Dashed outline only for real stretches: fingers 1-2 two frets apart, or 1-4 four frets apart.
+function markStretch(P){
+  const out=P.map(n=>({...n,str:false}));
+  for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i];if(a.fin===b.fin)continue;
+    const lo=a.fin<b.fin?a:b,hi=a.fin<b.fin?b:a,d=hi.f-lo.f;
+    if(lo.fin===1&&((hi.fin===2&&d===2)||(hi.fin===4&&d===4)))hi.str=true}
+  return out;
 }
 function rootFretOn(s){const c=[];for(let f=1;f<=21;f++)if(mod(OPEN[s]+f)===st.root)c.push(f);if(!c.length)return null;if(st.rf2==null)return c[0];return c.reduce((a,b)=>Math.abs(b-st.rf2)<Math.abs(a-st.rf2)?b:a)}
 function model(){
@@ -451,6 +482,41 @@ $('#board').onclick=e=>{const r=e.target.closest('[data-rs]');if(r){st.rs=+r.dat
 $('#ovSemi').onchange=e=>{st.ovSemi=+e.target.value;st.ov='custom';render()};
 $('#ovScale').onchange=e=>{st.ovScale=e.target.value;st.ov='custom';render()};
 $('#faint').onchange=e=>{st.faint=e.target.checked;render()};
+// ---- Mode shapes reference (full screen) ----
+const MODES=[['Lydian',[0,2,4,6,7,9,11],6,'♯4'],['Ionian',[0,2,4,5,7,9,11],5,'4'],['Mixolydian',[0,2,4,5,7,9,10],10,'♭7'],['Dorian',[0,2,3,5,7,9,10],9,'6'],['Aeolian',[0,2,3,5,7,8,10],8,'♭6'],['Phrygian',[0,1,3,5,7,8,10],1,'♭2'],['Locrian',[0,1,3,5,6,8,10],6,'♭5']];
+const CHAIN=['R 2 3 ♯4 5 6 7','♯4 → 4','7 → ♭7','3 → ♭3','6 → ♭6','2 → ♭2','5 → ♭5'];
+function modeShape(name,iv){
+  if(name==='Dorian')return [[0,0,0,1],[0,2,2,3],[0,3,3,4],[1,0,5,1],[1,2,7,4],[2,-1,9,1],[2,0,10,2],[2,2,12,4]];
+  for(const w of [1,2,4]){const lo=-(w-1),hi=4-w,out=[];let s=0,ok=true;
+    for(const n of iv.concat([12])){let placed=false;
+      while(s<3){const off=n-5*s;if(off<lo){ok=false;break}if(off<=hi){out.push([s,off,n,off+w]);placed=true;break}s++}
+      if(!placed){ok=false;break}}
+    if(ok){for(let t=0;t<3;t++){const q=out.filter(x=>x[0]===t);if(q.length===2&&q[0][3]===1&&q[1][1]-q[0][1]===2)q[1][3]=4}return out}}
+}
+function modeSVG(name,iv,dist,dl,rootF){
+  const P=modeShape(name,iv),f0=rootF-2,NFm=7,sg=40,padL=24,padT=22,ch=58,W=padL+3*sg+18,H=padT+NFm*ch+4;
+  const X=s=>padL+sg/2+s*sg,Y=f=>padT+(f-f0+.5)*ch,xl=padL,xr=padL+3*sg;
+  let g=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${name}">`;
+  g+=`<rect x="${xl}" y="${padT}" width="${xr-xl}" height="${NFm*ch}" rx="3" fill="#ecd3a2" stroke="#c9a978"/>`;
+  for(let k=1;k<NFm;k++)g+=`<line x1="${xl}" y1="${padT+k*ch}" x2="${xr}" y2="${padT+k*ch}" stroke="#8f8f8f" stroke-width="2"/>`;
+  for(let k=0;k<NFm;k++){const f=f0+k;if([3,5,7,9,15,17,19,21].includes(f))g+=`<circle cx="${padL+1.5*sg}" cy="${Y(f)}" r="4" fill="#1c1c1c"/>`;if([12,24].includes(f))for(const d of [-.75,.75])g+=`<circle cx="${padL+(1.5+d)*sg}" cy="${Y(f)}" r="4" fill="#1c1c1c"/>`;
+    g+=`<text x="${padL/2}" y="${Y(f)}" text-anchor="middle" dominant-baseline="central" font-size="13" fill="#97a3ad">${f}</text>`}
+  ['E','A','D'].forEach((n,s)=>{g+=`<line x1="${X(s)}" y1="${padT}" x2="${X(s)}" y2="${padT+NFm*ch}" stroke="#7d7a74" stroke-width="${1+(2-s)*.6}"/><text x="${X(s)}" y="${padT-9}" text-anchor="middle" font-size="13" font-weight="700" fill="#97a3ad">${n}</text>`});
+  for(const [s,off,n,fin] of P){const f=rootF+off,isR=n%12===0,isD=n===dist;
+    const L=isR?'R':(n===6&&name==='Lydian')?'♯4':DEF[n];
+    g+=`<circle cx="${X(s)}" cy="${Y(f)}" r="15" fill="${isR?'#c62828':isD?'#e8a317':'#2b2b2b'}" stroke="#fff" stroke-width="2"/><text x="${X(s)}" y="${Y(f)}" text-anchor="middle" dominant-baseline="central" font-size="${L.length>1?13:15}" font-weight="800" fill="${isD?'#2a1a00':'#fff'}">${L}</text>`;
+    if(st.showF)g+=`<text x="${X(s)+17}" y="${Y(f)+12}" font-size="13" font-weight="800" fill="#3a2a10" stroke="#ecd3a2" stroke-width="3" paint-order="stroke">${fin}</text>`}
+  return g+'</svg>';
+}
+function renderModes(){
+  let rootF=mod(st.root-4);if(rootF<3)rootF+=12; // root on the E string, never needing an open string
+  $('#modesKey').textContent=`Key of ${nm(st.root)} · root on E string, fret ${rootF} · one note drops a fret each step`;
+  $('#modesGrid').innerHTML=MODES.map(([name,iv,dist,dl],i)=>`<div class="mcard"><div class="mhead"><span class="mnum">${i+1}</span><span class="mpill">${dl}</span></div><div class="mname">${name}</div>${modeSVG(name,iv,dist,dl,rootF)}</div>`).join('')
+   +`<div class="mcard mchain"><div class="t">Each step lowers one note one fret</div>${MODES.map(([name],i)=>`<div><b>${i+1}</b>${name}</div><div class="c"><b></b><span>${CHAIN[i]}</span></div>`).join('')}</div>`;
+}
+$('#modesBtn').onclick=()=>{renderModes();$('#modesView').hidden=false};
+$('#modesClose').onclick=()=>{$('#modesView').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modesView').hidden=true});
 const setFocus=()=>{document.body.classList.toggle('focus',!!st.focus);$('#focusBtn').setAttribute('aria-pressed',!!st.focus);$('#focusBtn').innerHTML=st.focus?ZOOM_OUT:ZOOM_IN};
 const ZOOM_IN='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/><line x1="7.5" y1="10.5" x2="13.5" y2="10.5"/><line x1="10.5" y1="7.5" x2="10.5" y2="13.5"/></svg>',ZOOM_OUT='<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/><line x1="7.5" y1="10.5" x2="13.5" y2="10.5"/></svg>';
 $('#focusBtn').onclick=()=>{st.focus=!st.focus;setFocus();save();if(M)draw(M)};
