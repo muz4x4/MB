@@ -93,6 +93,7 @@ body.focus .side{display:none}
 .mname{font-weight:700;font-size:clamp(11px,3.2vw,15px);text-align:center;white-space:nowrap;padding:2px 0 0;letter-spacing:-.01em}
 .mpill{flex:none;font-size:12px;font-weight:800;color:#2a1a00;background:#e8a317;border-radius:6px;padding:1px 5px}
 .mcard svg{flex:1;min-height:0;width:100%}
+.mch{text-align:center;font-size:clamp(10px,2.8vw,13px);color:var(--mut);white-space:nowrap}
 .mchain{justify-content:center;gap:2px;padding:6px;overflow:hidden}
 .mchain div{font-size:clamp(10px,2.9vw,14px);display:flex;gap:4px;align-items:baseline;white-space:nowrap}
 .mchain b{color:var(--gold);width:12px;text-align:right;flex:none}
@@ -104,7 +105,7 @@ body.focus .stage{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
-<div class="brand"><span class="ver">v17</span>
+<div class="brand"><span class="ver">v18</span>
   <div><p class="logo"><b>Muz</b> Bass Trainer</p><p id="title"></p></div>
   <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="modesBtn" aria-label="The 7 modes reference"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 2.5a9.5 9.5 0 0 0 0 19z" fill="#e8b04a" stroke="none"/><text x="7.4" y="15.4" text-anchor="middle" font-size="9" font-weight="900" fill="#20303a" stroke="none" font-family="Arial Black,Arial,sans-serif">M</text><text x="16.4" y="15.4" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" stroke="none" font-family="Arial Black,Arial,sans-serif">7</text></svg></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </div>
@@ -483,7 +484,8 @@ $('#ovSemi').onchange=e=>{st.ovSemi=+e.target.value;st.ov='custom';render()};
 $('#ovScale').onchange=e=>{st.ovScale=e.target.value;st.ov='custom';render()};
 $('#faint').onchange=e=>{st.faint=e.target.checked;render()};
 // ---- Mode shapes reference (full screen) ----
-const MODES=[['Lydian',[0,2,4,6,7,9,11],6,'♯4'],['Ionian',[0,2,4,5,7,9,11],5,'4'],['Mixolydian',[0,2,4,5,7,9,10],10,'♭7'],['Dorian',[0,2,3,5,7,9,10],9,'6'],['Aeolian',[0,2,3,5,7,8,10],8,'♭6'],['Phrygian',[0,1,3,5,7,8,10],1,'♭2'],['Locrian',[0,1,3,5,6,8,10],6,'♭5']];
+// Bright -> dark order; number = the major-scale degree the mode starts on (matches the chord numbers in a key)
+const MODES=[['Lydian',[0,2,4,6,7,9,11],6,'♯4',4,'IV maj7'],['Ionian',[0,2,4,5,7,9,11],5,'4',1,'I maj7'],['Mixolydian',[0,2,4,5,7,9,10],10,'♭7',5,'V7'],['Dorian',[0,2,3,5,7,9,10],9,'6',2,'ii m7'],['Aeolian',[0,2,3,5,7,8,10],8,'♭6',6,'vi m7'],['Phrygian',[0,1,3,5,7,8,10],1,'♭2',3,'iii m7'],['Locrian',[0,1,3,5,6,8,10],6,'♭5',7,'vii m7♭5']];
 const CHAIN=['R 2 3 ♯4 5 6 7','♯4 → 4','7 → ♭7','3 → ♭3','6 → ♭6','2 → ♭2','5 → ♭5'];
 function modeShape(name,iv){
   if(name==='Dorian')return [[0,0,0,1],[0,2,2,3],[0,3,3,4],[1,0,5,1],[1,2,7,4],[2,-1,9,1],[2,0,10,2],[2,2,12,4]];
@@ -511,8 +513,8 @@ function modeSVG(name,iv,dist,dl,rootF){
 function renderModes(){
   let rootF=mod(st.root-4);if(rootF<3)rootF+=12; // root on the E string, never needing an open string
   $('#modesKey').textContent=`Key of ${nm(st.root)} · root on E string, fret ${rootF} · one note drops a fret each step`;
-  $('#modesGrid').innerHTML=MODES.map(([name,iv,dist,dl],i)=>`<div class="mcard"><div class="mhead"><span class="mnum">${i+1}</span><span class="mpill">${dl}</span></div><div class="mname">${name}</div>${modeSVG(name,iv,dist,dl,rootF)}</div>`).join('')
-   +`<div class="mcard mchain"><div class="t">Each step lowers one note one fret</div>${MODES.map(([name],i)=>`<div><b>${i+1}</b>${name}</div><div class="c"><b></b><span>${CHAIN[i]}</span></div>`).join('')}</div>`;
+  $('#modesGrid').innerHTML=MODES.map(([name,iv,dist,dl,deg,ch])=>`<div class="mcard"><div class="mhead"><span class="mnum">${deg}</span><span class="mpill">${dl}</span></div><div class="mname">${name}</div><div class="mch">${ch}</div>${modeSVG(name,iv,dist,dl,rootF)}</div>`).join('')
+   +`<div class="mcard mchain"><div class="t">Bright → dark: each step lowers one note one fret; the numbers climb in 5ths</div>${MODES.map(([name,,,,deg],i)=>`<div><b>${deg}</b>${name}</div><div class="c"><b></b><span>${CHAIN[i]}</span></div>`).join('')}</div>`;
 }
 $('#modesBtn').onclick=()=>{renderModes();$('#modesView').hidden=false};
 $('#modesClose').onclick=()=>{$('#modesView').hidden=true};
