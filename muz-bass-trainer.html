@@ -21,6 +21,7 @@
 body{margin:0;background:radial-gradient(120% 60% at 50% 0,#1c252c 0,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:15px/1.4 Inter,-apple-system,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .brand{background:linear-gradient(135deg,#2a3e4a,var(--slate) 70%);border-bottom:2px solid var(--gold);padding:10px 10px 10px 14px;display:flex;align-items:center;gap:10px}
 .brand{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+.brand{position:relative}.ver{position:absolute;top:max(2px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));font-size:10px;color:#c9d6de;opacity:.7;letter-spacing:.02em}
 .brand div{flex:1}
 .logo{white-space:nowrap;margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1;color:#fff}
 .logo b{color:var(--gold)}
@@ -30,7 +31,7 @@ body{margin:0;background:radial-gradient(120% 60% at 50% 0,#1c252c 0,var(--bg) 6
 .gear{display:inline-flex;align-items:center;justify-content:center;appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;border-radius:14px;width:52px;height:52px;padding:0;cursor:pointer;font:600 15px Inter,system-ui,sans-serif}
 .panel .gear{width:auto;padding:0 16px}
 main{max-width:900px;margin:0 auto;padding:10px 8px 40px}
-.shows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 auto 6px;max-width:100%}
+.shows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 auto 6px;max-width:100%}
 .stage{display:grid;grid-template-columns:90px minmax(0,1fr) 96px;gap:5px;align-items:start}
 .side h2{margin:0 0 6px}
 h2{font-size:12px;font-weight:700;color:var(--mut);margin:12px 0 6px}
@@ -84,7 +85,7 @@ body.focus .stage{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
-<div class="brand">
+<div class="brand"><span class="ver">v13</span>
   <div><p class="logo"><b>Muz</b> Bass Trainer</p><p id="title"></p></div>
   <div class="hbtns"><button class="gear" id="focusBtn" aria-label="Focus: show the neck only" aria-pressed="false"></button><button class="gear" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
 </div>
@@ -175,7 +176,7 @@ const SUG={
  dim:[],aug:[]
 };
 const KEY='bassFretboard.v4';
-const st={root:9,scale:'minPent',rs:1,fing:'auto',rf:null,lab:'int',ov:'none',ovSemi:7,ovScale:'minPent',frets:'auto',acc:'auto',showF:true,emph:true,faint:true,arrows:false,strings:5,grp:null};
+const st={root:9,scale:'minPent',rs:1,fing:'auto',rf:null,lab:'int',ov:'none',ovSemi:7,ovScale:'minPent',frets:'auto',acc:'auto',showF:true,emph:true,faint:true,arrows:false,strings:5,grp:null,oct2:true,rf2:null};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!S[st.scale])st.scale='minPent';
 const setStrings=()=>{if(st.strings===4){OPEN=[28,33,38,43];SN=['E','A','D','G']}else{st.strings=5;OPEN=[23,28,33,38,43];SN=['B','E','A','D','G']}NS=OPEN.length;if(st.rs>=NS)st.rs=NS-1};setStrings();if(!S[st.ovScale])st.ovScale='minPent';
@@ -192,7 +193,8 @@ function stretchCount(iv,fing){ // root on E string, fret 10: count stretches fr
   return position(iv,mod(rootM),p).filter(n=>n.str&&n.m>=rootM&&n.m<=rootM+24).length;
 }
 const autoFor=k=>{const iv=S[k].iv,a=stretchCount(iv,1),b=stretchCount(iv,2);return b<a?2:1};
-const FG=()=>st.fing==='auto'?autoFor(st.scale):+st.fing;
+const lowRoot=s=>{for(let f=1;f<=24;f++)if(mod(OPEN[s]+f)===st.root)return f;return 1};
+const FG=()=>{if(st.fing!=='auto')return +st.fing;const a=autoFor(st.scale);const t=st.rf==null?lowRoot(st.rs):st.rf;return a===2&&t-1<1?1:a};
 function pickRootFret(){
   const c=[];for(let f=1;f<=24;f++)if(mod(OPEN[st.rs]+f)===st.root&&f-(FG()-1)>=1&&f-(FG()-1)+3<=24)c.push(f);
   if(!c.length)return null;if(st.rf==null)return c[0];
@@ -213,16 +215,95 @@ function ovInfo(){
   let semi,key;if(st.ov==='custom'){semi=+st.ovSemi;key=st.ovScale}else{const a=st.ov.split('|');semi=+a[0];key=a[1]}
   return S[key]?{sc:S[key],root:mod(st.root+semi)}:null;
 }
+// Full-range fingering (v12), built only from Muz's finger-gap table. It applies between ANY two
+// consecutive notes, on the same string or the next one (fret of higher finger minus fret of lower finger):
+//   1-2: 1 (2 only as a stretch)   1-3: 2   1-4: 2 or 3 (4 as a stretch)
+//   2-3: 1                         2-4: 2   3-4: 1
+// The same finger twice: same fret on the next string (roll), or a slide of 1-2 frets along one string.
+// Preferences: a 2-fret gap uses 1-4 rather than 1-3 (1-3 only when finger 4 is needed for the next fret);
+// stretches are a last resort. Slides: at most one per string, never on two strings in a row, one on the top
+// string. Score = cost - 4.5 per note; the run must reach the top string.
+const GAPS={'1-2':{1:0,2:3.5},'1-3':{2:.3},'1-4':{2:0,3:0,4:3.5},'2-3':{1:0},'2-4':{2:0},'3-4':{1:0}};
+function gapOK(i,fi,j,fj){ // returns cost, or -1 if not allowed
+  if(i===j)return -1;
+  const lo=i<j?[i,fi]:[j,fj],hi=i<j?[j,fj]:[i,fi],g=GAPS[lo[0]+'-'+hi[0]],d=hi[1]-lo[1];
+  return g&&g[d]!==undefined?g[d]:-1;
+}
+function twoOct(iv,rootPc,s0,f0,shift=false){
+  GAPS['1-4'][4]=iv.length<=4?1:3.5; // arpeggios often need the 1-4 four-fret stretch (R-3, 5-7)
+  // shift: arpeggios (and stuck runs) may also reposition the hand when changing string, as long as the
+  // finger changes (never the same finger on a different fret).
+  const notes=[];for(let m=OPEN[s0]+f0;m<=OPEN[NS-1]+24;m++)if(iv.includes(mod(m-rootPc)))notes.push(m);
+  const K=o=>[o.s,o.lf,o.lj,o.sl,o.prevSl?1:0].join('|');
+  let layer=new Map();
+  const st0={s:s0,lf:f0,lj:1,sl:0,prevSl:false,cost:0,path:[{s:s0,f:f0,m:notes[0],fin:1,str:false,slide:false}]};
+  layer.set(K(st0),st0);
+  let best=null,bestSc=0;
+  for(let i=1;i<notes.length;i++){
+    const m=notes[i],next=new Map();
+    const add=(a,o)=>{const b={...o,cost:a.cost+o.c,path:a.path.concat([o.n])};delete b.c;delete b.n;const k=K(b),e=next.get(k);if(!e||b.cost<e.cost)next.set(k,b)};
+    for(const a of layer.values()){
+      for(const s2 of [a.s,a.s+1]){
+        if(s2>=NS)continue;
+        const f=m-OPEN[s2];if(f<1||f>24)continue;
+        const same=s2===a.s,top=s2===NS-1;
+        if(same&&f<=a.lf)continue;
+        for(let j=1;j<=4;j++){
+          if(j===a.lj){
+            if(same){const g=f-a.lf,maxSl=top?1:(a.prevSl?0:1);
+              if(g<=2&&a.sl<maxSl)add(a,{s:s2,lf:f,lj:j,sl:a.sl+1,prevSl:a.prevSl,c:3+(j===1?1:0),n:{s:s2,f,m,fin:j,str:false,slide:true}});
+            }else if(f===a.lf)add(a,{s:s2,lf:f,lj:j,sl:0,prevSl:a.sl>0,c:.2,n:{s:s2,f,m,fin:j,str:false,slide:false}});
+            continue;
+          }
+          let c=gapOK(a.lj,a.lf,j,f);if(c<0&&shift&&!same)c=2+.3*Math.abs(f-a.lf);if(c<0)continue;
+          add(a,{s:s2,lf:f,lj:j,sl:same?a.sl:0,prevSl:same?a.prevSl:a.sl>0,c:c+(!same&&j!==1?.2:0),n:{s:s2,f,m,fin:j,str:c>=3.5,slide:false}});
+        }
+      }
+    }
+    if(!next.size)break;
+    layer=next;
+    for(const b of layer.values())if(b.s===NS-1){const sc=b.cost-4.5*b.path.length;if(!best||sc<bestSc){best=b;bestSc=sc}}
+  }
+  if(!best&&!shift)return twoOct(iv,rootPc,s0,f0,true);
+  if(!best)for(const a of layer.values())if(!best||a.cost<best.cost)best=a;
+  return best.path;
+}
+// Box mode: the notes are fixed by the position; choose fingers for them with the same finger-gap table
+// (no slides). Prefers the finger that sits over that fret (one finger per fret from the box's first fret).
+function boxFingers(L0,p){
+  const r=boxTry(L0,p);if(r)return r;
+  const inBox=L0.filter(n=>!n.str);const r2=boxTry(inBox,p);if(r2)return r2; // drop stretch notes the hand can't reach
+  return L0;
+}
+function boxTry(L,p){
+  if(!L.length)return L;
+  let layer=[];for(let j=1;j<=4;j++)layer.push({j,cost:Math.abs(j-(L[0].f-p+1))*.3,fins:[j]});
+  for(let i=1;i<L.length;i++){const n=L[i],q=L[i-1],next=[];
+    for(let j=1;j<=4;j++){let bestS=null;
+      for(const a of layer){let c;
+        if(a.j===j)c=(n.f===q.f&&n.s!==q.s)?.2:-1;else c=gapOK(a.j,q.f,j,n.f);
+        if(c<0)continue;const t=a.cost+c+Math.abs(j-(n.f-p+1))*.3;if(!bestS||t<bestS.cost)bestS={j,cost:t,fins:a.fins.concat([j])}}
+      if(bestS)next.push(bestS)}
+    if(!next.length)return null;
+    layer=next}
+  let b=layer[0];for(const a of layer)if(a.cost<b.cost)b=a;
+  return L.map((n,i)=>({...n,fin:b.fins[i],str:n.str||b.fins[i]===2&&n.f-p===2||b.fins[i]===4&&n.f-p>=4}));
+}
+function rootFretOn(s){const c=[];for(let f=1;f<=21;f++)if(mod(OPEN[s]+f)===st.root)c.push(f);if(!c.length)return null;if(st.rf2==null)return c[0];return c.reduce((a,b)=>Math.abs(b-st.rf2)<Math.abs(a-st.rf2)?b:a)}
 function model(){
-  const sc=S[st.scale],rf=pickRootFret();if(rf==null)return null;
-  const p=rf-(FG()-1),ov=ovInfo();
-  return {sc,p,rf,ov,Lm:position(sc.iv,st.root,p),Lo:ov?position(ov.sc.iv,ov.root,p):[]};
+  const sc=S[st.scale],ov=ovInfo();
+  if(st.oct2){const rf=rootFretOn(st.rs);if(rf==null)return null;const Lm=twoOct(sc.iv,st.root,st.rs,rf);
+    return {sc,p:rf,rf,ov,Lm,Lo:ov?position(ov.sc.iv,ov.root,rf):[],oct2:true}}
+  const rf=pickRootFret();if(rf==null)return null;
+  const p=rf-(FG()-1);
+  return {sc,p,rf,ov,Lm:boxFingers(position(sc.iv,st.root,p),p),Lo:ov?boxFingers(position(ov.sc.iv,ov.root,p),p):[]};
 }
 
 
 const ICON={
  arrows:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3,19 9,13 13,16 20,7"/><polyline points="14,7 20,7 20,13"/></svg>',
  hand:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v7M17 12V8.5a1.5 1.5 0 0 1 3 0V14c0 4-3 7-7 7h-1c-3 0-4.6-1.6-6-4l-2.2-3.8a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg>',
+ diag:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l3-3 2 1 3-4 2 1 3-4 2 1"/><circle cx="4" cy="20" r="1.6" fill="currentColor"/><circle cx="20" cy="8" r="1.6" fill="currentColor"/></svg>',
  chord:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="7" cy="6" r="3.2"/><circle cx="16" cy="11" r="3.2"/><circle cx="9" cy="18" r="3.2"/></svg>'
 };
 const GROUPS=['Modes of major','Other scales','Arpeggios'];
@@ -246,12 +327,12 @@ function draw(M){
   const xL=C0-sg/2,xR=C0+(NS-.5)*sg;
   const circ=(x,y,rr,attr)=>`<circle cx="${x}" cy="${y}" r="${rr}" ${attr}/>`;
   const mut='fill="currentColor" style="color:var(--mut)" font-size="12" text-anchor="middle" dominant-baseline="central"';
-  let o=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter,system-ui,sans-serif" role="img"><defs><radialGradient id="pearl" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#d9d2c4"/><stop offset="1" stop-color="#9f988b"/></radialGradient><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${PATH}"/></marker></defs>`;
+  let o=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter,system-ui,sans-serif" role="img"><defs><marker id="sl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="#c98a1a"/></marker><radialGradient id="pearl" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#fffaf0"/><stop offset=".6" stop-color="#d9d2c4"/><stop offset="1" stop-color="#9f988b"/></radialGradient><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0L10,5L0,10z" fill="${PATH}"/></marker></defs>`;
   // root-string selectors at the nut
   for(let s=0;s<NS;s++){const on=s===st.rs,x=cS(s),y=17,rr=Math.min(16,sg*.42);
     o+=`<g data-rs="${s}" style="cursor:pointer"><rect x="${x-sg/2}" y="0" width="${sg}" height="${padT}" fill="transparent"/>${circ(x,y,rr,on?`fill="${RED}"`:'fill="none" stroke="currentColor" style="color:var(--mut)" stroke-width="1.5"')}<text x="${x}" y="${y}" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" ${on?'fill="#fff"':'fill="currentColor" style="color:var(--ink)"'}>${SN[s]}</text></g>`}
   o+=`<rect x="${xL}" y="${A0}" width="${xR-xL}" height="${nF*cell}" fill="${WOOD}" stroke="#c9a978" rx="3"/>`;
-  o+=`<rect x="${xL}" y="${aL(M.p-1)}" width="${xR-xL}" height="${(Math.min(nF,M.p+3)-M.p+1)*cell}" fill="rgba(60,40,10,.08)" stroke="rgba(60,40,10,.45)" stroke-dasharray="5 4"/>`;
+  if(!M.oct2)o+=`<rect x="${xL}" y="${aL(M.p-1)}" width="${xR-xL}" height="${(Math.min(nF,M.p+3)-M.p+1)*cell}" fill="rgba(60,40,10,.08)" stroke="rgba(60,40,10,.45)" stroke-dasharray="5 4"/>`;
   const pearl='fill="#1c1c1c"',ir=Math.min(6,sg*.15);
   for(const f of [3,5,7,9,15,17,19,21])if(f<=nF){o+=circ(C0+(NS-2.5)*sg,aC(f),ir,pearl);o+=circ(xL-6,aC(f),3,'fill="#f2eee4"')}
   for(const f of [12,24])if(f<=nF){for(const k of (NS===5?[1.5,3.5]:[.5,2.5]))o+=circ(C0+k*sg,aC(f),ir,pearl);for(const d of [-5,5])o+=circ(xL-6,aC(f)+d,3,'fill="#f2eee4"')}
@@ -262,10 +343,19 @@ function draw(M){
   for(let s=0;s<NS;s++)for(let f=1;f<=nF;f++)o+=`<rect x="${cS(s)-sg/2}" y="${aL(f-1)}" width="${sg}" height="${cell}" fill="transparent" data-s="${s}" data-f="${f}" style="cursor:pointer"/>`;
   const mK=new Map(M.Lm.map(n=>[n.s+'-'+n.f,n])),oK=new Map(M.Lo.map(n=>[n.s+'-'+n.f,n]));
   let g='<g pointer-events="none">';
-  if(st.arrows){
+  {
     const pts=M.Lm.map(n=>[cS(n.s),aC(n.f)]);
     for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,s0=r+1,s1=r+4;
-      if(L>s0+s1)g+=`<line x1="${a[0]+ux*s0}" y1="${a[1]+uy*s0}" x2="${b[0]-ux*s1}" y2="${b[1]-uy*s1}" stroke="${PATH}" stroke-width="2.5" marker-end="url(#ar)"/>`}
+      if(L<=s0+s1)continue;
+      const x1=a[0]+ux*s0,y1=a[1]+uy*s0,x2=b[0]-ux*s1,y2=b[1]-uy*s1;
+      if(M.Lm[i].slide){
+        // wavy line along the string, then a straight tip and a proper arrowhead pointing the way you slide
+        const H=11,L2=Math.hypot(x2-x1,y2-y1),wl=Math.max(0,L2-H),n=Math.max(2,Math.round(wl/7)),px=-uy,py=ux;
+        let d=`M${x1},${y1}`;
+        for(let k=1;k<=n;k++){const t=wl*k/n,tm=wl*(k-.5)/n,sg=k%2?4.5:-4.5;d+=` Q${x1+ux*tm+px*sg},${y1+uy*tm+py*sg} ${x1+ux*t},${y1+uy*t}`}
+        const bx=x2-ux*H,by=y2-uy*H,head=`${x2},${y2} ${bx+px*7.5},${by+py*7.5} ${bx-px*7.5},${by-py*7.5}`;
+        g+=`<path d="${d}" fill="none" stroke="#6b3f00" stroke-width="6.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${GOLD}" stroke-width="3.5" stroke-linecap="round"/><polygon points="${head}" fill="${GOLD}" stroke="#6b3f00" stroke-width="1.5" stroke-linejoin="round"/><text x="${x1+9}" y="${(y1+y2)/2}" font-size="11" font-weight="800" text-anchor="start" dominant-baseline="central" fill="#7a4a00" stroke="${WOOD}" stroke-width="3" paint-order="stroke">sl</text>`;
+      }else if(st.arrows)g+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PATH}" stroke-width="2.5" marker-end="url(#ar)"/>`}
   }
   for(let s=0;s<NS;s++)for(let f=1;f<=nF;f++){
     const m=OPEN[s]+f,im=mod(m-st.root),inM=M.sc.iv.includes(im),inO=!!M.ov&&M.ov.sc.iv.includes(mod(m-M.ov.root));
@@ -303,7 +393,7 @@ function controls(){
   btns($('#scales'),list,v=>v===st.scale,'sc');
   btns($('#fings'),[['auto','Auto',''+autoFor(st.scale)],['1','1','index'],['2','2','middle'],['3','3','ring'],['4','4','pinky']],v=>v===String(st.fing),'set');
   $('#autoNote').textContent=`Auto picks finger 1 or 2, whichever needs fewer stretches (finger 1 on a tie). For ${S[st.scale].n} it picks ${autoFor(st.scale)}.`;
-  btns($('#shows'),[['arrows',ICON.arrows+'<span>Arrows</span>'],['showF',ICON.hand+'<span>Fingers</span>'],['emph',ICON.chord+'<span>Chords</span>']],v=>!!st[v],'tg');
+  btns($('#shows'),[['arrows',ICON.arrows+'<span>Arrows</span>'],['showF',ICON.hand+'<span>Fingers</span>'],['emph',ICON.chord+'<span>Chords</span>'],['oct2',ICON.diag+'<span>Range</span>']],v=>!!st[v],'tg');
   const sug=SUG[S[st.scale].q]||[],vals=sug.map(x=>x[0]+'|'+x[1]);
   if(st.ov!=='none'&&st.ov!=='custom'&&!vals.includes(st.ov))st.ov='none';
   btns($('#ovs'),[['none','None'],...sug.map((x,i)=>[vals[i],`${nm(st.root+x[0])} ${x[1]==='minPent'?'min':'maj'}`]),['custom','Custom']],v=>v===st.ov,'ov');
@@ -327,23 +417,23 @@ function render(){
   draw(M);
   const f0=st.fing;st.fing=1;const ideal=pickRootFret();st.fing=f0;const fg=FG();
   const moved=ideal!=null&&ideal!==M.rf?`<br><b>Moved up:</b> finger ${fg} doesn't fit at fret ${ideal} (no open strings)`:'';
-  $('#info').innerHTML=`Root <b>${SN[st.rs]} string, fret ${M.rf}</b><br>finger ${fg}${st.fing==='auto'?' (auto)':''} · frets ${M.p}–${M.p+3}${moved}`;
+  $('#info').innerHTML=M.oct2?`<b>Full range</b> from ${SN[st.rs]} string, fret ${M.rf} · ${M.Lm.filter(n=>n.slide).length} slides<br>gold wavy line = slide`:`Root <b>${SN[st.rs]} string, fret ${M.rf}</b><br>finger ${fg}${st.fing==='auto'?' (auto)':''} · frets ${M.p}–${M.p+3}${moved}`;
   save();
 }
 const on=(id,fn)=>{$(id).onclick=e=>{const b=e.target.closest('button[data-v]');if(b){fn(b.dataset.v);render()}}};
-on('#keys',v=>{st.root=+v});
+on('#keys',v=>{st.root=+v;st.rf2=null});
 on('#grps',v=>{st.grp=v;const first=Object.keys(S).find(k=>S[k].g===v);if(S[st.scale].g!==v)st.scale=first});
-on('#scales',v=>{st.scale=v});
+on('#scales',v=>{st.scale=v;st.rf2=null});
 on('#fings',v=>{st.fing=v==='auto'?'auto':+v});
-on('#pents',v=>{st.scale=v});
+on('#pents',v=>{st.scale=v;st.rf2=null});
 on('#shows',v=>{st[v]=!st[v]});
 on('#ovs',v=>{st.ov=v;if(v==='custom')$('#sheet').hidden=false});
 on('#labs',v=>{st.lab=v});
 on('#fretsB',v=>{st.frets=v});
 on('#accB',v=>{st.acc=v});
 on('#strB',v=>{const name=SN[st.rs];st.strings=+v;setStrings();const i=SN.indexOf(name);st.rs=i>=0?i:0;st.rf=null});
-$('#board').onclick=e=>{const r=e.target.closest('[data-rs]');if(r){st.rs=+r.dataset.rs;st.rf=null;render();return}
-  const t=e.target.closest('[data-s]');if(!t)return;st.rs=+t.dataset.s;st.rf=+t.dataset.f;render()};
+$('#board').onclick=e=>{const r=e.target.closest('[data-rs]');if(r){st.rs=+r.dataset.rs;st.rf=null;st.rf2=null;render();return}
+  const t=e.target.closest('[data-s]');if(!t)return;st.rs=+t.dataset.s;if(st.oct2)st.rf2=+t.dataset.f;else st.rf=+t.dataset.f;render()};
 $('#ovSemi').onchange=e=>{st.ovSemi=+e.target.value;st.ov='custom';render()};
 $('#ovScale').onchange=e=>{st.ovScale=e.target.value;st.ov='custom';render()};
 $('#faint').onchange=e=>{st.faint=e.target.checked;render()};
@@ -356,6 +446,7 @@ $('#closeSet').onclick=()=>{$('#sheet').hidden=true};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').hidden=true});
 let raf=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(M)draw(M)})});ro.observe($('#board'));
+window.__fing=(root,scale,rs,oct2)=>{const keep={...st};Object.assign(st,{root,scale,rs,oct2,rf:null,rf2:null});const M=model();Object.assign(st,keep);return M?M.Lm.map(n=>[n.s,n.f,n.fin,!!n.slide]):[]};
 render();
 }
 </script>
