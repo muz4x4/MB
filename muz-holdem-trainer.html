@@ -219,7 +219,7 @@ function recommend(eq, potOdds) {
 /* =========================================================================
    4. GAME CONSTANTS & BOT AI
    ========================================================================= */
-const VERSION = "v42";
+const VERSION = "v44";
 const STARTING_STACK = 500;
 const SMALL_BLIND = 25;
 const BIG_BLIND = 50;
@@ -641,6 +641,11 @@ function awardUncontestedWin(state) {
 
 function resolveShowdown(state) {
   const contenders = activeIds(state.players).filter((id) => !state.players[id].folded);
+  const ranked = rankHands(state.players, contenders, state.board);
+  const tied = ranked.filter((e) => compareHand(e.value, ranked[0].value) === 0);
+  if (tied.length > 1) {
+    return settleHand(state, contenders, () => `Showdown: split pot — ${tied.map((e) => e.name).join(" & ")} tie with ${tied[0].category.toLowerCase()}.`);
+  }
   return settleHand(state, contenders, (w) => w === "you"
     ? `Showdown: you win! ${describeHand(state.players.you.hole, state.board)}`
     : `Showdown: ${state.players[w].name} wins — ${describeHand(state.players[w].hole, state.board)}`);
@@ -744,9 +749,20 @@ function buildShowdown(players, contenderIds, board) {
   if (board.length < 3) return { holeOnly: you.hole, youWon: contenderIds[0] === "you" }; // ended before the flop
   const ranked = rankHands(players, contenderIds, board);
   const winner = ranked[0];
-  if (winner.id === "you") return { winner: { ...winner, name: "You" }, compare: ranked[1] || null, compareTitle: "Next best" };
+  const tied = ranked.filter((e) => compareHand(e.value, winner.value) === 0);
+  const split = tied.length > 1;
+  if (winner.id === "you" || (split && tied.some((e) => e.id === "you"))) {
+    const other = split ? tied.find((e) => e.id !== "you") : ranked[1] || null;
+    const mine = ranked.find((e) => e.id === "you");
+    return { split, winner: { ...mine, name: "You" }, compare: other, compareTitle: split ? "Tied with" : "Next best" };
+  }
   const yours = rankHands(players, ["you"], board)[0];
-  return { winner, compare: { ...yours, name: you.folded ? "You (folded)" : "You" }, compareTitle: "Your hand" };
+  const vs = compareHand(yours.value, winner.value);
+  const verdict = !you.folded ? null
+    : vs > 0 ? { tone: "bad", text: `You folded, but your hand would have beaten ${winner.name}'s — staying in would have won the pot.` }
+    : vs === 0 ? { tone: "mid", text: `You folded, but your hand exactly matches ${winner.name}'s — staying in would have split the pot (a tie).` }
+    : { tone: "good", text: `You folded, and ${winner.name}'s hand beats yours — folding saved you chips.` };
+  return { split, winner, compare: { ...yours, name: you.folded ? "You (folded)" : "You" }, compareTitle: "Your hand", verdict };
 }
 
 function captureHandResult(players, pot, winnerId, prevStacks) {
@@ -1003,6 +1019,18 @@ function PotBreakdown({ pots }) {
   );
 }
 
+/** After you fold: what would have happened if you'd stayed in to the showdown. */
+function VerdictBanner({ verdict }) {
+  const color = { good: GREEN, mid: COLORS.gold, bad: RED }[verdict.tone];
+  return (
+    <div style={{ padding: "10px 12px", borderRadius: 8, background: `${color}22`, border: `1px solid ${color}`, fontSize: 14, lineHeight: 1.4 }}>
+      <strong style={{ color }}>{verdict.tone === "good" ? "Good fold. " : verdict.tone === "mid" ? "Would have tied. " : "Folded a winner. "}</strong>
+      {verdict.text}
+      <div style={{ fontSize: 11, opacity: .6, marginTop: 3 }}>Based on the final cards; the betting might have gone differently if you'd stayed in.</div>
+    </div>
+  );
+}
+
 function ShowdownPanel({ showdown }) {
   if (!showdown) return null;
   return (
@@ -1016,7 +1044,9 @@ function ShowdownPanel({ showdown }) {
         ) : (
           <>
             {showdown.pots && <PotBreakdown pots={showdown.pots} />}
-            <ShowdownHand title={showdown.pots ? "Best hand (main pot)" : "Winner"} entry={showdown.winner} highlight />
+            {showdown.split && <div style={{ padding: "10px 12px", borderRadius: 8, background: "#d4af7a22", border: `1px solid ${COLORS.gold}`, fontSize: 15 }}><strong style={{ color: COLORS.gold }}>Split pot — a tie.</strong> The best hands are exactly equal, so the pot is shared.</div>}
+            {showdown.verdict && <VerdictBanner verdict={showdown.verdict} />}
+            <ShowdownHand title={showdown.split ? "Tied" : showdown.pots ? "Best hand (main pot)" : "Winner"} entry={showdown.winner} highlight />
             {showdown.compare
               ? <ShowdownHand title={showdown.compareTitle} entry={showdown.compare} />
               : <div style={{ fontSize: 12, opacity: .6 }}>Opponents folded — their cards stay hidden.</div>}
@@ -1566,7 +1596,7 @@ function PokerTrainer() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                 <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "fold" })} label="Fold" color="#8a3a3a" />
                 {toCall === 0
-                  ? <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check (0)" color="#3a5a8a" />
+                  ? <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "check" })} label="Check" color="#3a5a8a" />
                   : <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "call" })} label={`Call (${Math.min(toCall, you.stack - you.chipsInHand)})`} color="#3a5a8a" />}
                 <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 50 })} label="Raise 50" sub={`puts in ${Math.min(toCall + 50, you.stack - you.chipsInHand)}`} color="#6a7a2a" />
                 <ActButton onClick={() => dispatch({ type: "PLAYER_ACTION", action: "raise", raiseBy: 100 })} label="Raise 100" sub={`puts in ${Math.min(toCall + 100, you.stack - you.chipsInHand)}`} color="#8a6a2a" />
