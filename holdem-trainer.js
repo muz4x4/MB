@@ -1,4 +1,4 @@
-// Generated from src/muz-holdem-trainer.jsx by tools/build.mjs. Do not edit by hand.
+// Generated from src/holdem-trainer.jsx by tools/build.mjs. Do not edit by hand.
 "use strict";
 const { useReducer } = React;
 /* =========================================================================
