@@ -1,14 +1,22 @@
-# MB
+# Muz Simple Apps
 
-Three separate small web pages, hosted on GitHub Pages from `main`. A merge to `main` is a release.
+Muz's small single-page apps, for his own use, hosted on GitHub Pages from `main`. A merge to `main` is a release.
 
-- `index.html`: BTC Board, a Bitcoin price display. The site's home page.
-- `muz-bass-trainer.html`: bass scales and modes.
-- `muz-holdem-trainer.html`: poker trainer. Its code is in `src/muz-holdem-trainer.jsx`.
-- `poker-trainer.html` only forwards old bookmarks to the poker trainer. Keep it.
+- `index.html`: the menu, one tile per app.
+- `btc-board.html`: Bitcoin price display.
+- `bass-trainer.html`: bass scales and modes.
+- `holdem-trainer.html`: poker trainer. Its code is in `src/holdem-trainer.jsx`.
+
+An app belongs here if it is small and holds nothing important. Anything that stores important data, syncs, or has other users gets its own repo.
+
+## Adding an app
+1. One HTML file with a short, clear name, with its styles and scripts inside it.
+2. A 180 x 180 icon in `icons/`, linked as `apple-touch-icon`.
+3. A tile in `index.html` and a row in `README.md`.
+4. Prefix its saved settings with the app's name, and add the key to the list below.
 
 ## Commands
-- After editing `src/`: `node tools/build.mjs`. It rebuilds `muz-holdem-trainer.js`, which is generated, so never edit that file by hand. Needs TypeScript installed globally.
+- After editing `src/`: `node tools/build.mjs`. It rebuilds `holdem-trainer.js`, which is generated, so never edit that file by hand. Needs TypeScript installed globally.
 - There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. Say what you checked and what still needs a real device.
 
 ## Every change
@@ -21,7 +29,7 @@ Three separate small web pages, hosted on GitHub Pages from `main`. A merge to `
 - The only outside connections allowed are CoinGecko prices on BTC Board and Google Fonts styles. Ask Muz before adding another.
 - Keep the Content Security Policy on the poker trainer.
 - Never clear or rename saved settings you did not create. Keys in use: `btcboard-v3-settings`, `bassFretboard.v4`, `holdem-trainer-settings`.
-- Do not rename pages or the repo. It breaks Home Screen icons.
+- Do not rename pages or the repo without asking Muz. It breaks Home Screen icons.
 - This repo is public. No API keys or personal details.
 
 ## Working with Muz
