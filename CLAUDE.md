@@ -6,6 +6,7 @@ Muz's small single-page apps, for his own use, hosted on GitHub Pages from `main
 - `btc-board.html`: Bitcoin price display.
 - `bass-trainer.html`: bass scales and modes.
 - `holdem-trainer.html`: poker trainer. Its code is in `src/holdem-trainer.jsx`.
+- `muz-4x4.html`: 3D four-wheel-drive training game, using three.js from `vendor/three/`. Car specs are the `CAR` and `SPEC` lists at the top of its script. Add `#test` to the address to get `window.game` for test scripts.
 
 An app belongs here if it is small and holds nothing important. Anything that stores important data, syncs, or has other users gets its own repo.
 
@@ -20,15 +21,15 @@ An app belongs here if it is small and holds nothing important. Anything that st
 - There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. Say what you checked and what still needs a real device.
 
 ## Every change
-1. Raise the version shown on the page you changed: `VERSION` in the poker source, the `v` number on the bass trainer, the build date on BTC Board.
+1. Raise the version shown on the page you changed: `VERSION` in the poker source, the `v` number on the bass trainer, `VERSION` in the 4x4 game (its Update button reads that line from the published page, so keep its form), the build date on BTC Board.
 2. Work on a branch and open a pull request that says which page changed and how, never just "Update". Muz merges it.
 3. Update `README.md` if a page is added, removed or renamed.
 
 ## Rules
 - Never load scripts from another site. Libraries go in `vendor/`. All of Muz's apps share the `muz4x4.github.io` browser storage, including one that holds bank transactions, so outside code here could reach them.
 - The only outside connections allowed are CoinGecko prices on BTC Board and Google Fonts styles. Ask Muz before adding another.
-- Keep the Content Security Policy on the poker trainer.
-- Never clear or rename saved settings you did not create. Keys in use: `btcboard-v3-settings`, `bassFretboard.v4`, `holdem-trainer-settings`.
+- Keep the Content Security Policy on the poker trainer and the 4x4 game.
+- Never clear or rename saved settings you did not create. Keys in use: `btcboard-v3-settings`, `bassFretboard.v4`, `holdem-trainer-settings`, `muz-4x4-settings`, `muz-4x4-scenes`, `muz-4x4-meta`.
 - Do not rename pages or the repo without asking Muz. It breaks Home Screen icons.
 - This repo is public. No API keys or personal details.
 
