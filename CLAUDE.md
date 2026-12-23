@@ -6,7 +6,7 @@ Muz's small single-page apps, for his own use, hosted on GitHub Pages from `main
 - `btc-board.html`: Bitcoin price display.
 - `bass-trainer.html`: bass scales and modes.
 - `holdem-trainer.html`: poker trainer. Its code is in `src/holdem-trainer.jsx`.
-- `muz-4x4.html`: 3D four-wheel-drive training game, using three.js from `vendor/three/`. Car specs are the `CAR` and `SPEC` lists at the top of its script. Add `#test` to the address to get `window.game` for test scripts.
+- `muz-4x4.html`: 3D four-wheel-drive training game, using three.js from `vendor/three/`. Each car's specs and fit-out options are in the `CARS` list at the top of its script, and its body shape is in `SHAPES`. Add `#test` to the address to get `window.game` for test scripts.
 
 An app belongs here if it is small and holds nothing important. Anything that stores important data, syncs, or has other users gets its own repo.
 
@@ -18,7 +18,7 @@ An app belongs here if it is small and holds nothing important. Anything that st
 
 ## Commands
 - After editing `src/`: `node tools/build.mjs`. It rebuilds `holdem-trainer.js`, which is generated, so never edit that file by hand. Needs TypeScript installed globally.
-- There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. Say what you checked and what still needs a real device.
+- There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. In the 4x4 game, also press each button while a second touch holds a pedal: a browser sends no click then, so a one-finger test misses it. Say what you checked and what still needs a real device.
 
 ## Every change
 1. Raise the version shown on the page you changed: `VERSION` in the poker source, the `v` number on the bass trainer, `VERSION` in the 4x4 game (its Update button reads that line from the published page, so keep its form), the build date on BTC Board.
