@@ -31,8 +31,8 @@
   #gearTxt{margin-left:auto;font-size:26px;font-weight:700;color:var(--amber)}
   #rpmBar{height:5px;border-radius:3px;background:#333;margin:7px 0;overflow:hidden}
   #rpmBar i{display:block;height:100%;width:100%;transform-origin:0 0;background:linear-gradient(90deg,#cfd6d8 70%,var(--red))}
-  #lamps{min-height:20px;display:flex;flex-wrap:wrap;gap:4px}
-  #lamps span{font-size:10px;font-weight:700;padding:2px 5px;border-radius:4px;background:#25282a;color:#6b7073}
+  #lamps{min-height:20px;display:flex;gap:3px;white-space:nowrap}
+  #lamps span{font-size:9.5px;font-weight:700;padding:3px 4px;border-radius:4px;background:#25282a;color:#6b7073}
   #lamps span.on{background:var(--amber);color:#221700}
   #lamps span.warn{background:var(--red);color:#fff}
   .blink{animation:bl .5s steps(2) infinite}@keyframes bl{50%{opacity:.25}}
@@ -41,6 +41,8 @@
   #tools{right:calc(12px + var(--sr));top:calc(10px + var(--st));display:flex;gap:6px}
   .tool{min-width:52px;height:46px;padding:0 9px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:12px;font-weight:600}
   .tool b{display:block;font-size:10px;font-weight:600;color:#a9aba8}
+  #stopBtn{left:calc(226px + var(--sl));top:calc(10px + var(--st));min-width:64px;background:#b3261e;border-color:#ff8a80;font-size:13px;font-weight:800}#stopBtn b{color:#fff;font-size:11px}
+  #inset{right:calc(12px + var(--sr));top:calc(66px + var(--st));width:240px;height:150px;border:2px solid rgba(255,255,255,.75);border-radius:4px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.4)}#inset span{position:absolute;left:0;bottom:0;padding:3px 8px;background:rgba(0,0,0,.65);font-size:12px;font-weight:700}
   .tool.on{border-color:var(--amber);color:var(--amber)}
 
   #coach{left:50%;top:calc(66px + var(--st));transform:translateX(-50%);max-width:min(520px,54vw);padding:10px 14px;font-size:15px;
@@ -188,7 +190,7 @@
     .pedal{width:88px;height:150px}#shift{right:calc(108px + var(--sr));width:86px;padding:5px}#levers button,#shift.many #levers button{height:28px;font-size:16px}#shift .pm{margin-top:4px}#shift .pm button{height:28px}#knob{width:34px;height:34px;margin:-3px 0 0 9px}
     #console{left:calc(112px + var(--sl));bottom:calc(62px + var(--sb));z-index:3;transform:scale(.82)}#console.sahara{transform:scale(.80)}
     #consoleBtn{left:calc(110px + var(--sl))}
-    #gauges{top:calc(113px + var(--st));width:160px;height:108px}#lamps{flex-wrap:nowrap}#lamps span{white-space:nowrap}#tilt{font-size:10.5px;margin-top:4px;white-space:nowrap}
+    #gauges{top:calc(113px + var(--st));width:160px;height:108px}#lamps span{font-size:9px;padding:3px}#inset{top:calc(60px + var(--st));width:176px;height:110px}#tilt{font-size:10.5px;margin-top:4px;white-space:nowrap}
     #dash{width:190px;padding:6px 10px}#spd{font-size:28px}#gearTxt{font-size:21px}
     #coach,#lesson{top:calc(62px + var(--st));font-size:13px;max-width:44vw;padding:8px 11px}
     #diag{width:76px;height:84px}#mid{gap:5px;left:46%}
@@ -209,6 +211,8 @@
     <div id="tilt"><span id="pitchTxt"></span><span id="rollTxt"></span><span id="psiTxt"></span></div>
   </div>
   <canvas id="gauges" width="444" height="300" aria-label="Gauges"></canvas>
+  <button class="tool" id="stopBtn"><b>Stop</b>MENU</button>
+  <div id="inset" hidden><span id="insetT"></span></div>
   <div id="tools">
     <button class="tool" id="camBtn"><b>Camera</b><span id="camTxt">Auto</span></button>
     <button class="tool" id="wipBtn"><b>Wipers</b><span id="wipTxt">Off</span></button>
@@ -282,7 +286,7 @@
   <div class="row"><label for="towOn">Tow the camper trailer</label><input id="towOn" type="checkbox"></div>
   <div class="row"><label for="tiltOn">Tilt to steer</label><input id="tiltOn" type="checkbox"></div>
   <div class="row"><label for="coachOn">Coaching tips</label><input id="coachOn" type="checkbox"></div>
-  <div class="btns main"><button class="go" id="goBtn">Drive</button><button class="alt" id="learnBtn">Learn the controls</button></div>
+  <div class="btns main"><button class="go" id="keepBtn" hidden>Keep driving</button><button class="go" id="goBtn">Drive</button><button class="alt" id="learnBtn">Learn the controls</button></div>
   <div class="btns"><button class="alt" id="carBtn">My car</button><button class="alt" id="helpBtn">Help</button><button class="alt" id="bkBtn">Backup</button><button class="alt" id="updBtn"></button></div>
   <p class="note" id="menuNote" role="status"></p>
   <div class="row"><label for="sceneName">Save this scene</label><input id="sceneName" type="text" maxlength="40" autocomplete="off"><button class="alt sm" id="saveScene">Save</button></div>
@@ -296,7 +300,7 @@
   <div class="row"><label for="coachOn2">Coaching tips</label><input id="coachOn2" type="checkbox"></div>
   <div class="row"><label for="gaugeOn">Gauges: speed, temperatures and tyres</label><input id="gaugeOn" type="checkbox"></div>
   <div class="row"><label for="vol">Sound</label><input id="vol" type="range" min="0" max="100" step="5"><output id="volTxt"></output></div>
-  <div class="btns"><button class="go" id="resBtn">Resume</button><button class="alt" id="zeroBtn">Set tilt centre here</button><button class="alt" id="recBtn">Back to last gate</button><button class="alt" id="restBtn">Restart</button><button class="alt" id="quitBtn">Menu</button></div>
+  <div class="btns"><button class="go" id="resBtn">Resume</button><button class="alt" id="zeroBtn">Set tilt centre here</button><button class="alt" id="recBtn">Back to last gate</button><button class="alt" id="restBtn">Restart</button><button class="alt" id="quitBtn">Main menu</button></div>
 </div></div>
 
 <div id="mycar" class="sheet" hidden><div class="inner mid">
@@ -324,6 +328,8 @@
 <div id="help" class="sheet" hidden><div class="inner mid">
   <h2>How it works</h2>
   <ol>
+    <li>Stop / MENU, at the top, goes to the main menu. Keep driving takes you back to where you were.</li>
+    <li>The Auto camera looks down the track. If a wheel spins or lifts, it shows in a small picture. It fills the screen only if you are stuck.</li>
     <li>Pedals: right thumb accelerates, left thumb brakes. Slide higher for more pedal.</li>
     <li>Steering: tilt the iPad like a wheel. Lock screen rotation first. However you hold it when you start is straight ahead. Tap Centre to set it again, or drag the bar to steer by finger.</li>
     <li data-for="sahara">H4 to L4: stop, hold the brake, select N, then press and hold the L4/H4 dial and slide clockwise. Wait for the light to stop blinking, then select D.</li>
@@ -366,7 +372,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -506,7 +512,7 @@ const COLS = (() => { const a = []; for (let i = -30; i <= 30; i++) a.push(i * F
 const NC = COLS.length, NOUT = (NC - 61) / 2;
 
 let NR = 0, ZEND = 0;
-const T = { key: '', def: TERRAINS.bush, d: 0, segs: [], gates: [], pools: [], boulders: [], bmap: new Map(), trees: [], near: [], logs: [], props: [] };
+const T = { key: '', def: TERRAINS.bush, d: 0, segs: [], gates: [], pools: [], boulders: [], bmap: new Map(), trees: [], near: [], logs: [], props: [], solids: [], obs: [] };
 // Row number (with fraction) for a distance along the track. Rows are closer together off road than on the highway.
 function rowAt(z) { const m = T.zmap; let i = m[clamp(Math.floor(z + PAD), 0, m.length - 1)]; while (i < NR - 2 && T.ZR[i + 1] <= z) i++; return i; }
 const pathX = z => { const i = rowAt(z); return lerp(T.PX[i], T.PX[i + 1], clamp((z - T.ZR[i]) / (T.ZR[i + 1] - T.ZR[i]), 0, 1)); };
@@ -546,7 +552,7 @@ const waveY = (p, x, z, t) => p.level + (p.sea ? Math.sin(x * .35 - t * .9) * .1
 
 function buildScene(partsList, level) {
   const d = (level - 1) / 4;
-  Object.assign(T, { d, segs: [], gates: [], pools: [], boulders: [], trees: [], logs: [], props: [] }); T.bmap.clear();
+  Object.assign(T, { d, segs: [], gates: [], pools: [], boulders: [], trees: [], logs: [], props: [], solids: [], obs: [] }); T.bmap.clear();
   // Lay the parts end to end
   const Zs = []; for (let z = -PAD; z < -.01; z += .5) Zs.push(z);
   let z0 = 0; for (const key of partsList) { const p = partSpec(key), n = Math.round(p.len / p.dz), g = { key, def: TERRAINS[key], z0, len: p.len, i0: Zs.length }; for (let i = 0; i < n; i++) Zs.push(z0 + i * p.len / n); g.i1 = Zs.length; for (const q of p.gates) T.gates.push({ z: z0 + q, half: g.def.road ? 5.4 : 3.6, seg: g }); T.segs.push(g); z0 += p.len; }
@@ -555,13 +561,15 @@ function buildScene(partsList, level) {
   T.zmap = new Int32Array(Math.ceil(ZEND + PAD) + 1); for (let m = 0, i = 0; m < T.zmap.length; m++) { while (i < NR - 2 && T.ZR[i + 1] <= m - PAD) i++; T.zmap[m] = i; }
   // The track's line: each part has its own bends, straightening where parts meet
   let x = 0; for (let i = 0; i < NR; i++) {
-    const z = Zs[i], g = segAt(z), l = z - g.z0, e = sstep(6, 45, l) * (1 - sstep(g.len - 30, g.len, l)), amp = { beach: 5, bush: 7, rocks: 5, mud: 4, mountain: 6, river: 5 }[g.key];
+    const z = Zs[i], g = segAt(z), l = z - g.z0, e = sstep(6, 45, l) * (1 - sstep(g.len - 30, g.len, l)), amp = { beach: 7, bush: 9, rocks: 7.5, mud: 7, mountain: 7.5, river: 7 }[g.key];
     T.PX[i] = x; const s = g.key === 'highway' ? (.08 + .10 * d) * Math.sin(l / (110 - 25 * d)) : g.key === 'street' ? (.12 + .22 * d) * Math.sin(l / 26) : amp * (Math.cos(l / 31) / 31 + .5 * Math.cos(l / 17 + 2) / 17); if (i < NR - 1) x += s * e * (Zs[i + 1] - z);
   }
   let base = 0; T.segs.forEach((g, n) => { base = buildPart(g, d, rng(1000 * (n + 1) + level + g.key.length * 77), base); });
   T.H0.set(T.H); enter(T.segs[0]);
   for (const b of T.boulders) for (let i = Math.floor(b.x - b.r); i <= Math.floor(b.x + b.r); i++) for (let j = Math.floor(b.z - b.r); j <= Math.floor(b.z + b.r); j++) { const k = bkey(i, j); if (!T.bmap.has(k)) T.bmap.set(k, []); T.bmap.get(k).push(b); }
 }
+// The clear line past the obstacles, measured across from the middle of the track
+function lineU(z) { let u = 0; for (const o of T.obs) { const r = o.seg.def.road, e = Math.abs(z - o.z), a = o.kind === 'works' ? 26 : o.kind === 'parked' ? 5 : 3, b = o.kind === 'works' ? 115 : o.kind === 'parked' ? 22 : 13; if (e < b) u += (r ? (o.kind === 'works' ? -r * .98 : -2.05) : -o.s * 2.15) * (1 - sstep(a, b, e)); } return u; }
 function enter(g) { T.seg = g; T.key = g.key; T.def = g.def; }
 
 function buildPart(g, d, R, base) {
@@ -631,7 +639,17 @@ function buildPart(g, d, R, base) {
   const nb = { rocks: 70 + 190 * d, river: 30 + 70 * d, mountain: 16 + 50 * d }[key] || 0;
   for (let n = 0; n < nb; n++) { let z = 20 + R() * 198; if (key === 'river') { const c = chans[n % 3]; z = c[0] + (R() - .5) * c[2] * 1.4; } const r = .22 + R() * (.25 + .4 * d); boulder((R() - .5) * 8, z, r, Math.min(r * .8, (.05 + .06 * R()) + d * (.06 + .2 * R()) * (key === 'rocks' ? 1 : .6))); }
   for (let n = 0; n < ({ rocks: 130, mountain: 90, river: 60, bush: 26, beach: 10, mud: 8, highway: 40 }[key] || 0); n++) { const r = .4 + R() * R() * 2.2, u = (6 + r + R() * 34) * (R() < .5 ? -1 : 1); boulder(u * (key === 'highway' ? 1.8 : 1), 4 + R() * (L - 8), r, r * (.4 + .5 * R())); }
-  for (const l of T.logs) if (l.seg === g) for (let i = -14; i <= 14; i++) { const x = l.x + i * l.r * .8; if (Math.abs(x - l.x) < 3.4) T.boulders.push({ x, z: l.z, r: l.r * 1.02, ry: l.r * 1.02, y: soil(l.x, l.z) + l.r * .55, log: true, seg: g }); }
+  // Things to steer around. Each one blocks the middle and one side, and leaves the other side clear.
+  const blockAt = { bush: [38, 80, 104, 152, 196], beach: [34, 58, 86, 116, 150, 194], rocks: [44, 70, 98, 120, 148, 190], mud: [56, 97, 138, 182], mountain: [34, 56, 80, 164, 200], river: [32, 50, 98, 150, 202], highway: [380, 680, 980, 1230], street: [58, 140, 205, 290, 350] }[key];
+  if (blockAt) blockAt.forEach((zl, n) => {
+    if (!g.def.road && d < .3 && n % 2) return; const s = g.def.road ? 1 : n % 2 ? -1 : 1, kind = { highway: 'works', street: 'parked', bush: 'log', mud: 'log', beach: n % 2 ? 'rock' : 'log' }[key] || 'rock', z = g.z0 + zl, y = u => soil(pathX(z) + u, z);
+    T.obs.push({ z, s, kind, seg: g });
+    if (kind === 'rock') { boulder(s * .95, zl, 1.0 + .15 * R(), .80 + .25 * d); boulder(s * 2.5, zl + .5, .95 + .3 * R(), .75 + .5 * R()); boulder(s * 3.7, zl - .4, .6 + .3 * R(), .5); }
+    else if (kind === 'log') T.logs.push({ z, x: pathX(z) + s * 2.0, r: .36 + .06 * d, len: 4.6, seg: g });
+    else if (kind === 'parked') for (const k of [-1.5, 0, 1.5]) T.solids.push({ x: pathX(z + k) + 2.75, z: z + k, r: .92, solid: true });
+    else for (const u of [1.0, 2.2, 3.4]) T.solids.push({ x: pathX(z) + u, z, r: .6, solid: true });
+  });
+  for (const l of T.logs) if (l.seg === g) for (let i = -14; i <= 14; i++) { const x = l.x + i * l.r * .8; if (Math.abs(x - l.x) < (l.len ? l.len / 2 : 3.4)) T.boulders.push({ x, z: l.z, r: l.r * 1.02, ry: l.r * 1.02, y: soil(l.x, l.z) + l.r * .55, log: true, seg: g }); }
 
   const wet = (x, z) => { const p = water(x, z); return p && soil(x, z) < p.level + .15; };
   const tree = (u, zl, r) => { const z = g.z0 + zl, x = pathX(z) + u; if (wet(x, z)) return; T.trees.push({ x, z, seg: g, y: soil(x, z), r, s: r / .24 * (.85 + .3 * R()), rot: R() * 6.3, v: R() * 3 | 0 }); };
@@ -1245,7 +1263,7 @@ function drawPart(sg) {
   // Boulders and logs
   const rc = new THREE.Color(PAL[key][2]), mine = l => l.filter(e => e.seg === sg);
   for (let v = 0; v < 3; v++) inst(rockGeos[v], rockMat, mine(T.boulders).filter(b => !b.log && b.v === v), (o, b, i, m) => { o.position.set(b.x, b.y, b.z); o.scale.set(b.r, b.ry, b.r); o.rotation.y = b.rot; m.setColorAt(i, q.copy(rc).multiplyScalar(b.shade)); });
-  for (const l of mine(T.logs)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(l.r, l.r * 1.1, 7.4, 12, 1), logMat); m.rotation.z = Math.PI / 2; m.position.set(l.x, soil(l.x, l.z) + l.r * .55, l.z); m.castShadow = m.receiveShadow = true; m.userData.own = true; into.add(m); }
+  for (const l of mine(T.logs)) { const m = new THREE.Mesh(new THREE.CylinderGeometry(l.r, l.r * 1.1, l.len || 7.4, 12, 1), logMat); m.rotation.z = Math.PI / 2; m.position.set(l.x, soil(l.x, l.z) + l.r * .55, l.z); m.castShadow = m.receiveShadow = true; m.userData.own = true; into.add(m); }
   // Trees
   const cas = key === 'beach';
   for (let v = 0; v < 3; v++) { const l = mine(T.trees).filter(t => t.v === v), set = (o, t) => { o.position.set(t.x, t.y, t.z); o.rotation.y = t.rot; const w = t.r / .24; o.scale.set(w * .5 + .5, t.s * .45 + .6, w * .5 + .5); }; const a = inst((cas ? cTrunks : trunks)[v], barkMat, l, set), b = inst((cas ? cCrowns : crowns)[v], cas ? needleMat : leafMat, l, (o, t, i, m) => { set(o, t); m.setColorAt(i, q.setHSL(.24 + .05 * hash(i, v), .22, .62 + .2 * hash(i, 7))); }); l.forEach((t, i) => { t.meshes = [a, b]; t.idx = i; }); }
@@ -1274,6 +1292,21 @@ function drawRoad(sg, w) {
     const W2 = H.flatMap(e => [-.28, .24].map(k => ({ ...e, k }))); inst(box1, new THREE.MeshStandardMaterial({ color: '#27343b', roughness: .12 }), W2, (o, e) => { put(o, e, -e.s * e.d / 2, 1.6, e.k * e.w); o.scale.set(.08, 1.2, 1.9); }, false); inst(box1, mt('#6b3f2c'), H, (o, e) => { put(o, e, -e.s * e.d / 2, 1.05, 0); o.scale.set(.1, 2.1, .95); }, false);
     const D = H.map(e => ({ ...e })); inst(box1, mt('#aaa79f', .95), D, (o, e) => { const b = at(e.z + e.w * .32, e.s * (w + 3.4)); o.position.set(b[0], b[1] - .03, b[2]); o.scale.set(6.4, .12, 3); }, false);
     const poles = []; for (let z = sg.z0 + 12; z < sg.z0 + sg.len - 5; z += 36) poles.push(at(z, -(w + 1.0))); inst(new THREE.CylinderGeometry(.11, .15, 8.4, 8), mt('#7b6a58', .95), poles, (o, e) => o.position.set(e[0], e[1] + 4, e[2])); inst(box1, mt('#6f6152', .95), poles, (o, e) => { o.position.set(e[0], e[1] + 7.7, e[2]); o.scale.set(2.1, .12, .1); });
+  }
+  // Road works and parked cars to go around
+  const bx = new THREE.BoxGeometry(1, 1, 1), O = T.obs.filter(e => e.seg === sg), W = O.filter(e => e.kind === 'works'), K = O.filter(e => e.kind === 'parked'), pc = new THREE.Color();
+  if (W.length) {
+    const stripe = canvasTex(256, 32, c => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, 256, 32); c.fillStyle = '#e2541b'; for (let i = -1; i < 8; i++) { c.beginPath(); c.moveTo(i * 36, 32); c.lineTo(i * 36 + 18, 32); c.lineTo(i * 36 + 36, 0); c.lineTo(i * 36 + 18, 0); c.fill(); } });
+    inst(bx, new THREE.MeshStandardMaterial({ map: stripe, roughness: .55 }), W.flatMap(e => [.62, 1.02].map(h => [e, h])), (o, [e, h]) => { const b = at(e.z, 2.3); o.position.set(b[0], b[1] + h, b[2]); o.scale.set(3.6, .26, .06); });
+    inst(bx, mt('#55585a'), W.flatMap(e => [.7, 3.9].map(u => [e, u])), (o, [e, u]) => { const b = at(e.z, u); o.position.set(b[0], b[1] + .56, b[2]); o.scale.set(.08, 1.15, .5); });
+    const cones = W.flatMap(e => Array.from({ length: 11 }, (_, i) => [e.z - 5 - i * 6, lerp(.4, 4.2, i / 10)])); inst(new THREE.ConeGeometry(.19, .8, 12).translate(0, .4, 0), mt('#f0641c', .6), cones, (o, e) => o.position.set(...at(e[0], e[1]))); inst(new THREE.CylinderGeometry(.12, .15, .14, 12).translate(0, .38, 0), mt('#f7f5ef', .5), cones, (o, e) => o.position.set(...at(e[0], e[1])), false);
+    const wt = canvasTex(256, 256, c => { c.translate(128, 128); c.rotate(Math.PI / 4); c.fillStyle = '#111'; c.fillRect(-90, -90, 180, 180); c.fillStyle = '#ff9a1a'; c.fillRect(-82, -82, 164, 164); c.rotate(-Math.PI / 4); c.fillStyle = '#111'; c.font = '800 34px Arial, sans-serif'; c.textAlign = 'center'; c.fillText('ROAD', 0, -6); c.fillText('WORK', 0, 30); }); const wm = new THREE.MeshStandardMaterial({ map: wt, transparent: true, alphaTest: .4, roughness: .5 });
+    for (const e of W) { const b = at(e.z - 130, w + 1.5), s = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), wm); s.position.set(b[0], b[1] + 1.7, b[2]); s.rotation.y = Math.PI; into.add(s); }
+  }
+  if (K.length) {
+    const cols = ['#7e2b2b', '#2d4d73', '#b9bcbe', '#3d4a3f', '#d9d6cc'], place = (o, e, y, dz = 0) => { const b = at(e.z, 2.75), a = Math.atan((pathX(e.z + 1) - pathX(e.z - 1)) / 2); o.rotation.y = a; o.position.set(b[0] + Math.sin(a) * dz, b[1] + y, b[2] + Math.cos(a) * dz); };
+    inst(box(1.78, .62, 4.3, .16), new THREE.MeshStandardMaterial({ roughness: .3, metalness: .35 }), K, (o, e, i, m2) => { place(o, e, .66); m2.setColorAt(i, pc.set(cols[i % 5])); }); inst(box(1.52, .56, 2.2, .2), new THREE.MeshStandardMaterial({ color: '#161d22', roughness: .1, metalness: .2 }), K, (o, e) => place(o, e, 1.17, -.2)); inst(box(1.42, .06, 1.7, .02), new THREE.MeshStandardMaterial({ roughness: .3, metalness: .35 }), K, (o, e, i, m2) => { place(o, e, 1.46, -.2); m2.setColorAt(i, pc.set(cols[i % 5])); });
+    inst(new THREE.CylinderGeometry(.32, .32, 1.74, 18).rotateZ(Math.PI / 2), mt('#141414', .9), K.flatMap(e => [-1.32, 1.36].map(k => [e, k])), (o, [e, k]) => { place(o, e, .32, k); }); inst(bx, new THREE.MeshStandardMaterial({ color: '#b01512', roughness: .3 }), K, (o, e) => { place(o, e, .78, -2.13); o.scale.set(1.6, .13, .06); }, false);
   }
   // Speed limit signs
   const lt = canvasTex(256, 256, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#d01f1a'; c.lineWidth = 26; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.fillStyle = '#111'; c.font = `800 ${hw ? 92 : 116}px Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(sg.def.limit, 128, 136); }), sm = new THREE.MeshStandardMaterial({ map: lt, roughness: .5 });
@@ -1844,9 +1877,9 @@ function audio(dt) {
   if (C.crank > 0) { snd.ck = (snd.ck || 0) - dt; if (snd.ck <= 0) { burst(330, 1.5, .09, .7); snd.ck = .10; } }
 }
 
-/* ---------- Camera: watches the wheel that is struggling ---------- */
+/* ---------- Camera: looks down the track. A struggling wheel gets its own small picture ---------- */
 const CAMS = ['Auto', 'Chase', 'Driver', 'Side', 'Front'];
-const view = { mode: 0, az: 25, el: 2.4, dist: 8.5, tx: 0, ty: .5, tz: 0, focus: -1, credit: [0, 0, 0, 0], dwell: 0, slip: [0, 0, 0, 0], drag: 0, daz: 0, del: 0, dd: 1, yaw: 0, p: V(0, 5, -8), t: V(0, 0, 0), snap: true, look: 0 };
+const view = { mode: 0, az: 25, el: 2.4, dist: 8.5, tx: 0, ty: .5, tz: 0, focus: -1, credit: [0, 0, 0, 0], dwell: 0, slip: [0, 0, 0, 0], drag: 0, daz: 0, del: 0, dd: 1, yaw: 0, p: V(0, 5, -8), t: V(0, 0, 0), snap: true, look: 0, stuck: 0, wheel: -1, ahead: 0, lead: 0 };
 const FOC = [[-128, 0], [128, 0], [-52, 0], [52, 0]];   // angle round the car for FL, FR, RL, RR
 function camera(dt) {
   const W = C.wh, v = view; let sum = 0;
@@ -1858,27 +1891,49 @@ function camera(dt) {
   const R = C.R, yaw = Math.atan2(R[2], R[8]); let dy = yaw - v.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); v.yaw += dy * (1 - Math.exp(-dt * 4));
   if (v.drag <= 0) { v.daz = damp(v.daz, 0, 1.2, dt); v.del = damp(v.del, 0, 1.2, dt); } else v.drag -= dt;
   bodyG.visible = true;
+  // The whole screen goes to the wheel only once the car has stopped getting anywhere. The way ahead comes back as soon as it moves.
+  v.stuck = v.focus >= 0 && C.speed < .35 ? v.stuck + dt : C.speed > .7 || v.focus < 0 ? 0 : v.stuck; const auto1 = CAMS[v.mode] === 'Auto', big = auto1 && v.stuck > 1.6 && !C.winch.on;
+  v.wheel = v.focus >= 0 && !big && CAMS[v.mode] !== 'Side' ? v.focus : -1;
   if (CAMS[v.mode] === 'Driver') {
     const e = toW(...CAR.eye), k = v.daz * Math.PI / 180, l = toW(CAR.eye[0] - Math.sin(inp.steer * .25 + k) * 5, CAR.eye[1] - .35 - v.del, Math.cos(k) * 5); cam.position.set(...e); cam.up.set(R[1], R[4], R[7]); cam.lookAt(l[0], l[1], l[2]); setFov(68); v.snap = true; return;
   }
   cam.up.set(0, 1, 0);
-  let az = 25, el = 2.3, dist = 8.2, tx = 0, ty = .85, tz = .3, near = CAMS[v.mode];
+  let az = 0, el = 4.2, dist = 8.8, tx = 0, ty = .85, tz = .3, ahead = 1, near = CAMS[v.mode];
   if (near === 'Auto') {
-    if (C.winch.on || v.anchor) { az = 58; el = 3.4; dist = 11.5; tz = phone ? 3.2 : 1.7; if (C.winch.on && !phone) { const a = C.winch.side || 0; az = a > 0 ? -58 : 58; } if (C.winch.on && v.focus >= 0 && !C.winch.moving) { az = FOC[v.focus][0]; dist = 6; tz = 1; } }
-    else if (v.focus >= 0) { const w = W[v.focus]; az = FOC[v.focus][0]; el = .75; dist = 4.3; tx = w.x * .72; tz = w.z * .72; ty = .55; }
-    else if (C.tl && (C.lever === 'R' || C.fwd < -.4)) { az = 0; el = 6.2; dist = 11; tz = -3.4; }
-    else if (C.fwd < -.4) { az = 150; el = 2.4; dist = 8.5; }
-    else if (T.key === 'mountain' || T.key === 'rocks') { az = 38; el = 2.1; dist = 7.6; }
-  } else if (near === 'Chase') { az = 0; el = 2.6; dist = 8.6; tz = 1; } else if (near === 'Side') { az = 90; el = 1.1; dist = 7.4; } else if (near === 'Front') { az = 152; el = 1.5; dist = 7.6; }
-  if (C.tl && !(near === 'Auto' && (v.focus >= 0 || C.lever === 'R' || C.winch.on))) { dist += near === 'Front' ? 1 : 3; tz -= near === 'Front' ? 0 : 1.9; el += .5; }
+    if (C.winch.on || v.anchor) { ahead = 0; az = 58; el = 3.4; dist = 11.5; tz = phone ? 3.2 : 1.7; if (C.winch.on && !phone) { const a = C.winch.side || 0; az = a > 0 ? -58 : 58; } if (C.winch.on && v.focus >= 0 && !C.winch.moving) { az = FOC[v.focus][0]; dist = 6; tz = 1; } }
+    else if (big) { ahead = 0; const w = W[v.focus]; az = FOC[v.focus][0]; el = .75; dist = 4.3; tx = w.x * .72; tz = w.z * .72; ty = .55; }
+    else if (C.tl && (C.lever === 'R' || C.fwd < -.4)) { ahead = 0; el = 6.2; dist = 11; tz = -3.4; }
+    else if (C.lever === 'R' && C.speed < 2 || C.fwd < -.4) { ahead = 0; az = 150; el = 2.4; dist = 8.5; }
+    else if (T.def.road) { el = 3.5; dist = 8.6; }
+  } else if (near === 'Chase') { el = 2.5; dist = 7.4; } else if (near === 'Side') { ahead = 0; az = 90; el = 1.1; dist = 7.4; } else if (near === 'Front') { ahead = 0; az = 152; el = 1.5; dist = 7.6; }
+  if (C.tl && !(near === 'Auto' && (big || C.lever === 'R' || C.winch.on))) { dist += near === 'Front' ? 1 : 3; tz -= near === 'Front' ? 0 : 1.9; el += .5; }
   const r = 1 - Math.exp(-dt * (v.snap ? 1e3 : 1.9)); if (innerWidth / innerHeight > 2) dist *= .92;
   v.az = lerp(v.az, az, r); v.el = lerp(v.el, el, r); v.dist = lerp(v.dist, dist, r); v.tx = lerp(v.tx, tx, r); v.ty = lerp(v.ty, ty, r); v.tz = lerp(v.tz, tz, r);
-  const A = (v.az + v.daz) * Math.PI / 180, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), fo = toW(v.tx, v.ty, v.tz), D = v.dist * v.dd, bx = -Math.cos(A), sx = -Math.sin(A);
+  // Lean the view into the bend that is coming, so the way ahead stays in the middle of the screen
+  v.ahead = lerp(v.ahead, ahead, r); const zf = C.p[2] + Math.cos(yaw) * (9 + C.speed * .9), bend = Math.cos(yaw) > .5 ? clamp(Math.atan2(pathX(clamp(zf, 0, ZEND - 2)) + (T.def.road ? T.def.road / 2 : 0) - C.p[0], zf - C.p[2]) - yaw, -.45, .45) : 0; v.lead = v.snap ? 0 : damp(v.lead, bend * .55 * v.ahead, 2, dt);
+  const A = (v.az + v.daz) * Math.PI / 180 + v.lead, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), fo = toW(v.tx, v.ty, v.tz), D = v.dist * v.dd, bx = -Math.cos(A), sx = -Math.sin(A);
   const at = d => [fo[0] + (sy * bx + cy * sx) * d, 0, fo[2] + (cy * bx - sy * sx) * d]; let d = D;
   for (const t of T.near) { if (t.fallen) continue; const e = at(D), ex = e[0] - fo[0], ez = e[2] - fo[2], k = clamp(((t.x - fo[0]) * ex + (t.z - fo[2]) * ez) / (D * D), 0, 1.1); if (Math.hypot(fo[0] + ex * k - t.x, fo[2] + ez * k - t.z) < t.r + .3) d = Math.min(d, Math.max(3, k * D - .7)); }
   v.cd = v.snap ? d : damp(v.cd || d, d, 4, dt); const e = at(v.cd); let y = fo[1] - v.ty + CG[1] * 0 + v.el + v.del * 4; const wp = water(e[0], e[2]);
   for (let k = .25; k <= 1; k += .25) { const q = at(v.cd * k), g = Math.max(height(q[0], q[2]), wp ? wp.level : -99) + .38; y = Math.max(y, fo[1] + (g - fo[1]) / k * (k < 1 ? .9 : 1)); }
-  v.p.set(e[0], v.snap ? y : damp(v.p.y, y, 6, dt), e[2]); v.t.set(...fo); v.snap = false; cam.position.copy(v.p); cam.lookAt(v.t); setFov(46);
+  v.p.set(e[0], v.snap ? y : damp(v.p.y, y, 6, dt), e[2]); const dx = v.p.x - fo[0], dz = v.p.z - fo[2], dl = Math.hypot(dx, dz) || 1, lk = v.ahead * (9 + Math.min(C.speed, 28) * .45) * clamp(1 - Math.abs(v.daz) / 60, 0, 1), ax = fo[0] - dx / dl * lk, az2 = fo[2] - dz / dl * lk;
+  v.lift = v.snap ? fo[1] : damp(v.lift, lk > 2 ? lerp(fo[1], clamp(soil(ax, az2) + .9, fo[1] - 4, fo[1] + 4), .7) : fo[1], 3, dt); v.t.set(ax, v.lift, az2); v.snap = false; cam.position.copy(v.p); cam.lookAt(v.t); setFov(lerp(46, 56, v.ahead));
+}
+// The small picture of the struggling wheel
+const wheelCam = new THREE.PerspectiveCamera(40, 1.6, .08, 60), wv = { az: 0, x: 0, z: 0, on: 0, t: 0, rt: null, quad: null, i: -1 };
+function wheelPicture(dt) {
+  const i = view.wheel, box1 = $('inset'), show = i >= 0 && $('winch').hidden && $('air').hidden && mode === 'drive'; wv.on = show ? wv.on + dt : 0; box1.hidden = wv.on < .25; if (box1.hidden) return;
+  const w = C.wh[i], az = FOC[i][0]; if (wv.i !== i) { wv.az = az; wv.x = w.x; wv.z = w.z; wv.i = i; wv.t = 0; } setT('insetT', `${['Front left', 'Front right', 'Back left', 'Back right'][i]} ${w.contact ? 'spinning' : 'in the air'}`);
+  if (!wv.rt) {
+    wv.rt = new THREE.WebGLRenderTarget(phone ? 340 : 480, phone ? 212 : 300, { type: THREE.HalfFloatType, samples: 2 });
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: wv.rt.texture } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(t,u).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); q.frustumCulled = false; wv.quad = new THREE.Scene(); wv.quad.add(q);
+  }
+  // Drawn every third frame to keep the main view smooth
+  if (wv.t++ % 3 === 0) {
+    const A = az * Math.PI / 180, bx = -Math.cos(A), sx = -Math.sin(A), cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), f = toW(w.x * .8, .5, w.z * .8), x = f[0] + (sy * bx + cy * sx) * 3.1, z = f[2] + (cy * bx - sy * sx) * 3.1; wheelCam.position.set(x, Math.max(f[1] + .35, height(x, z) + .35), z); wheelCam.lookAt(f[0], f[1], f[2]);
+    const auto2 = gl.shadowMap.autoUpdate; gl.shadowMap.autoUpdate = false; gl.setRenderTarget(wv.rt); gl.render(scene, wheelCam); gl.setRenderTarget(null); gl.shadowMap.autoUpdate = auto2;
+  }
+  const r = box1.getBoundingClientRect(), old = gl.autoClear; gl.autoClear = false; gl.setViewport(r.left, innerHeight - r.bottom, r.width, r.height); gl.render(wv.quad, wheelCam); gl.setViewport(0, 0, innerWidth, innerHeight); gl.autoClear = old;
 }
 function setFov(f) { f = innerWidth < innerHeight ? f * 1.4 : f; if (Math.abs(cam.fov - f) > .1) { cam.fov = f; cam.updateProjectionMatrix(); } }
 
@@ -1949,6 +2004,7 @@ function coach(dt) {
   if (Math.abs(C.roll) > .44) { if (forT('ro', true, dt) > .1) wrong('rollover', `Rollover risk, ${Math.round(Math.abs(C.roll) * 57.3)}° of lean. Steer downhill and ease off.`, 7); } else forT('ro', false, dt);
   if (C.depth > CAR.wade + .05) wrong('deep', FIT.snorkel ? `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}. The snorkel protects the intake, but the car is starting to float.` : `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}, and there is no snorkel.`, 20);
   if (C.depth > .3 && kmh > 11) wrong('wade', 'Too fast in water. Hold a steady walking pace and keep the bow wave ahead of the bar.', 12);
+  for (const o of T.obs) if (o.kind === 'works' && o.z - C.p[2] > 40 && o.z - C.p[2] < 170 && kmh > 65) tip('works', `Road works ahead. Slow to about 60 before you move across${C.tl ? '. A quick swerve starts the trailer swaying' : ''}.`, 15);
   if (C.tl) {
     const B = C.tl, deg = Math.abs(B.angle) * 57.3;
     if (B.R[4] < .5) wrong('tlroll', 'The trailer has rolled over. Use Game, Back to last gate.', 20);
@@ -2284,7 +2340,7 @@ function carUI() {
 }
 for (const m in CARS) { const b = document.createElement('button'); b.className = 'alt pick'; b.dataset.m = m; b.textContent = CARS[m].name; b.onclick = () => { if (m === S.model) return; S.model = m; save(); touch(); newCar(); syncRows(); }; $('cars').append(b); }
 // Rebuilds the car on its starting spot after a change of car or fit-out
-function newCar() { buildCar(); carUI(); C.winch = null; resetCar(pathX(0) + lane(), 0); poseCar(); layout(); }
+function newCar() { $('keepBtn').hidden = true; buildCar(); carUI(); C.winch = null; resetCar(pathX(0) + lane(), 0); poseCar(); layout(); }
 $('plate').oninput = () => { const v = $('plate').value.trim() || CAR.plate; if (S.model === 'sahara') S.plate = v; else S.cars[S.model].plate = v; save(); touch(); };
 function syncRows(msg) {
   for (const b of $('terrains').children) { const n = S.parts.indexOf(b.dataset.k); b.classList.toggle('on', n >= 0); b.textContent = (S.parts.length > 1 && n >= 0 ? n + 1 + '. ' : '') + TERRAINS[b.dataset.k].name; b.setAttribute('aria-pressed', n >= 0); } $('sceneName').placeholder = defName(); $('diff').value = S.level; $('diffTxt').value = LEVELS[S.level - 1]; $('tiltOn').checked = S.tilt; $('towOn').checked = S.trailer; $('coachOn').checked = $('coachOn2').checked = S.coach; $('tiltSens').value = S.tiltSens; $('tiltSensTxt').value = S.tiltSens + '°'; $('tiltRev').checked = S.tiltRev; $('gaugeOn').checked = S.gauges; $('vol').value = S.vol; $('volTxt').value = S.vol + '%';
@@ -2293,12 +2349,16 @@ function syncRows(msg) {
 $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $('diff').onchange = () => loadTrack();
 $('towOn').onchange = e => { S.trailer = e.target.checked; save(); touch(); newCar(); syncRows(); }; $('tiltOn').onchange = e => { S.tilt = e.target.checked; save(); layout(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
 $('tiltSens').oninput = () => { S.tiltSens = +$('tiltSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
-click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { newCar(); open('menu'); });
+click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { $('keepBtn').hidden = true; newCar(); open('menu'); });
 click('resBtn', resume); $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', toMenu); click('finMenu', toMenu); click('finAgain', () => begin(false)); click('finNext', () => { S.level = Math.min(5, S.level + 1); save(); begin(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+// Straight to the main menu. The drive is kept, so it can be picked up again until something else is chosen.
+function stopGame() { mode = 'menu'; $('hud').hidden = true; if (AC) AC.suspend(); view.snap = true; syncRows(); open('menu'); $('keepBtn').hidden = false; $('menu').scrollTop = 0; }
+click('stopBtn', stopGame); click('keepBtn', () => { if (AC) AC.resume(); view.snap = true; resume(); layout(); });
 function toMenu() { mode = 'menu'; $('hud').hidden = true; lesson = -1; if (AC) AC.suspend(); syncRows(); loadTrack(); open('menu'); }
 let built = '';
 function loadTrack(force) {
+  $('keepBtn').hidden = true;
   const k = S.parts.join() + S.level; if (k !== built || force) { buildScene(S.parts, S.level); drawWorld(); built = k; }
   enter(T.segs[0]); C.winch = null; C.knocks = 0; time = 0; resetCar(pathX(0) + lane(), 0); near(); for (const w of C.wh) w.om = 0; cleanCar(); dirtCol.value.setRGB(...T.def.dirt, THREE.SRGBColorSpace); P.life.fill(0); wip.on = 0; wip.t = 0; view.snap = true; view.focus = -1; view.credit.fill(0); view.yaw = 0; view.mode = 0;
   Object.assign(stats, { t: 0, tips: 0, spin: 0, resets: 0, missed: 0, next: 0, last: -1 }); for (const q in cool) delete cool[q]; for (const q in held) delete held[q]; gateMeshes.forEach((g, i) => { if (i < T.gates.length - 1) g.userData.mat.color.set('#ffb02e'); });
@@ -2368,7 +2428,7 @@ async function begin(learn) {
 function recover() { stats.resets++; const z = stats.last < 0 ? 0 : T.gates[stats.last].z - 3, h = C.winch.heat, b = C.winch.burnt; enter(segAt(z)); resetCar(pathX(z) + lane(), z, true); near(); C.winch.heat = h; C.winch.burnt = b; if (!C.engine) { C.engine = true; C.we = 72; } C.lever = 'P'; if (C.xf === 'N') C.xf = C.xfWant = '2H'; view.snap = true; say('tip', 'You are back at the last gate, in P. Hold the brake and select D.', 6); }
 // On sealed parts the car starts in the left lane. +x is left.
 const lane = () => T.def.road ? T.def.road / 2 : 0;
-function near() { T.near = T.trees.filter(t => (t.x - C.p[0]) ** 2 + (t.z - C.p[2]) ** 2 < 900); for (const g of T.segs) g.group.visible = C.p[2] > g.z0 - 330 && C.p[2] < g.z0 + g.len + 330; }
+function near() { T.near = [...T.trees, ...T.solids].filter(t => (t.x - C.p[0]) ** 2 + (t.z - C.p[2]) ** 2 < 900); for (const g of T.segs) g.group.visible = C.p[2] > g.z0 - 330 && C.p[2] < g.z0 + g.len + 330; }
 const fogC = new THREE.Color(), skyA = new THREE.Color();
 function places(dt) {
   if (frame % 20 === 0) near(); const g = segAt(C.p[2]); if (g !== T.seg) { enter(g); say('tip', brief(g.def), 11); }
@@ -2395,7 +2455,7 @@ function visuals(dt) {
 }
 function draw(dt) {
   for (const u of waterMats) u.t.value = time; pMat.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); sky.position.copy(cam.position); ridges.position.set(cam.position.x, C.p[1] * .8, cam.position.z);
-  sun.target.position.set(...C.p); sun.position.copy(sun.target.position).addScaledVector(SUN, 40); gl.render(scene, cam);
+  sun.target.position.set(...C.p); sun.position.copy(sun.target.position).addScaledVector(SUN, 40); gl.render(scene, cam); wheelPicture(dt || 1 / 60);
 }
 function loop(now) {
   requestAnimationFrame(loop); if (auto) return; const raw = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(raw, .05); last = now; frame++;
@@ -2408,7 +2468,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { lineU, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
