@@ -18,7 +18,7 @@ An app belongs here if it is small and holds nothing important. Anything that st
 
 ## Commands
 - After editing `src/`: `node tools/build.mjs`. It rebuilds `holdem-trainer.js`, which is generated, so never edit that file by hand. Needs TypeScript installed globally.
-- There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. Say what you checked and what still needs a real device.
+- There are no automated tests yet. Open the changed page at phone size, use it, and check for console errors. In the 4x4 game, also press each button while a second touch holds a pedal: a browser sends no click then, so a one-finger test misses it. Say what you checked and what still needs a real device.
 
 ## Every change
 1. Raise the version shown on the page you changed: `VERSION` in the poker source, the `v` number on the bass trainer, `VERSION` in the 4x4 game (its Update button reads that line from the published page, so keep its form), the build date on BTC Board.

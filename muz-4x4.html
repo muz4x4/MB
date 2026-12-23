@@ -79,9 +79,11 @@
   #mid{left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px}
   #diag{width:112px;height:124px;pointer-events:none}
   #steer{width:min(270px,30vw);height:46px;border-radius:23px;position:relative;touch-action:none;background:var(--panel);border:1px solid var(--line)}
-  #steer.tilt{height:14px;pointer-events:none}
+  #steer.tilt{height:26px}
   #steer i{position:absolute;left:50%;top:50%;width:52px;height:38px;margin:-19px 0 0 -26px;border-radius:19px;background:#e9e7e0}
-  #steer.tilt i{width:26px;height:10px;margin:-5px 0 0 -13px}
+  #steer.tilt i{width:34px;height:20px;margin:-10px 0 0 -17px}
+  #midBtn{position:absolute;left:calc(100% + 8px);top:50%;height:40px;margin-top:-20px;padding:0 10px;border-radius:10px;font-size:12px;font-weight:600;background:var(--panel);border:1px solid var(--line);display:none}
+  #steer.tilt #midBtn{display:block}
 
   #winch,#air{right:calc(200px + var(--sr));bottom:calc(14px + var(--sb));width:250px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
   #winch h3,#air h3{grid-column:1/-1;font-size:13px;display:flex;justify-content:space-between}
@@ -130,7 +132,7 @@
   @media (orientation:portrait) and (max-width:600px){#rotate{display:grid}}
   @media (max-height:560px){
     .pedal{width:88px;height:150px}#shift{right:calc(110px + var(--sr))}#shift button,#shift.many button{height:27px;font-size:15px}
-    #console{left:calc(112px + var(--sl));bottom:calc(12px + var(--sb));background:rgba(18,20,22,.95);z-index:3}
+    #console{left:calc(112px + var(--sl));bottom:calc(62px + var(--sb));background:rgba(18,20,22,.95);z-index:3}
     #consoleBtn{left:calc(110px + var(--sl))}
     #gauges{top:calc(113px + var(--st));width:160px;height:108px}#lamps{flex-wrap:nowrap}#lamps span{white-space:nowrap}#tilt{font-size:10.5px;margin-top:4px;white-space:nowrap}
     #dash{width:190px;padding:6px 10px}#spd{font-size:28px}#gearTxt{font-size:21px}
@@ -191,7 +193,7 @@
     <button class="sw w2" id="bLockR" hidden>REAR LOCKER</button>
     <button class="sw w2" id="bLockF" hidden>FRONT LOCKER</button>
   </div>
-  <div id="mid"><canvas id="diag" width="224" height="248"></canvas><div id="steer"><i></i></div></div>
+  <div id="mid"><canvas id="diag" width="224" height="248"></canvas><div id="steer"><i></i><button id="midBtn" aria-label="Set tilt centre here">Centre</button></div></div>
   <div id="winch" class="panel" hidden>
     <h3><span id="wTitle">Winch</span><span id="wTimer"></span></h3>
     <p id="wInfo"></p>
@@ -265,7 +267,7 @@
   <h2>How it works</h2>
   <ol>
     <li>Pedals: right thumb accelerates, left thumb brakes. Slide higher for more pedal.</li>
-    <li>Steering: tilt the iPad like a wheel. Lock screen rotation first. Drag the bar if tilt is off.</li>
+    <li>Steering: tilt the iPad like a wheel. Lock screen rotation first. However you hold it when you start is straight ahead. Tap Centre to set it again, or drag the bar to steer by finger.</li>
     <li data-for="sahara">H4 to L4: stop, hold the brake, select N, then turn the switch. Wait for the light to stop blinking, then select D.</li>
     <li data-for="sahara">Centre diff lock: works below 100 km/h. Use it on loose or slippery ground. Unlock it on hard ground, or the driveline winds up in turns.</li>
     <li data-for="sahara">S with − and + limits the highest gear. S1 in L4 gives the most engine braking downhill.</li>
@@ -1877,7 +1879,7 @@ function hud() {
   if (CAR.part) { for (const b of document.querySelectorAll('#xfRow button')) { const m = b.dataset.x; b.classList.toggle('on', m === C.xfWant); b.classList.toggle('blink', m === C.xfWant && (C.xf !== m || C.lowT > 0)); } sw('bHubs', C.hubLock); setT('hubTxt', C.hubLock ? 'LOCK' : C.cdlWant && !C.cdl ? 'AUTO (not locked yet)' : 'AUTO'); sw('bOd', C.odOff); } if (CAR.hdc) { sw('bHdc', C.hdc, C.hdc && !C.hdcAct); setT('hdcTxt', C.hdc ? C.hdcV + ' km/h' : 'Off'); }
   setT('dialTxt', C.crawl ? `Crawl speed ${C.crawlSp + 1} of 5` : C.mts ? MTS[C.mtsMode][0] : 'Dial: Crawl or Terrain');
   setT('winTxt', w.on ? 'Hooked' : $('winch').hidden ? 'Open' : 'Close'); setT('camTxt', CAMS[view.mode]); setT('wipTxt', ['Off', 'On', 'Fast'][wip.on]); setT('coachTxt', S.coach ? 'On' : 'Off'); $('wipBtn').classList.toggle('on', wip.on > 0); $('coachBtn').classList.toggle('on', S.coach); $('winBtn').classList.toggle('on', w.on);
-  document.querySelector('#accel i').style.transform = `scaleY(${inp.thr})`; document.querySelector('#brake i').style.transform = `scaleY(${inp.brk})`; const sb = $('steer'), half = (sb.clientWidth - (S.tilt && tiltLive ? 26 : 52)) / 2; sb.firstElementChild.style.transform = `translateX(${inp.steer * half}px)`;
+  document.querySelector('#accel i').style.transform = `scaleY(${inp.thr})`; document.querySelector('#brake i').style.transform = `scaleY(${inp.brk})`; const sb = $('steer'), half = (sb.clientWidth - (S.tilt && tiltLive ? 34 : 52)) / 2; sb.firstElementChild.style.transform = `translateX(${inp.steer * half}px)`;
   // Wheel diagram, seen from above with the front at the top
   const c = dc; c.clearRect(0, 0, 224, 248); c.lineWidth = 6; c.strokeStyle = 'rgba(240,238,230,.55)'; const pos = [[34, 14], [160, 14], [34, 170], [160, 170]], cy = 126; c.beginPath(); c.moveTo(64, 46); c.lineTo(160, 46); c.moveTo(64, 202); c.lineTo(160, 202); c.moveTo(112, 126); c.lineTo(112, 202); c.stroke(); if (CAR.part && !C.cdl) c.strokeStyle = 'rgba(240,238,230,.16)'; c.beginPath(); c.moveTo(112, 46); c.lineTo(112, 126); c.stroke();
   c.fillStyle = C.cdl ? '#ffb02e' : C.cdlWant ? '#8a6420' : '#4a4e50'; c.beginPath(); c.arc(112, cy, 19, 0, 7); c.fill(); c.strokeStyle = '#17191a'; c.lineWidth = 5; c.beginPath(); if (C.cdl) { c.moveTo(102, cy - 8); c.lineTo(122, cy + 8); c.moveTo(122, cy - 8); c.lineTo(102, cy + 8); } else { c.moveTo(103, cy); c.lineTo(121, cy); } c.stroke();
@@ -1921,13 +1923,28 @@ function fallTrees(dt) { const o = new THREE.Object3D(); for (const t of T.trees
 
 /* ---------- Input ---------- */
 const keys = {}; let tiltLive = true, tiltRaw = 0, tiltSeen = false, tiltZero = 0, touchSteer = 0;
+// Which way the picture is turned on the device: 0 portrait, 90 or -90 landscape.
+// iPads give screen.orientation.angle from landscape but motion readings from portrait, so window.orientation comes first.
+function screenTurn(gx) {
+  let a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && screen.orientation.angle) || 0;
+  if ('standalone' in navigator) {   // Apple only: if that still disagrees with the shape of a full screen, go by which edge is lowest
+    const w = innerWidth, h = innerHeight, full = Math.min(w, h) > .85 * Math.min(screen.width, screen.height) && Math.max(w, h) > .85 * Math.max(screen.width, screen.height);
+    if (full && w > h !== (Math.abs(a) % 180 === 90)) a = w > h ? (Math.abs(gx) > .1 ? (gx < 0 ? 90 : -90) : lastTurn) : 0;
+  }
+  return lastTurn = a;
+}
+let lastTurn = 90, zeroSum = 0, zeroN = -1;
+// Take the next half second of readings as straight ahead
+const centreTilt = () => { zeroSum = 0; zeroN = 0; };
 function gravityTilt(e) {
-  if (e.beta == null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b), a = ((screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation) || 0) * Math.PI / 180;
-  tiltRaw = Math.asin(clamp(gx * Math.cos(a) - gy * Math.sin(a), -1, 1)) * 57.3; tiltSeen = true;
+  if (e.beta == null || e.gamma == null) return; const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180, gx = Math.cos(b) * Math.sin(g), gy = -Math.sin(b), a = screenTurn(gx) * Math.PI / 180;
+  // Gravity along the screen, to the right and down. Their angle is how far it is turned like a wheel, however far it leans back.
+  const right = gx * Math.cos(a) - gy * Math.sin(a), down = -(gx * Math.sin(a) + gy * Math.cos(a)); tiltRaw = Math.atan2(right, Math.max(down, .35)) * 57.3; tiltSeen = true;
+  if (zeroN >= 0) { zeroSum += tiltRaw; tiltZero = zeroSum / ++zeroN; if (zeroN >= 30) zeroN = -1; }
 }
 async function startTilt() {
   if (!S.tilt) return; const D = window.DeviceOrientationEvent; if (!D) { tiltLive = false; layout(); return; }
-  try { if (D.requestPermission && await D.requestPermission() !== 'granted') { tiltLive = false; layout(); say('must', 'Motion access was refused, so drag the bar to steer. To change it, close the page and open it again.', 8); return; } tiltLive = true; layout(); } catch (e) { tiltLive = false; layout(); return; }
+  try { if (D.requestPermission && await D.requestPermission() !== 'granted') { tiltLive = false; layout(); say('must', 'Motion access was refused, so drag the bar to steer. To change it, close the page and open it again.', 8); return; } tiltLive = true; layout(); } catch (e) { tiltLive = false; layout(); say('must', 'Motion access did not start, so drag the bar to steer. Tap Game, then Restart, to ask again.', 8); return; }
   window.removeEventListener('deviceorientation', gravityTilt); window.addEventListener('deviceorientation', gravityTilt);
   setTimeout(() => { if (!tiltSeen && S.tilt) { tiltLive = false; layout(); say('must', 'No tilt sensor found, so drag the bar or use the arrow keys to steer.', 6); } }, 1500);
 }
@@ -1936,9 +1953,9 @@ function pedal(id, k) {
   e.addEventListener('pointerdown', q => { pid = q.pointerId; e.setPointerCapture(pid); at(q); q.preventDefault(); }); e.addEventListener('pointermove', q => { if (q.pointerId === pid) at(q); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, q => { if (q.pointerId === pid) { pid = null; set(0); } });
 }
 pedal('accel', 'thr'); pedal('brake', 'brk'); inp.thrT = inp.brkT = 0;
-{ const e = $('steer'); let pid = null; const at = q => { const r = e.getBoundingClientRect(); touchSteer = clamp((q.clientX - r.left - r.width / 2) / (r.width / 2 - 26), -1, 1); }; e.addEventListener('pointerdown', q => { pid = q.pointerId; e.setPointerCapture(pid); at(q); }); e.addEventListener('pointermove', q => { if (q.pointerId === pid) at(q); }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, q => { if (q.pointerId === pid) { pid = null; touchSteer = 0; } }); }
+{ const e = $('steer'); let pid = null; const at = q => { const r = e.getBoundingClientRect(); touchSteer = clamp((q.clientX - r.left - r.width / 2) / (r.width / 2 - 26), -1, 1); }; e.addEventListener('pointerdown', q => { if (q.target.id === 'midBtn') return; pid = q.pointerId; e.setPointerCapture(pid); at(q); }); e.addEventListener('pointermove', q => { if (q.pointerId === pid) at(q); }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, q => { if (q.pointerId === pid) { pid = null; touchSteer = 0; } }); }
 { const e = $('view'), pt = new Map(); let pd = 0; e.addEventListener('pointerdown', q => { pt.set(q.pointerId, [q.clientX, q.clientY]); pd = 0; e.setPointerCapture(q.pointerId); });
-  e.addEventListener('pointermove', q => { const o = pt.get(q.pointerId); if (!o) return; if (pt.size === 1) { view.daz += (q.clientX - o[0]) * .35; view.del = clamp(view.del + (q.clientY - o[1]) * .003, -.5, 1.5); view.drag = 4; } pt.set(q.pointerId, [q.clientX, q.clientY]); if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) view.dd = clamp(view.dd * pd / d, .55, 2); pd = d; } });
+  e.addEventListener('pointermove', q => { const o = pt.get(q.pointerId); if (!o) return; if (pt.size === 1) { view.daz -= (q.clientX - o[0]) * .35; view.del = clamp(view.del + (q.clientY - o[1]) * .003, -.5, 1.5); view.drag = 4; } pt.set(q.pointerId, [q.clientX, q.clientY]); if (pt.size === 2) { const [a, b] = [...pt.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pd) view.dd = clamp(view.dd * pd / d, .55, 2); pd = d; } });
   for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, q => { pt.delete(q.pointerId); pd = 0; }); }
 for (const n of ['touchmove', 'gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(n, e => { if (!e.target.closest || !e.target.closest('.sheet')) e.preventDefault(); }, { passive: false });
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || mode !== 'drive') return; keys[e.code] = true; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'KeyC') nextCam(); if (e.code === 'KeyV') wip.on = (wip.on + 1) % 3; if (e.code === 'Escape') pause(); });
@@ -1947,6 +1964,13 @@ const hold = (id, k) => { const e = $(id), off = () => { inp[k] = false; e.class
 hold('wIn', 'wIn'); hold('wOut', 'wOut');
 function nextCam() { view.mode = (view.mode + 1) % CAMS.length; view.daz = view.del = 0; view.snap = true; }
 const click = (id, f) => $(id).addEventListener('click', f);
+// Browsers only send a click for a finger that is alone on the screen, so a held pedal would switch every other button off.
+// In the driving view, buttons work when the finger lands. Elsewhere, they still work if another finger is down.
+{ const btn = e => e.target.closest && e.target.closest('button'), from = new Map();
+  document.addEventListener('pointerdown', e => { const b = btn(e); if (b && e.pointerType !== 'mouse' && b.closest('#hud') && !b.disabled && b.id !== 'bVsc') { b.click(); } });
+  document.addEventListener('touchstart', e => { for (const t of e.changedTouches) from.set(t.identifier, [t.clientX, t.clientY]); }, { passive: true });
+  for (const n of ['touchend', 'touchcancel']) document.addEventListener(n, e => { const b = btn(e), t = e.changedTouches[0], p = from.get(t.identifier); for (const q of e.changedTouches) from.delete(q.identifier); if (!b || n === 'touchcancel') return;
+    if (b.closest('#hud')) e.preventDefault(); else if (e.touches.length && !b.disabled && p && Math.hypot(t.clientX - p[0], t.clientY - p[1]) < 12) { e.preventDefault(); b.click(); } }, { passive: false }); }
 for (const b of document.querySelectorAll('#xfRow button')) b.addEventListener('click', () => act.xf(b.dataset.x)); click('bHubs', act.hubs); click('bOd', act.od);
 click('sDn', () => act.range(-1)); click('sUp', () => act.range(1)); click('bEng', act.engine); click('bPb', act.pb); click('bXfer', act.xfer); click('bCdl', act.cdl); click('bCrawl', act.crawl); click('bMts', act.mts); click('bTurn', act.turn); click('b2nd', act.second); click('dDn', () => act.dial(-1)); click('dUp', () => act.dial(1));
 click('bLockR', act.rearLock); click('bHdc', act.hdc); click('hDn', () => act.hdcSet(-1)); click('hUp', () => act.hdcSet(1)); click('bLockF', () => { C.frontLock = !C.frontLock; sound('click'); });
@@ -2007,7 +2031,7 @@ $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $
 $('tiltOn').onchange = e => { S.tilt = e.target.checked; save(); layout(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
 $('tiltSens').oninput = () => { S.tiltSens = +$('tiltSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
 click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { newCar(); open('menu'); });
-click('resBtn', resume); $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { tiltZero = tiltRaw; resume(); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', toMenu); click('finMenu', toMenu); click('finAgain', () => begin(false)); click('finNext', () => { S.level = Math.min(5, S.level + 1); save(); begin(false); });
+click('resBtn', resume); $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', toMenu); click('finMenu', toMenu); click('finAgain', () => begin(false)); click('finNext', () => { S.level = Math.min(5, S.level + 1); save(); begin(false); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 function toMenu() { mode = 'menu'; $('hud').hidden = true; lesson = -1; if (AC) AC.suspend(); syncRows(); loadTrack(); open('menu'); }
 let built = '';
@@ -2076,7 +2100,7 @@ async function checkUpdate(tapped) {
 click('updBtn', () => checkUpdate(true));
 async function begin(learn) {
   initSound(); const tilt = startTilt(); if (learn) { S.parts = ['bush']; $('joinOn').checked = false; S.level = 1; S.coach = true; save(); syncRows(); } loadTrack(true); resume(); $('winch').hidden = $('air').hidden = true; $('console').hidden = phone; $('finish').hidden = true; layout(); lesson = learn ? 0 : -1; $('lesson').hidden = true;
-  if (!learn) { C.engine = true; C.we = 72; say('tip', brief(T.def), 13); } await tilt; setTimeout(() => { if (S.tilt && Math.abs(tiltRaw) < 20) tiltZero = tiltRaw; }, 700);
+  if (!learn) { C.engine = true; C.we = 72; say('tip', brief(T.def), 13); } centreTilt(); await tilt; centreTilt();
 }
 function recover() { stats.resets++; const z = stats.last < 0 ? 0 : T.gates[stats.last].z - 3, h = C.winch.heat, b = C.winch.burnt; enter(segAt(z)); resetCar(pathX(z) + lane(), z, true); near(); C.winch.heat = h; C.winch.burnt = b; if (!C.engine) { C.engine = true; C.we = 72; } C.lever = 'P'; if (C.xf === 'N') C.xf = C.xfWant = '2H'; view.snap = true; say('tip', 'You are back at the last gate, in P. Hold the brake and select D.', 6); }
 // On sealed parts the car starts in the left lane. +x is left.
