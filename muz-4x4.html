@@ -472,7 +472,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.15.0';
+const VERSION = '1.15.1';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -1761,7 +1761,7 @@ function windscreen() {
   const scr = new THREE.Mesh(wg, MAT.screen); scr.renderOrder = 3; scr.userData.part = 'screen'; bodyG.add(scr);
   add('black', sheet(3, 24, (a, b) => { const t = b * 2 - 1; return [(WS.w0 + .04) * t, lerp(WS.y0 - .04, WS.y0 + .007, a), lerp(WS.z0 + .10, WS.z0 - .015, a) - .09 * t * t]; }));
   // Wiper arms pivot near the cowl. The driver sits on the right (-x).
-  for (const [px, ln] of [[-.825 * WS.w0, .81 * Math.hypot(WS.y1 - WS.y0, WS.z0 - WS.z1)], [.05 * WS.w0, .79 * Math.hypot(WS.y1 - WS.y0, WS.z0 - WS.z1)]]) { const g = new THREE.Group(), m = new THREE.Mesh(box(.014, .012, ln, .003), MAT.black), bl = new THREE.Mesh(box(.02, .02, ln * .86, .004), MAT.black); m.position.z = ln / 2; m.position.y = .018; bl.position.set(0, .008, ln * .55); g.add(m, bl); g.userData = { u: (px + WS.w0) / (2 * WS.w0), ln }; const h = new THREE.Group(); h.position.set(px, WS.y0 + .007, WS.z0 - .01 - .10 * (px / WS.w0) ** 2 + .006); h.rotation.x = -Math.atan2(WS.y1 - WS.y0, WS.z0 - WS.z1); h.rotation.order = 'YXZ'; h.rotation.y = Math.PI; h.add(g); g.position.y = .02; bodyG.add(h); wipers.push(g); }
+  for (const [px, ln, to] of [[-.825 * WS.w0, .87 * Math.hypot(WS.y1 - WS.y0, WS.z0 - WS.z1), .03], [.05 * WS.w0, Math.min(.86 * Math.hypot(WS.y1 - WS.y0, WS.z0 - WS.z1), .96 * WS.w0), .74]]) { const g = new THREE.Group(), m = new THREE.Mesh(box(.014, .012, ln, .003), MAT.black), bl = new THREE.Mesh(box(.02, .02, ln * .86, .004), MAT.black); m.position.z = ln / 2; m.position.y = .018; bl.position.set(0, .008, ln * .55); g.add(m, bl); g.userData = { px, ln, to }; const h = new THREE.Group(); h.position.set(px, WS.y0 + .007, WS.z0 - .01 - .10 * (px / WS.w0) ** 2 + .006); h.rotation.x = -Math.atan2(WS.y1 - WS.y0, WS.z0 - WS.z1); h.rotation.order = 'YXZ'; h.rotation.y = Math.PI; h.add(g); g.position.y = .02; bodyG.add(h); wipers.push(g); }
 
 }
 // The Sahara's bar: body-white, one top tube between two flat uprights, hoops round the headlights, black buffers
@@ -3249,13 +3249,14 @@ function grime(dt) {
 }
 const wip = { on: 0, t: 0, wash: 0 };
 function wipe(dt) {
-  const wet = 1; if (wip.wash > 0) { wip.wash -= dt; if (rnd() < dt * 40) splat((rnd() < .5 ? -.45 : .3) + rs() * .7, 1.5, .4 + rnd() * .5, 1, .05, true); }
+  if (wip.wash > 0) { wip.wash -= dt; if (rnd() < dt * 40) splat((rnd() < .5 ? -.45 : .3) + rs() * .7, 1.5, .4 + rnd() * .5, 1, .05, true); }
   gg.globalCompositeOperation = 'multiply'; if (frame % 6 === 0) { gg.fillStyle = 'rgb(255,255,238)'; gg.fillRect(0, 0, 512, 256); glassDirty = true; } gg.globalCompositeOperation = 'source-over';
-  const run = wip.on || wip.wash > 0 || wip.t > 0, rate = wip.on === 2 ? 1.5 : .85;
+  const run = wip.on || wip.wash > 0 || wip.t > 0, rate = wip.on === 2 ? 2 : 1.15;
   if (run) { const a0 = wip.t; wip.t += dt * rate; if (wip.t >= 1) { wip.t = 0; if (wip.on === 1 && wip.wash <= 0) wip.t = 1e-6; } const back = a0 > .5; if (a0 < .06 && wip.t >= .06 || a0 < .55 && wip.t >= .55) sound('wipe'); 
-    const ang = t => (1 - Math.cos(t * 6.2832)) / 2 * 1.75 - .02;
-    wipers.forEach(g => { const th = ang(wip.t), th0 = ang(a0); g.rotation.y = -1.52 + th; const u = g.userData.u * 512, L = g.userData.ln;
-      gg.lineCap = 'butt'; const dry = wip.wash > 0 ? .95 : .62; const n = 4; for (let k = 0; k <= n; k++) { const t = lerp(th0, th, k / n); const s = t - 1.52; gg.strokeStyle = `rgba(0,0,0,${dry})`; gg.lineWidth = 9; gg.beginPath(); gg.moveTo(u + Math.sin(s) * -.08 * 320, Math.cos(s) * .08 * 282); gg.lineTo(u + Math.sin(s) * -L * 320, Math.cos(s) * L * 282); gg.stroke(); } }); glassDirty = true; }
+    // Each blade clears the strip of glass it has just crossed. The second one swings well past upright, so the two overlap where the driver looks.
+    // It also clears the glass above the blade's tip, up to the roof, because that strip is right in the driver's view.
+    const ang = (t, to) => lerp(-1.54, to, (1 - Math.cos(t * 6.2832)) / 2), H = Math.hypot(WS.y1 - WS.y0, WS.z0 - WS.z1), at = (g, th, r) => { const a = Math.cos(th) * r / H, x = g.userData.px - Math.sin(th) * r; return [(x / lerp(WS.w0, WS.w1, clamp(a, 0, 1)) + 1) * 256, a * 256]; };
+    gg.fillStyle = 'rgba(0,0,0,.96)'; for (const g of wipers) { const { ln, to } = g.userData, th = ang(wip.t, to), th0 = ang(a0, to), out = q => clamp(H / Math.cos(q), ln, H * 1.3), d = th < th0 ? -.02 : .02; g.rotation.y = th; gg.beginPath(); for (let k = 0; k <= 4; k++) { const q = lerp(th0 - d, th + d, k / 4); gg.lineTo(...at(g, q, out(q))); } for (let k = 4; k >= 0; k--) gg.lineTo(...at(g, lerp(th0 - d, th + d, k / 4), ln * .08)); gg.fill(); } glassDirty = true; }
   else wipers.forEach(g => { g.rotation.y = -1.54; });
 }
 
@@ -4009,7 +4010,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 raceSetup(); quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { tiltShow, fly, layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { glassC, wipers: () => wipers, tiltShow, fly, layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
