@@ -26,12 +26,12 @@ if (url.pathname === '/' && request.method === 'GET') return new Response(PAGE, 
 
 export class Race {
   constructor(state, env) {
-    this.state = state; this.env = env; this.checked = Date.now(); this.seen = new Map(); this.count = new Map(); this.seats = []; this.room = null;
-    state.blockConcurrencyWhile(async () => { this.seats = (await state.storage.get('seats')) || []; this.room = (await state.storage.get('room')) || null; });
+    this.state = state; this.env = env; this.checked = Date.now(); this.seen = new Map(); this.count = new Map(); this.seats = []; this.room = null; this.owner = '';
+    state.blockConcurrencyWhile(async () => { this.seats = (await state.storage.get('seats')) || []; this.room = (await state.storage.get('room')) || null; this.owner = (await state.storage.get('owner')) || ''; });
   }
 
-  // Phones still in the race, longest-connected first. The first one is the host.
-  here() { return this.state.getWebSockets().map(ws => ({ ws, ...ws.deserializeAttachment() })).filter(p => !p.gone).sort((a, b) => a.since - b.since || a.n - b.n); }
+  // Phones still in the race. The first one is the host: whoever opened the race while they are here, or else the one that has been here longest.
+  here() { return this.state.getWebSockets().map(ws => ({ ws, ...ws.deserializeAttachment() })).filter(p => !p.gone).sort((a, b) => (b.id === this.owner) - (a.id === this.owner) || a.since - b.since || a.n - b.n); }
   send(ws, message) { try { ws.send(typeof message === 'string' || message instanceof Uint8Array ? message : JSON.stringify(message)); } catch { /* it is closing; the close is handled below */ } }
   tell(message, except) { const text = message instanceof Uint8Array ? message : JSON.stringify(message); for (const p of this.here()) if (p.ws !== except) this.send(p.ws, text); }
 
@@ -54,6 +54,7 @@ export class Race {
     // A phone that comes back gets its own seat. Seats of phones that left are given away only when the rest are used.
     let n = this.seats.indexOf(id);
     if (n < 0) { n = this.seats.length < SEATS ? this.seats.length : this.seats.findIndex((_, i) => !here.some(p => p.n === i)); if (n < 0) return refuse(FULL, 'That race is full'); this.seats[n] = id; await this.state.storage.put('seats', this.seats); }
+    if (!this.owner) { this.owner = id; await this.state.storage.put('owner', id); }
     await this.state.storage.deleteAlarm();
     const since = old ? old.since : Date.now(); this.state.acceptWebSocket(ws); ws.serializeAttachment({ n, id, since, info: null }); this.seen.set(ws, Date.now());
     const now = this.here(); this.send(ws, { k: 'you', n, now: Date.now(), host: now[0].n, room: this.room, who: now.filter(p => p.ws !== ws).map(p => ({ n: p.n, info: p.info })) });
@@ -85,7 +86,7 @@ export class Race {
   }
   webSocketClose(ws) { this.drop(ws, 1000, 'Bye'); }
   webSocketError(ws) { this.drop(ws, 1011, 'Error'); }
-  async alarm() { if (!this.here().length) { this.seats = []; this.room = null; await this.state.storage.deleteAll(); } }
+  async alarm() { if (!this.here().length) { this.seats = []; this.room = null; this.owner = ''; await this.state.storage.deleteAll(); } }
 }
 
 // Remembers whether the relay is on, and checks the owner's code. The code itself is never kept, only a salted hash of it.
