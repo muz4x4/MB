@@ -43,9 +43,11 @@
   .tool b{display:block;font-size:10px;font-weight:600;color:#a9aba8}
   #stopBtn{left:calc(226px + var(--sl));top:calc(10px + var(--st));min-width:64px;background:#b3261e;border-color:#ff8a80;font-size:13px;font-weight:800}#stopBtn b{color:#fff;font-size:11px}
   #inset{right:calc(12px + var(--sr));top:calc(66px + var(--st));width:240px;height:150px;border:2px solid rgba(255,255,255,.75);border-radius:4px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.4)}#inset span{position:absolute;left:0;bottom:0;padding:3px 8px;background:rgba(0,0,0,.65);font-size:12px;font-weight:700}
+  #wreck{left:50%;top:53%;transform:translate(-50%,-50%);z-index:4;text-align:center}#rebBtn{min-height:58px;padding:0 24px;border-radius:14px;background:var(--amber);color:#1c1206;font-size:19px;font-weight:800;box-shadow:0 4px 18px rgba(0,0,0,.5)}#rebBar{width:200px;padding:10px 14px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}#rebBar i{display:block;height:14px;margin-top:8px;border-radius:7px;background:#3a4044;overflow:hidden}#rebIn{display:block;height:100%;width:0;background:var(--amber)}
+  #racemap{right:calc(12px + var(--sr));top:calc(66px + var(--st));width:132px;height:132px;pointer-events:none}@media (max-height:450px){#racemap{width:112px;height:112px}}
   #racebar{left:50%;top:calc(66px + var(--st));transform:translateX(-50%);padding:5px 14px;border-radius:15px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}#racebar b{color:var(--amber);font-size:17px}
   #count{inset:0;display:grid;place-items:center;font-size:min(26vh,120px);font-weight:800;color:#fff;text-shadow:0 4px 24px #000;pointer-events:none}
-  .hasbar :is(#coach,#lesson){margin-top:36px}#trkBtn{display:none}.racing #trkBtn{display:block}.racing :is(#recBtn,#restBtn,#gfxRow,#dmgRow,#washBtn){display:none!important}
+  .hasbar :is(#coach,#lesson){margin-top:36px}#trkBtn{display:none}.racing #trkBtn{display:block}.racing :is(#fixBtn,#recBtn,#restBtn,#gfxRow,#dmgRow,#washBtn){display:none!important}
   .lobby #rotate{display:none!important}
   .tool.on{border-color:var(--amber);color:var(--amber)}
 
@@ -195,7 +197,7 @@
   #rcCols{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}.sw2{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.25)}.sw2.on{border-color:#fff;box-shadow:0 0 0 3px var(--amber)}.sw2:disabled{opacity:.25}
   .who{display:flex;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid var(--line)}.who i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex:none}.who span{margin-left:auto;color:#c4c3bd;font-size:14px;text-align:right}
   @media (max-width:500px){.grid.cars{grid-template-columns:1fr 1fr}}
-  #rcServer{margin-top:16px;border-top:1px solid var(--line)}#rcServer summary{padding:14px 0;font-weight:600}#rcServer a{color:var(--amber);display:inline-block;padding:6px 0}#rcServer .sub{margin:0 0 8px}#rcRelay{width:100%;max-width:440px;height:44px;padding:0 12px;background:#2a2e30;color:#fff;border:1px solid #777;border-radius:8px;font-size:16px;-webkit-user-select:text;user-select:text}#rcCodeBox{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 12px}#rcCodeBig{font:800 38px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--amber)}#rcInfo{margin:12px 0}
+  #rcServer{margin-top:4px}#rcHost .sub{margin:8px 0 0}#rcMsg.good{border-color:#4fbf78;background:#16331f;color:#d8f5e2}#rcServer summary{padding:14px 0;font-weight:600}#rcServer a{color:var(--amber);display:inline-block;padding:6px 0}#rcServer .sub{margin:0 0 8px}#rcRelay{width:100%;max-width:440px;height:44px;padding:0 12px;background:#2a2e30;color:#fff;border:1px solid #777;border-radius:8px;font-size:16px;-webkit-user-select:text;user-select:text}#rcCodeBox{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:4px 0 12px}#rcCodeBig{font:800 38px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--amber)}#rcInfo{margin:12px 0}
   .row input#rcName{background:#2a2e30;font:16px/1 inherit;font-family:inherit}.go:disabled,.alt:disabled{opacity:.5}
   .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   ol{padding-left:22px}ol li{margin:5px 0;max-width:66ch}
@@ -243,7 +245,7 @@
     <button class="tool" id="menuBtn"><b>Game</b>Pause</button>
   </div>
   <div id="lesson" class="panel" hidden><small id="lesN"></small><div id="lesT"></div></div>
-  <div id="racebar" hidden></div><div id="count" hidden></div>
+  <div id="racebar" hidden></div><canvas id="racemap" width="264" height="264" role="img" aria-label="Map of the race" hidden></canvas><div id="count" hidden></div><div id="wreck" hidden><button id="rebBtn">Rebuild the car</button><div id="rebBar" hidden><b>Rebuilding</b><i><s id="rebIn"></s></i></div></div>
   <div id="coach" role="status"></div>
   <div id="brake" class="pedal" aria-label="Brake"><i></i><em></em><span>BRAKE</span></div>
   <div id="accel" class="pedal" aria-label="Accelerator"><i></i><em></em><span>ACCEL</span></div>
@@ -342,14 +344,19 @@
     <h3 class="lab">Its colour</h3><div id="rcCols"></div>
   </div>
   <div id="rcStart">
-    <div class="btns"><button class="go" id="rcBack" hidden></button><button class="go" id="rcNew">Start a new race</button></div>
-    <div class="row" style="margin-top:12px"><label for="rcCode">Or paste a race link or code</label><input id="rcCode" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="rcGo">Join</button></div>
-    <div class="btns"><button class="alt" id="rcMenu">Back</button></div>
-    <details id="rcServer"><summary>Race server</summary>
-      <p class="sub">Only the person who starts races needs this. <a href="https://github.com/muz4x4/muz-simple-apps/tree/main/relay" target="_blank" rel="noopener noreferrer">Set up a free one</a> in about ten minutes, then paste its address here.</p>
+    <div class="btns"><button class="go" id="rcBack" hidden></button></div>
+    <div id="rcHost"><h3 class="lab">Start a race</h3>
+    <div class="btns"><button class="go" id="rcNew">Start a new race</button></div>
+    <p class="sub">The game makes a code and a link for you to share. You don't type a code.</p>
+    <details id="rcServer"><summary>Race server, to start races</summary>
+      <p class="sub">Only the person who starts races needs this, and only once. <a href="https://github.com/muz4x4/muz-simple-apps/tree/main/relay" target="_blank" rel="noopener noreferrer">Set up a free one</a> in about ten minutes, then paste its address here.</p>
       <input id="rcRelay" type="text" maxlength="120" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name.workers.dev" aria-label="Race server address">
       <p><a id="rcSwitch" target="_blank" rel="noopener noreferrer">Turn racing on or off</a></p>
     </details>
+    </div>
+    <h3 class="lab">Join someone else's race</h3>
+    <div class="row"><label for="rcCode">The link or code they sent you</label><input id="rcCode" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="rcGo">Join</button></div>
+    <div class="btns"><button class="alt" id="rcMenu">Back</button></div>
   </div>
   <div id="rcLobby" hidden>
     <h3 class="lab">Racers</h3><div id="rcWho"></div><p id="rcInfo"></p>
@@ -391,10 +398,10 @@
     <li>Stop / MENU, at the top, goes to the main menu. Keep driving takes you back to where you were.</li>
     <li>The Auto camera looks down the track. If a wheel spins or lifts, it shows in a small picture. It fills the screen only if you are stuck.</li>
     <li>Every track is a loop, so you can keep driving. The bar at the top shows your lap time and your best lap for that track, difficulty and car. A lap with a missed gate doesn't count as a best.</li>
-    <li>Race friends: one person starts a race and shares the link. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
+    <li>Race friends: one person starts a race and shares the link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
     <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. It drops the real-car physics, so use normal mode to practise.</li>
-    <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up, and is back on the track a few seconds later with nothing broken. Repairing it first puts the fire out. Repair the car, or turn damage off, under Game / Pause.</li>
+    <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. A car stuck on its roof in a race can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
     <li>Steering has its own setting under Game / Pause, from Gentle to Super quick. It covers tilt, the steering bar and keys.</li>
     <li>Picture quality and a frames per second reading are under Game / Pause. Lower the quality if it is not smooth.</li>
     <li>Pedals: right thumb accelerates, left thumb brakes. Slide higher for more pedal.</li>
@@ -440,7 +447,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -860,7 +867,7 @@ function driveline(dt) {
   const out = (share * (W[0].om + W[1].om) + (1 - share) * (W[2].om + W[3].om)) / 2 * CAR.diff * (C.low ? CAR.low : 1);
   const ratio = back ? -CAR.reverse : CAR.gears[C.gear - 1];
   C.wt = inGear || CAR.ev ? out * ratio : C.we;
-  let thr = C.engine ? inp.thr * (C.limp ? .3 : 1) : 0, cut = 1;
+  let thr = C.engine ? inp.thr * (C.limp ? .3 : 1) * (C.weak ? .35 + .65 * C.weak : 1) : 0, cut = 1;
 
   // Crawl Control: the computer works the throttle and each wheel's brake
   const crawling = C.crawl && kmh < CAR.crawlPauseKmh && inp.thr < .05 && inp.brk < .05, tgt = (crawlSet() || 0) / KMH / C.r * (back ? -1 : 1);
@@ -1079,10 +1086,10 @@ function step(dt) {
 /* ---------- Crazy mode: no gears, a silly amount of power, and grip to match. Down brakes, then reverses ---------- */
 const CRAZY = { highway: 105, street: 72 };
 function crazyStep(dt) {
-  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], top = CRAZY[T.key] || 46, boost = inp.thr, back = inp.rev || 0;
+  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], weak = C.weak || 1, top = (CRAZY[T.key] || 46) * weak, boost = inp.thr, back = inp.rev || 0;
   C.engine = true; C.lever = 'N'; C.dead = ''; C.intake = 0; C.bat = 100; C.pb = false; C.load = Math.max(boost, back * .5); C.psi = C.psiWant = T.def.road ? ROADPSI : AIRDOWN[T.key]; for (const q of C.wh) { q.flat = 0; q.bead = 0; q.tT = Math.min(q.tT, 60); } C.ect = Math.min(C.ect, 95);
   const g = Math.min(4, Math.floor(Math.abs(vf) / top * 5)), k = Math.abs(vf) / top * 5 - g; C.we = lerp(C.we, CAR.ev ? Math.abs(vf) * 16 + 20 : (110 + 330 * clamp(k, 0, 1) * (.35 + .65 * C.load) + 40 * C.load) * (CAR.revs || 1), 1 - Math.exp(-dt * 9));
-  let a = 0; if (boost) a += boost * 23 * clamp(1 - (vf / top) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 : 11 * clamp(1 + vf / 16, 0, 1); a -= vf * .06; a *= .25 + .75 * on;
+  let a = 0; if (boost) a += boost * (9 + 14 * weak) * clamp(1 - (vf / top) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 : 11 * clamp(1 + vf / 16, 0, 1); a -= vf * .06; a *= .25 + .75 * on;
   const grip = 1 - Math.exp(-dt * 7 * on); v[0] += f[0] * a * dt - s[0] * vs * grip; v[2] += f[1] * a * dt - s[1] * vs * grip;
   // Turning, quick when slow and wide when fast
   const turn = -inp.steer * Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) * clamp(vf / 4, -1, 1); w[1] = lerp(w[1], turn, 1 - Math.exp(-dt * 13 * on));
@@ -2318,8 +2325,10 @@ function moveDebris(dt) {
 const LIMIT = { front: .95, back: .85, roof: .58, under: .14 };
 function crash(hit) {
   if (!S.damage || hit.v < 1.2) return; if (hit.under) hit.p = [hit.at[0] - CG[0], hit.at[1] - CG[1], hit.at[2] - CG[2]]; if (hit.t) { if (hit.t.o) hitThing(hit.t.o, hit.v); else hitTree(hit.t, hit.v); }
+  // In races and Crazy mode a knock at low speed still hurts, and a car that is already hurt gives way sooner
+  if (S.crazy || RACE.on) hit.v = hit.v * (1 + .5 * Math.min(1, wreckage() / FIRE)) + 1.8 * clamp(1 - hit.v / 15, 0, 1);
   const { v, n } = hit, p = [hit.p[0] + CG[0], hit.p[1] + CG[1], hit.p[2] + CG[2]], sd = p[0] >= 0 ? 1 : -1, w = DMG.worn, out = [];
-  const zone = n[2] < 0 ? 'front' : n[2] > 0 ? 'back' : n[1] > 0 ? 'under' : n[1] ? 'roof' : 'side' + sd, had = w[zone] || 0, d = Math.min(clamp((v - .8) * (zone === 'under' ? .03 : zone === 'roof' || zone[0] === 's' ? .085 : .062), .03, .9), (LIMIT[zone] || .64) - had); w[zone] = had + Math.max(0, d);
+  const zone = n[2] < 0 ? 'front' : n[2] > 0 ? 'back' : n[1] > 0 ? 'under' : n[1] ? 'roof' : 'side' + sd, had = w[zone] || 0, d = Math.min(clamp((v - .8) * (zone === 'under' ? .03 : zone === 'roof' || zone[0] === 's' ? .085 : .062), .03, .9), (LIMIT[zone] || .64) - had); w[zone] = had + Math.max(0, d); if ((S.crazy || RACE.on) && zone !== 'under') w.core = (w.core || 0) + .02 + clamp((v - .8) * .05 - Math.max(0, d), 0, .32);   // nothing left to crush there, so the rest of the car takes it
   if (d > 0) { const h = { p, n, d, w: n[1] ? (n[1] > 0 ? .8 : 1.25) : .5 + v * .02 + (hit.r || .2), deep: zone === 'front' ? 1.35 : zone === 'back' ? 1.25 : zone === 'under' ? .30 : 1, s: Math.random() * 6 }; dent(h); if (RACE.on) RACE.dents.push(h); DMG.hits++; }
   const k = [0, 1, 2].map(i => (C.R[i * 3] * n[0] + C.R[i * 3 + 1] * n[1] + C.R[i * 3 + 2] * n[2]) * Math.min(6, v * .2)), off = (name, at) => { if (v >= at && comeOff(name, k)) out.push(partName(name)); };
   const both = (name, at) => { off(name + '1', at); off(name + '-1', at); }, tyre = (i, a, b) => { if (v >= a && tear(i, v >= b ? 2 : 1)) out.push('tyre tread'); }, loose = (name, at, deg) => { if (v >= at) hang(name, Math.min(deg, 5 + v * 1.5)); }, wheel = (i, at) => { if (v >= at && loseWheel(i)) out.push('wheel'); }, FL = sd > 0 ? 0 : 1, at = toW(hit.p[0], .1, hit.p[2]);
@@ -2401,9 +2410,9 @@ function smashThrough() {
 }
 
 /* ---------- Fire: a badly wrecked car smokes, burns, blows up, and is back on the track a few seconds later ---------- */
-const CHAR = '#161412', FIRE = 2.3, BOOM = 3.6; let fire = 0, blown = 0, flameT = 0;
+const CHAR = '#161412', FIRE = 2.3, BOOM = 3.6; let fire = 0, blown = 0, flameT = 0, tipT = 0, rebuild = 0;   // blown and tipT: seconds a wreck has waited. rebuild: seconds of rebuilding left
 // How wrecked the car is: how far each side is pushed in, plus a little for every part and wheel that is gone
-const wreckage = () => ['front', 'back', 'roof', 'side1', 'side-1'].reduce((a, k) => a + (DMG.worn[k] || 0), 0) + Object.keys(DMG.off).length * .035 + DMG.wheels.length * .15;
+const wreckage = () => ['front', 'back', 'roof', 'side1', 'side-1', 'core'].reduce((a, k) => a + (DMG.worn[k] || 0), 0) + Object.keys(DMG.off).length * .035 + DMG.wheels.length * .15;
 const _fv = new THREE.Vector3();
 // Flames and black smoke from the front of a car at p, moving at v and turned by q
 function flames(p, v, q, z, dt) { flameT += dt * 55; while (flameT > 1) { flameT--; _fv.set(rs() * 1.1, .25 + rnd() * .3, z + rs() * .9).applyQuaternion(q).add(_up.set(...p)); const x = _fv.x, y = _fv.y, w = _fv.z; if (rnd() < .72) emit(0, x, y, w, v[0] * .8 + rs() * 1.2, 3.2 + rnd() * 2.6, v[2] * .8 + rs() * 1.2, .10 + rnd() * .22, .22 + rnd() * .22, [6, 1.4 + rnd() * 2, .15]); else emit(1, x, y + .6, w, v[0] * .5 + rs(), 2.4 + rnd() * 1.4, v[2] * .5 + rs(), .4 + rnd() * .4, 1.4 + rnd(), [.03, .03, .03], .2); } }
@@ -2416,16 +2425,23 @@ function bang(p, v) {
 }
 function flashTick(dt) { for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i], k = (f.t += dt) / .5; if (k > 1) { scene.remove(f.m); f.m.material.dispose(); flashes.splice(i, 1); continue; } if (k > 0) { f.m.scale.setScalar(f.s * (.35 + .65 * Math.sqrt(k))); f.m.material.opacity = (1 - k) ** 1.5; } } }
 function explode() {
-  fire = 0; blown = 3.4; const kick = () => [rs() * 9, 5 + rnd() * 4, rs() * 9]; for (const n in COMES_OFF) comeOff(n, kick()); loseProp(); for (const i of [0, 3, 1]) if (rnd() < .8) loseWheel(i); for (const i of [0, 1, 2, 3]) tear(i, 2);
-  C.v[1] += 6.5; C.w[0] += rs() * 3; C.w[2] += rs() * 4; C.winch.on = false; bang(C.p, C.v); for (const m of [MAT.paint, MAT.hurt]) m.color.set(CHAR); slowMo = RACE.on ? 0 : 1.2; say('must', 'Your car blew up. A fresh one is on its way.', 3);
+  fire = 0; blown = .01; const kick = () => [rs() * 9, 5 + rnd() * 4, rs() * 9]; for (const n in COMES_OFF) comeOff(n, kick()); loseProp(); for (const i of [0, 3, 1]) if (rnd() < .8) loseWheel(i); for (const i of [0, 1, 2, 3]) tear(i, 2);
+  C.v[1] += 6.5; C.w[0] += rs() * 3; C.w[2] += rs() * 4; C.winch.on = false; bang(C.p, C.v); for (const m of [MAT.paint, MAT.hurt]) m.color.set(CHAR); slowMo = RACE.on ? 0 : 1.2; say('must', 'Your car blew up.', 4);
 }
+// A car that has blown up, or is lying on its roof or side can't go on. Rebuilding takes five seconds and starts by itself if nobody taps.
+const REBUILD = 5, ruined = () => blown > 1.2 || tipT > 1.5;
+function startRebuild() { if (rebuild > 0 || !ruined()) return; rebuild = REBUILD; fire = 0; if (RACE.on) RACE.ghost = rtime() + REBUILD * 1000 + 3000; }
+function wreckUI() { const w = $('wreck'), on = rebuild > 0 || ruined(); if (w.hidden === on) w.hidden = !on; if (!on) return; $('rebBtn').hidden = rebuild > 0; $('rebBar').hidden = !(rebuild > 0); if (rebuild > 0) $('rebIn').style.width = (1 - rebuild / REBUILD) * 100 + '%'; }
 function burn(dt) {
-  flashTick(dt); if (!S.damage) { fire = blown = 0; return; }
-  if (blown > 0) { inp.thr = inp.rev = 0; inp.brk = .4; if (rnd() < .6) flames(C.p, C.v, carG.quaternion, 0, dt); if ((blown -= dt) <= 0) { blown = 0; repair(); backOn(); } return; }
-  if (lesson >= 0 || RACE.fin && RACE.on) { fire = 0; return; } const d = wreckage(); if (d < FIRE) { fire = 0; return; }
+  C.weak = S.damage && lesson < 0 && !rebuild ? 1 - .5 * Math.min(1, wreckage() / FIRE) : 1;   // the more it is wrecked, the slower it goes, down to half
+  flashTick(dt); wreckUI(); if (!S.damage && !RACE.on) fire = blown = 0;
+  if (rebuild > 0) { inp.thr = inp.rev = inp.steer = 0; inp.brk = .4; C.v[0] = C.v[2] = 0; if ((rebuild -= dt) <= 0) { rebuild = blown = tipT = 0; repair(); backOn(); wreckUI(); } return; }
+  if (blown > 0) { inp.thr = inp.rev = 0; inp.brk = .4; if (blown < 5 && rnd() < .6) flames(C.p, C.v, carG.quaternion, 0, dt); if ((blown += dt) > 8) startRebuild(); return; }
+  if (lesson >= 0 || RACE.fin && RACE.on) { fire = tipT = 0; return; }
+  if ((S.crazy || RACE.on) && (!RACE.on || rtime() > 0) && C.R[4] < .35 && C.speed < 3) { if ((tipT += dt) > 9) startRebuild(); } else tipT = 0;
+  if (!S.damage) return; const d = wreckage(); if (d < FIRE) { fire = 0; return; }
   if (!fire) { sound('warn'); say('must', 'The car is on fire and will blow up soon.', 4); } fire += dt; flames(C.p, C.v, carG.quaternion, CAR.box[1] - CG[2] - .7, dt); if (fire > 7 || d > BOOM && fire > 1) explode();
 }
-
 /* ---------- Racing other phones ---------- */
 // Each phone drives its own car and tells the others where it is, 15 times a second, through the relay in relay/.
 // Every phone moves and dents only its own car, so a slow phone or a bad link can never throw anyone else about.
@@ -2519,7 +2535,7 @@ function raceGrid(r) {
 }
 const raceReady = () => { C.engine = true; C.we = 72; C.lever = S.crazy ? 'N' : 'D'; C.pb = false; if (C.xf === 'N') C.xf = C.xfWant = '2H'; };
 // Back onto the middle of the track, right where you are. Other cars pass through for a moment.
-function raceUnstick() { if (!RACE.on || rtime() < 0 || blown) return; backOn(); }
+function raceUnstick() { if (!RACE.on || rtime() < 0 || rebuild > 0) return; if (ruined()) startRebuild(); else if (!blown) backOn(); }
 function backOn() { const z = C.p[2]; enter(segAt(clamp(z, 0, LP - 1))); resetCar(pathX(z) + lane(), z, true); near(); raceReady(); if (RACE.on) RACE.ghost = rtime() + 2500; view.snap = true; }
 function raceEnd() {   // leave, and put this phone's own settings back
   clearTimeout(RACE.wait); clearTimeout(roomT); if (RACE.ws) { const w = RACE.ws; RACE.ws = null; w.onclose = null; try { if (w.readyState === 1) w.send('{"k":"bye"}'); w.close(); } catch (e) { /* already gone */ } }
@@ -2527,6 +2543,22 @@ function raceEnd() {   // leave, and put this phone's own settings back
   if (keepS) { const g = S.gfx !== keepS.gfx; Object.assign(S, keepS); keepS = null; paintCol = null; if (g) quality(); mode = 'menu'; $('hud').hidden = true; newCar(); loadTrack(true); layout(); syncRows(); }
 }
 function raceLeave() { me.code = ''; me.race = 0; saveMe(); raceEnd(); if (AC) AC.suspend(); open('menu'); }
+
+/* The other cars' engines: one loop for each kind of car, sped up and slowed down, louder and to the side as they pass */
+const otherLoop = {}; let hearNext = 0;
+function loopFor(m) { if (otherLoop[m]) return otherLoop[m]; const e = ENGINES[m]; if (e.ev) { const n = AC.sampleRate | 0, b = AC.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const x = i / n * 6.28318; d[i] = (Math.sin(x * 420) * .5 + Math.sin(x * 840) * .22 + Math.sin(x * 1130) * .12) * .16; } return otherLoop[m] = { b, rpm: 2000 }; } const o = engineLoop(AC.sampleRate, 2130, 1, e), b = AC.createBuffer(1, o.d.length, AC.sampleRate); b.getChannelData(0).set(o.d); return otherLoop[m] = { b, rpm: o.rpm }; }
+function quiet(o, end) { if (!o.snd) return; o.snd.g.gain.setTargetAtTime(0, AC.currentTime, .08); if (end) { o.snd.s.stop(AC.currentTime + .5); o.snd = null; } }
+function raceEngines() {
+  if (!snd || AC.state !== 'running') return; const t = AC.currentTime, now = performance.now(); if (now < hearNext) return; hearNext = now + 50; let made = false;
+  for (const o of RACE.cars.values()) {
+    if (!o.P) continue; const dx = o.L[0] - C.p[0], dz = o.L[2] - C.p[2], d = Math.hypot(dx, dz, 3); if (!o.g.visible || d > 130 || (o.f[19] & 20)) { quiet(o); continue; }
+    if (!o.snd) { if (made && !otherLoop[o.model]) continue; made = true; const l = loopFor(o.model), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), p = AC.createStereoPanner ? AC.createStereoPanner() : null; s.buffer = l.b; s.loop = true; f.type = 'lowpass'; g.gain.value = 0; s.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(master); } else g.connect(master); s.start(t, Math.random()); o.snd = { s, f, g, p, rpm: l.rpm, was: 0, pull: 0 }; }
+    // Revs come from the speed, as an automatic would hold them. A car coming at you sounds higher, and lower once it has passed.
+    const v = Math.hypot(o.V[0], o.V[2]), gears = [7, 14, 23, 34, 50, 200], i = gears.findIndex(q => v < q), lo = i ? gears[i - 1] : 0, x = (v - lo) / ((i > 4 ? 90 : gears[i]) - lo), hi = ENGINES[o.model].revs ? 5200 : 3500, rpm = ENGINES[o.model].ev ? 700 + v * 130 : i ? hi * (.58 + .42 * Math.min(1, x)) : 850 + (hi - 850) * x, away = ((o.V[0] - C.v[0]) * dx + (o.V[2] - C.v[2]) * dz) / d, dop = clamp(1 / (1 + away / 340), .8, 1.25), S2 = o.snd;
+    S2.pull = lerp(S2.pull, clamp((v - S2.was) * 6 + .45, .25, 1), .2); S2.was = v; S2.s.playbackRate.setTargetAtTime(rpm / S2.rpm * dop, t, .08); S2.f.frequency.setTargetAtTime(600 + 7000 / (1 + d / 14), t, .1); S2.g.gain.setTargetAtTime(1.25 * (.55 + .45 * S2.pull) * Math.min(1, 6 / d) * clamp(1.3 - d / 100, 0, 1), t, .09); if (S2.p) S2.p.pan.setTargetAtTime(clamp((dx * Math.cos(yawNow()) - dz * Math.sin(yawNow())) / -d, -1, 1) * .8, t, .1);
+  }
+}
+const yawNow = () => Math.atan2(C.R[2], C.R[8]);
 
 /* The other cars */
 // Lighter copies of the five cars, built once: fewer pieces of mesh, simple tyres and no cabin
@@ -2552,7 +2584,7 @@ function raceTag(o, w) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 56; const x = cv.getContext('2d'), pale = [0, 3].includes(w.col); x.fillStyle = PAINTS[w.col][1]; x.beginPath(); x.roundRect(2, 2, 252, 52, 26); x.fill(); x.lineWidth = 3; x.strokeStyle = pale ? '#222' : '#fff'; x.stroke(); x.fillStyle = pale ? '#111' : '#fff'; x.font = '700 32px -apple-system,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w.name, 128, 29, 226);
   const m = o.tag.material; if (m.map) m.map.dispose(); m.map = new THREE.CanvasTexture(cv); m.map.colorSpace = THREE.SRGBColorSpace; m.needsUpdate = true;
 }
-function raceDropCar(n) { const o = RACE.cars.get(n); if (!o) return; scene.remove(o.g); if (o.owned) for (const m of o.body.children) m.geometry.dispose(); for (const m of [o.paint, o.hurt, o.rimM, o.tag.material]) m.dispose(); o.tag.material.map.dispose(); RACE.cars.delete(n); }
+function raceDropCar(n) { const o = RACE.cars.get(n); if (!o) return; quiet(o, true); scene.remove(o.g); if (o.owned) for (const m of o.body.children) m.geometry.dispose(); for (const m of [o.paint, o.hurt, o.rimM, o.tag.material]) m.dispose(); o.tag.material.map.dispose(); RACE.cars.delete(n); }
 // What each phone sends: time, laps, place, attitude, speed, turn rate, steering, wheels, brake, flags, finish time, damage count
 function raceSend(still) { const w = C.wh, z = still ? 0 : 1, f = new Float32Array([rtime(), RACE.laps, ...C.p, ...C.q, ...C.v.map(k => k * z), C.w[1] * z, w[0].steer, w[0].ext, w[1].ext, w[2].ext, w[3].ext, inp.brk, (RACE.ghost > rtime() ? 1 : 0) + (RACE.fin || RACE.over ? 2 : 0) + (still ? 4 : 0) + (fire ? 8 : 0) + (blown ? 16 : 0), RACE.fin, RACE.log.length]); if (f.every(Number.isFinite)) { raceSay(f); RACE.sent++; } }
 function raceMoved(buf) { const o = RACE.cars.get(new Uint8Array(buf)[0]), f = new Float32Array(buf, 4); if (!o || f.length !== 22 || !f.every(Number.isFinite)) return; if (o.f && f[0] <= o.f[0]) return; o.f = f; o.fresh = true; o.far = f[1] * LP + f[4]; o.fin = f[20]; const w = RACE.who.get(o.n); if (w) w.gone = false; }
@@ -2565,7 +2597,7 @@ function raceTick(dt) {
     _rq.set(f[5], f[6], f[7], f[8]).normalize().premultiply(_rs.setFromAxisAngle(UPV, f[12] * age)); if (!o.P) { o.err = [0, 0, 0]; o.q.copy(_rq); } else if (o.fresh) { o.err = [0, 1, 2].map(i => o.P[i] + o.V[i] * dt - p[i]); if (Math.hypot(...o.err) > 9) { o.err = [0, 0, 0]; o.q.copy(_rq); } } o.fresh = false;
     const k = Math.exp(-dt * 9); o.err = o.err.map(e => e * k); o.P = p.map((v, i) => v + o.err[i]); o.V = gap > 350 ? [0, 0, 0] : [vx, f[10], vz]; o.q.slerp(_rq, 1 - Math.exp(-dt * 16)); const m = Math.round((o.P[2] - C.p[2]) / LP); o.L = [o.P[0] - m * DX, o.P[1] - m * DY, o.P[2] - m * LP];
     const away = RACE.who.get(o.n)?.gone || gap > 12000, near2 = Math.abs(o.L[2] - C.p[2]); o.solid = !away && gap < 1000 && !(f[19] & 3); o.g.visible = !away && near2 < 330 && (!(f[19] & 1) && gap < 2500 || (t % 300) > 110); if (!o.g.visible) continue;
-    o.g.position.set(...o.L); o.g.quaternion.copy(o.q); const sp = f[9] * (1 - 2 * (0)) , fwd = Math.sign(sp * 2 * (f[5] * f[7] + f[6] * f[8]) + f[11] * (1 - 2 * (f[5] ** 2 + f[6] ** 2))) * Math.hypot(o.V[0], o.V[2]); o.spin += fwd / o.r * dt; o.wheels.forEach((w, i) => { w.position.y = clamp(f[14 + i], -.2, 1.4) - o.cg[1]; w.children[0].rotation.x = o.spin; w.rotation.y = i < 2 ? -f[13] : 0; }); const d = Math.max(1, Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) / 14); o.tag.scale.set(1.9 * d, .42 * d, 1); o.tag.position.y = 1.55 + .3 * d; for (const q of o.body.children) q.castShadow = near2 < 45 && (q.material === o.paint || q.material === o.hurt);
+    o.g.position.set(...o.L); o.g.quaternion.copy(o.q); const sp = f[9] * (1 - 2 * (0)) , fwd = Math.sign(sp * 2 * (f[5] * f[7] + f[6] * f[8]) + f[11] * (1 - 2 * (f[5] ** 2 + f[6] ** 2))) * Math.hypot(o.V[0], o.V[2]); o.spin += fwd / o.r * dt; o.wheels.forEach((w, i) => { w.position.y = clamp(f[14 + i], -.2, 1.4) - o.cg[1]; w.children[0].rotation.x = o.spin; w.rotation.y = i < 2 ? -f[13] : 0; }); const d = Math.max(1, Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) / 14); o.tag.visible = Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) > 8 && !(near2 < 3 && Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) < Math.hypot(C.p[0] - cam.position.x, C.p[2] - cam.position.z)); o.tag.scale.set(1.9 * d, .42 * d, 1); o.tag.position.y = 1.55 + .3 * d; for (const q of o.body.children) q.castShadow = near2 < 45 && (q.material === o.paint || q.material === o.hurt);
     if (f[19] & 8) flames(o.L, o.V, o.q, o.box[1] - o.cg[2] - .7, dt); if ((f[19] & 16) && !o.blown) { bang(o.L, o.V); o.paint.color.set(CHAR); o.hurt.color.set(CHAR); const x = C.p[0] - o.L[0], z = C.p[2] - o.L[2], l = Math.hypot(x, z) || 1; if (l < 8 && !blown && !RACE.fin) { const k = (1 - l / 8) * 7; C.v[0] += x / l * k; C.v[2] += z / l * k; C.v[1] += k * .4; } } o.blown = !!(f[19] & 16);
     if (f[21] !== o.seq && !o.askT) o.askT = t + 1500; else if (f[21] === o.seq) o.askT = 0; else if (t > o.askT) { o.askT = t + 4000; raceSay({ k: 'say', to: o.n, d: { ask: 1 } }); }   // a hit went missing on the way
   }
@@ -2620,11 +2652,26 @@ function raceMenu() { mode = 'paused'; open('race'); raceUI(); }
 let barTxt = ''; function raceHud() {
   const b = $('racebar'); let t = ''; if (RACE.on) { const s = rtime(), L = raceOrder(), i = L.findIndex(q => q.n === RACE.n), n = Math.max(0, Math.ceil(-s / 1000)); t = `<b>${nth(i + 1)}</b> of ${L.length} · Lap ${clamp(Math.floor((raceFar() - lapLine()) / LP) + 2, 1, RACE.room.laps)}/${RACE.room.laps} · ${clockTxt(Math.max(0, (RACE.fin || s) / 1000))}${raceEnds() - s < 30500 ? ` · ends in ${Math.max(0, Math.ceil((raceEnds() - s) / 1000))}` : ''}${RACE.ws && RACE.ws.readyState === 1 ? '' : ' · reconnecting'}`; if (n !== RACE.count) { RACE.count = n; $('count').textContent = n > 5 ? 'Get ready' : n || (s < 1500 ? 'GO' : ''); $('count').hidden = false; if (n <= 3 && s < 1500) sound(n ? 'click' : 'gate'); if (!n) setTimeout(() => { $('count').hidden = true; }, 900); } }
   else if (lesson < 0) t = `Lap ${stats.lap + 1} · ${clockTxt(stats.t - stats.lapT)}${best[bestKey()] ? ' · Best ' + clockTxt(best[bestKey()]) : ''}`;
+  raceMap();
   if (t !== barTxt) { barTxt = t; b.innerHTML = t; b.hidden = !t; $('hud').classList.toggle('hasbar', !!t); }
+}
+// The map. The track repeats, so it is drawn as a ring that starts at the bottom and runs clockwise. The bends are the track's own, made bigger so they show.
+let ringFor = null, ring = null; const ringAt = z => { const f = ((z / LP) % 1 + 1) % 1, a = Math.PI / 2 + f * 6.28318, r = 96 + clamp((pathX(f * LP) - f * DX - T.mapMid) * T.mapK, -16, 16); return [132 + Math.cos(a) * r, 132 + Math.sin(a) * r]; };
+function drawRing() {
+  ringFor = RACE.id + ' ' + S.parts + S.level; let lo = 1e9, hi = -1e9; for (let i = 0; i < 200; i++) { const x = pathX(i / 200 * LP) - i / 200 * DX; lo = Math.min(lo, x); hi = Math.max(hi, x); } T.mapMid = (lo + hi) / 2; T.mapK = Math.min(3, 32 / Math.max(1, hi - lo));
+  ring = document.createElement('canvas'); ring.width = ring.height = 264; const g = ring.getContext('2d'); g.fillStyle = 'rgba(14,17,19,.62)'; g.beginPath(); g.arc(132, 132, 130, 0, 7); g.fill(); g.lineJoin = g.lineCap = 'round'; const path = (z0, z1) => { g.beginPath(); for (let i = 0; i <= 80; i++) g.lineTo(...ringAt(z0 + (z1 - z0) * i / 80 - (i === 80 ? .01 : 0))); };
+  path(0, LP); g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineWidth = 24; g.stroke(); for (const q of T.segs) { path(clamp(q.z0, 0, LP), clamp(q.z0 + q.len, 0, LP)); g.strokeStyle = TERRAINS[q.key || q.def.key]?.chip || '#aaa'; g.lineWidth = 16; g.stroke(); }
+  const L = lapLine(), [x, y] = ringAt(L), a = Math.atan2(y - 132, x - 132), c = Math.cos(a), d = Math.sin(a); for (let i = -3; i < 3; i++) { g.fillStyle = i % 2 ? '#fff' : '#111'; g.save(); g.translate(x + c * (i * 5 + 2.5), y + d * (i * 5 + 2.5)); g.rotate(a); g.fillRect(-2.5, -4, 5, 8); g.restore(); }
+}
+function raceMap() {
+  const m = $('racemap'), on = RACE.on && $('inset').hidden; if (m.hidden === on) m.hidden = !on; if (!on) return; if (ringFor !== RACE.id + ' ' + S.parts + S.level) drawRing(); const g = m.getContext('2d'); g.clearRect(0, 0, 264, 264); g.drawImage(ring, 0, 0);
+  const dot = (z, col, r, line, w) => { const [x, y] = ringAt(z); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
+  for (const o of RACE.cars.values()) { const w = RACE.who.get(o.n); if (o.P && w && !w.gone) dot(o.P[2], PAINTS[w.col][1], 12, '#111', 4); } dot(C.p[2], PAINTS[me.col][1], 14, '#ffb02e', 6);
+  const L = raceOrder(), i = L.findIndex(q => q.n === RACE.n); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 44px system-ui, sans-serif'; g.fillText(nth(i + 1), 132, 126); g.font = '600 22px system-ui, sans-serif'; g.fillText('of ' + L.length, 132, 160);
 }
 function raceUI() {
   document.body.classList.toggle('lobby', !$('race').hidden); if ($('race').hidden) return; const j = RACE.joined, h = isHost(), r = RACE.room, on = RACE.on, busy = !j && !!RACE.msg && RACE.msg.endsWith('…'), list = $('rcWho'), recent = !j && goodCode(me.code) && Date.now() - me.seen < 9e5;
-  const top1 = on && raceOrder()[0], done = on && rtime() > raceEnds(); $('rcT').textContent = on ? top1.fin || done ? (top1.n === RACE.n ? 'You won!' : (RACE.who.get(top1.n)?.name || 'Player ' + (top1.n + 1)) + ' won') : 'Race on' : j ? 'Ready to race' : 'Race your friends'; $('rcSub').hidden = j; $('rcSwitch').hidden = !me.relay; if (me.relay) $('rcSwitch').href = relayUrl('https') + '/'; if (document.activeElement !== $('rcRelay')) $('rcRelay').value = me.relay ? me.relay + '.workers.dev' : ''; $('rcLobby').hidden = !j; $('rcStart').hidden = j; $('rcPick').hidden = on; $('rcMsg').textContent = RACE.msg; $('rcMsg').hidden = !RACE.msg; $('rcCodeBox').hidden = on || !j; $('rcNew').hidden = goodCode($('rcCode').value); $('rcGoBtn').className = on && !raceDone() ? 'alt' : 'go'; $('rcCodeBig').textContent = me.code; $('rcNew').disabled = $('rcGo').disabled = busy; if (document.activeElement !== $('rcName')) $('rcName').value = me.name;
+  const top1 = on && raceOrder()[0], done = on && rtime() > raceEnds(); $('rcT').textContent = on ? top1.fin || done ? (top1.n === RACE.n ? 'You won!' : (RACE.who.get(top1.n)?.name || 'Player ' + (top1.n + 1)) + ' won') : 'Race on' : j ? 'Ready to race' : 'Race your friends'; $('rcSub').hidden = j; $('rcSwitch').hidden = !me.relay; if (me.relay) $('rcSwitch').href = relayUrl('https') + '/'; if (document.activeElement !== $('rcRelay')) $('rcRelay').value = me.relay ? me.relay + '.workers.dev' : ''; $('rcLobby').hidden = !j; $('rcStart').hidden = j; $('rcPick').hidden = on; $('rcMsg').textContent = RACE.msg; $('rcMsg').hidden = !RACE.msg; $('rcMsg').classList.toggle('good', /^(Race server saved|Pick your car)|…$/.test(RACE.msg)); $('rcCodeBox').hidden = on || !j; $('rcHost').hidden = goodCode($('rcCode').value); $('rcGoBtn').className = on && !raceDone() ? 'alt' : 'go'; $('rcCodeBig').textContent = me.code; $('rcNew').disabled = $('rcGo').disabled = busy; if (document.activeElement !== $('rcName')) $('rcName').value = me.name;
   $('rcGo').textContent = goodCode($('rcCode').value) ? 'Join ' + $('rcCode').value : 'Join'; $('rcBack').hidden = !recent || $('rcCode').value === me.code; $('rcBack').textContent = 'Get back into race ' + me.code;
   for (const b of $('rcCars').children) { b.classList.toggle('on', b.dataset.m === S.model); b.setAttribute('aria-pressed', b.dataset.m === S.model); } [...$('rcCols').children].forEach((b, c) => { const t = j && raceTaken(c); b.classList.toggle('on', c === me.col); b.setAttribute('aria-pressed', c === me.col); b.disabled = t; });
   if (!j) return; const rows = (on ? raceOrder() : [{ n: RACE.n }, ...[...RACE.who.values()].filter(w => !w.gone)].sort((a, b) => a.n - b.n)).map((q, i) => { const w = q.n === RACE.n ? { name: me.name || 'Player ' + (RACE.n + 1), car: S.model, col: me.col } : RACE.who.get(q.n); if (!w) return null; const d = document.createElement('div'), c = document.createElement('i'), n = document.createElement('b'), s = document.createElement('span'); d.className = 'who'; c.style.background = PAINTS[w.col][1]; n.textContent = (on ? nth(i + 1) + '  ' : '') + w.name + (q.n === RACE.n ? ' (you)' : ''); s.textContent = on ? q.fin ? clockTxt(q.fin / 1000) : w.gone ? 'dropped out' : (done ? 'reached lap ' : 'still racing, lap ') + clamp(Math.floor((q.far - lapLine()) / LP) + 2, 1, r.laps) : CARS[w.car].name + (q.n === RACE.host ? ', runs the races' : ''); d.append(c, n, s); return d; }).filter(Boolean); list.replaceChildren(...rows);
@@ -2641,14 +2688,19 @@ function raceSetup() {
   for (const m in CARS) { const b = document.createElement('button'); b.className = 'alt pick'; b.dataset.m = m; b.textContent = CARS[m].name; b.onclick = () => { if (m === S.model || RACE.on) return; S.model = m; save(); touch(); newCar(); if (RACE.joined) raceMe(); raceUI(); }; $('rcCars').append(b); }
   PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.className = 'sw2'; b.style.background = c; b.setAttribute('aria-label', n); b.onclick = () => { if (RACE.on) return; me.col = i; saveMe(); if (RACE.joined) raceMe(); raceUI(); }; $('rcCols').append(b); });
   LAPS.forEach(n => $('rcLaps').append(Object.assign(document.createElement('option'), { value: n, textContent: n }))); LEVELS.slice(0, 3).forEach((t, i) => $('rcLevel').append(Object.assign(document.createElement('option'), { value: i + 1, textContent: t })));
-  $('rcName').oninput = () => { me.name = $('rcName').value.trim().slice(0, 12); saveMe(); }; $('rcName').onchange = () => { if (RACE.joined) raceMe(); raceUI(); }; $('rcCode').oninput = () => { const v = $('rcCode').value; $('rcCode').value = v.includes('#') ? raceRead(v.trim().split(/\s/).find(w => w.includes('#race=')) || '') : v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); raceUI(); };
-  $('rcRelay').onchange = () => { const v = $('rcRelay').value, r = relayOf(v); if (v.trim() && !r) { RACE.msg = 'That is not a race server address. It ends in workers.dev.'; return raceUI(); } me.relay = r; saveMe(); RACE.msg = r ? 'Race server saved on this device.' : ''; raceUI(); };
+  $('rcName').oninput = () => { me.name = $('rcName').value.trim().slice(0, 12); saveMe(); }; $('rcName').onchange = () => { if (RACE.joined) raceMe(); raceUI(); }; $('rcCode').oninput = () => {
+    const v = $('rcCode').value.trim(), r = relayOf(v); RACE.msg = ''; if (r && !v.includes('#')) { $('rcCode').value = ''; return keepRelay(r); }   // the server's address, in the wrong box
+    if (v.includes('#')) $('rcCode').value = raceRead(v.split(/\s/).find(w => w.includes('#race=')) || ''); else if (/[^A-Za-z0-9\s]/.test(v) || v.length > 12) { $('rcCode').value = ''; RACE.msg = 'That is not a race link or code. This box is only for a link or code someone else sent you. To start a race yourself, tap Start a new race.'; } else $('rcCode').value = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); raceUI();
+  };
+  const keepRelay = r => { me.relay = r; saveMe(); RACE.msg = 'Race server saved on this device. Now tap Start a new race.'; raceUI(); $('race').scrollTop = 0; };
+  $('rcRelay').oninput = () => { const v = $('rcRelay').value.trim(), r = relayOf(v); if (r && r !== me.relay) keepRelay(r); };
+  $('rcRelay').onchange = () => { const v = $('rcRelay').value.trim(); if (relayOf(v)) return raceUI(); if (v) RACE.msg = 'That is not a race server address. It ends in workers.dev.'; else { me.relay = ''; saveMe(); RACE.msg = ''; } raceUI(); };
   const join = () => { const c = $('rcCode').value; if (!goodCode(c)) { RACE.msg = 'Paste the race link, or type the six letters and numbers of the code. There is no I, O, 0 or 1 in it.'; return raceUI(); } if (!me.relay) { RACE.msg = 'The first time, open or paste the whole race link. After that, the code is enough.'; return raceUI(); } const back = c === me.code && Date.now() - me.seen < 9e5; if (!back) me.race = 0; me.code = c; raceJoin(back ? 'back' : 'join'); };
-  click('raceBtn', () => { RACE.msg = ''; open('race'); raceUI(); }); click('rcNew', () => { if (!me.relay) { $('rcServer').open = true; RACE.msg = 'To start races you need a race server. Paste its address under Race server, or set up a free one. To join a race, open the link you were sent.'; raceUI(); $('race').scrollTop = 0; return; } me.code = anyOf(CODES, 6); me.race = 0; raceJoin('new'); }); click('rcGo', join); click('rcBack', () => { $('rcCode').value = me.code; join(); }); click('rcShare', raceShare); click('rcMenu', () => { RACE.msg = ''; open('menu'); }); click('rcLeave', raceLeave); click('rcRes', () => { if (AC) AC.resume(); resume(); layout(); });
+  click('raceBtn', () => { RACE.msg = ''; $('rcServer').open = !me.relay; open('race'); raceUI(); }); click('rcNew', () => { if (!me.relay) { $('rcServer').open = true; RACE.msg = 'To start races you need a race server. Paste its address in the Race server box, or set up a free one. To join another person\u2019s race, open the link they sent you.'; raceUI(); $('race').scrollTop = 0; return; } me.code = anyOf(CODES, 6); me.race = 0; raceJoin('new'); }); click('rcGo', join); click('rcBack', () => { $('rcCode').value = me.code; join(); }); click('rcShare', raceShare); click('rcMenu', () => { RACE.msg = ''; open('menu'); }); click('rcLeave', raceLeave); click('rcRes', () => { if (AC) AC.resume(); resume(); layout(); });
   // Ending a race that others are still running takes a second tap
   const sure = (id, ask, go) => click(id, () => { const b = $(id); if (!RACE.room) return; if (RACE.on && !raceDone() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; raceUI(); }, 3000); return; } delete b.dataset.sure; go(); });
   sure('rcGoBtn', 'Restart for everyone?', () => raceSet({ st: 'race', id: (RACE.room.id | 0) + 1, at: rnow() + 6000, laps: RACE.room.laps })); sure('rcTrackBtn', 'End this race for everyone?', () => raceSet({ st: 'lobby', laps: RACE.room.laps }));
-  $('rcTrack').onchange = e => raceSet({ parts: e.target.value.split(',') }); $('rcLevel').onchange = e => raceSet({ level: +e.target.value, laps: RACE.room.laps }); $('rcLaps').onchange = e => raceSet({ laps: +e.target.value }); $('rcCrazy').onchange = e => raceSet({ crazy: e.target.checked }); click('trkBtn', raceUnstick);
+  $('rcTrack').onchange = e => raceSet({ parts: e.target.value.split(',') }); $('rcLevel').onchange = e => raceSet({ level: +e.target.value, laps: RACE.room.laps }); $('rcLaps').onchange = e => raceSet({ laps: +e.target.value }); $('rcCrazy').onchange = e => raceSet({ crazy: e.target.checked }); click('trkBtn', raceUnstick); click('rebBtn', startRebuild);
   addEventListener('hashchange', raceLink); raceLink();
 }
 
@@ -2858,7 +2910,7 @@ function wipe(dt) {
 /* ---------- Sound. All made in the browser, no files ---------- */
 let AC, master, snd = null;
 function initSound() {
-  if (AC) { AC.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; AC = new X(); master = AC.createGain(); master.gain.value = S.vol / 100; const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+  if (AC) { AC.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; AC = new X(); AC.onstatechange = () => { if (AC.state === 'interrupted') document.addEventListener('pointerup', () => { if (mode === 'drive' && AC.state !== 'running') AC.resume(); }, { once: true }); }; /* a phone call can stop the sound: the next touch brings it back */ master = AC.createGain(); master.gain.value = S.vol / 100; const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const N = (type, f, q) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; s.start(0, Math.random()); const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = AC.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); return { g: g.gain, f: b.frequency }; };
   const O = (type, dest) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; g.gain.value = 0; o.connect(g); g.connect(dest); o.start(); return { f: o.frequency, g: g.gain }; };
@@ -3399,7 +3451,7 @@ $('crazyOn').onchange = e => { S.crazy = e.target.checked; save(); newCar(); lay
 $('gfx').oninput = () => { $('gfxTxt').textContent = GFX[+$('gfx').value]; }; $('gfx').onchange = () => { S.gfx = +$('gfx').value; save(); quality(); for (const t of T.trees) t.fall = 0; drawWorld(); poseCar(); syncRows(); }; $('fpsOn').onchange = e => { S.fps = e.target.checked; save(); syncRows(); };
 $('steerSens').oninput = () => { S.steerSens = +$('steerSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
 click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { $('keepBtn').hidden = true; newCar(); open('menu'); });
-click('resBtn', resume); click('fixBtn', () => { if (blown) return resume(); repair(); fire = 0; resume(); say('must', 'The car is repaired. The old parts are still on the track.', 3); }); $('dmgOn').onchange = e => { S.damage = e.target.checked; save(); }; $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', () => RACE.on ? raceLeave() : toMenu()); 
+click('resBtn', resume); click('fixBtn', () => { if (blown || rebuild) return resume(); repair(); fire = 0; resume(); say('must', 'The car is repaired. The old parts are still on the track.', 3); }); $('dmgOn').onchange = e => { S.damage = e.target.checked; save(); }; $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', () => RACE.on ? raceLeave() : toMenu()); 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!RACE.on) pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 // Straight to the main menu. The drive is kept, so it can be picked up again until something else is chosen.
 function stopGame() { mode = 'menu'; recheck(); $('hud').hidden = true; if (AC) AC.suspend(); view.snap = true; syncRows(); open('menu'); $('keepBtn').hidden = false; $('menu').scrollTop = 0; }
@@ -3407,7 +3459,7 @@ click('stopBtn', () => RACE.on ? raceMenu() : stopGame()); click('keepBtn', () =
 function toMenu() { mode = 'menu'; $('hud').hidden = true; lesson = -1; if (AC) AC.suspend(); syncRows(); loadTrack(); open('menu'); }
 let built = '';
 function loadTrack(force) {
-  $('keepBtn').hidden = true; repair(true); slowMo = fire = blown = 0;
+  $('keepBtn').hidden = true; repair(true); slowMo = fire = blown = tipT = rebuild = 0; wreckUI();
   const k = S.parts.join() + S.level; if (k !== built || force) { buildScene(S.parts, S.level); drawWorld(); built = k; }
   enter(T.segs[0]); C.winch = null; C.knocks = 0; time = 0; resetCar(pathX(0) + lane(), 0); near(); for (const w of C.wh) w.om = 0; cleanCar(); dirtCol.value.setRGB(...T.def.dirt, THREE.SRGBColorSpace); P.life.fill(0); wip.on = 0; wip.t = 0; view.snap = true; view.focus = -1; view.credit.fill(0); view.yaw = 0; view.mode = 0;
   Object.assign(stats, { lap: 0, lapT: 0, lapE: 0, lapM: 0, t: 0, tips: 0, spin: 0, resets: 0, missed: 0, next: 0, last: -1 }); for (const q in cool) delete cool[q]; for (const q in held) delete held[q]; gateMeshes.forEach((g, i) => { if (i < T.gates.length - 1) g.userData.mat.color.set('#ffb02e'); });
@@ -3476,7 +3528,7 @@ async function begin(learn) {
   initSound(); const tilt = startTilt(); if (learn) { if (S.crazy) { S.crazy = false; newCar(); } S.parts = ['bush']; $('joinOn').checked = false; S.level = 1; S.coach = true; save(); syncRows(); } loadTrack(true); resume(); $('winch').hidden = $('air').hidden = true; $('console').hidden = phone; layout(); lesson = learn ? 0 : -1; $('lesson').hidden = true;
   if (!learn) { C.engine = true; C.we = 72; if (S.crazy) say('tip', 'Crazy mode. Up to go, down to brake and then reverse, left and right to steer.', 5); else say('tip', brief(T.def) + (C.tl ? ` You are towing ${(C.tl.kg / 1000).toFixed(1)} t, so leave more room to stop and swing wide.` : ''), 13); } centreTilt(); await tilt; centreTilt();
 }
-function recover() { if (blown) return; stats.resets++; const z = stats.last < 0 ? 0 : T.gates[stats.last].z - 3, h = C.winch.heat, b = C.winch.burnt; enter(segAt(z)); resetCar(pathX(z) + lane(), z, true); near(); C.winch.heat = h; C.winch.burnt = b; if (!C.engine) { C.engine = true; C.we = 72; } C.lever = 'P'; if (C.xf === 'N') C.xf = C.xfWant = '2H'; view.snap = true; if (!S.crazy) say('tip', 'You are back at the last gate, in P. Hold the brake and select D.', 6); }
+function recover() { if (blown || rebuild) return; stats.resets++; const z = stats.last < 0 ? 0 : T.gates[stats.last].z - 3, h = C.winch.heat, b = C.winch.burnt; enter(segAt(z)); resetCar(pathX(z) + lane(), z, true); near(); C.winch.heat = h; C.winch.burnt = b; if (!C.engine) { C.engine = true; C.we = 72; } C.lever = 'P'; if (C.xf === 'N') C.xf = C.xfWant = '2H'; view.snap = true; if (!S.crazy) say('tip', 'You are back at the last gate, in P. Hold the brake and select D.', 6); }
 // On sealed parts the car starts in the left lane. +x is left.
 const lane = () => T.def.road ? T.def.road / 2 : 0;
 function near() { T.near = [...T.trees, ...T.solids].filter(t => (t.x - C.p[0]) ** 2 + (t.z - C.p[2]) ** 2 < 900); for (const g of T.segs) g.group.visible = C.p[2] > g.z0 - 330 && C.p[2] < g.z0 + g.len + 330; showLaps(); }
@@ -3522,16 +3574,16 @@ function draw(dt) {
 let fps = 60;
 function loop(now) {
   requestAnimationFrame(loop); if (auto) return; const raw = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(raw, .05); last = now; frame++; fps = lerp(fps, 1 / Math.max(raw, .004), .05);
-  if (mode === 'drive') { slowWait -= dt; slowMo = Math.max(0, slowMo - dt); const k = slowMo > 0 ? lerp(1, .22, Math.min(1, slowMo * 2.5)) : 1; readInput(dt); sim(dt * k); visuals(dt * k); audio(dt); if (frame % 2 === 0) { hud(); raceHud(); } anchorUI();
+  if (mode === 'drive') { slowWait -= dt; slowMo = Math.max(0, slowMo - dt); const k = slowMo > 0 ? lerp(1, .22, Math.min(1, slowMo * 2.5)) : 1; readInput(dt); sim(dt * k); visuals(dt * k); audio(dt); if (RACE.on) raceEngines(); if (frame % 2 === 0) { hud(); raceHud(); } anchorUI();
     // Drop the resolution if the device cannot hold its frame rate
     slow = raw > 1 / 38 ? slow + 1 : Math.max(0, slow - .5); if (slow > 70 && pr > 1) { pr = Math.max(1, pr - .25); slow = 0; resize(); }
-  } else if (mode === 'menu') { raceIdle(dt); time += dt; view.az = 205 + Math.sin(time * .1) * 22; menuShot(); } else if (raceIdle(dt), snd && AC.state === 'running') { [snd.win.g, snd.slip.g, snd.wat.g, snd.scr.g, snd.rum.g, snd.rush.g, snd.turbo.g, snd.turbo2.g, ...(engKit && engKit.ready ? engKit.loops.map(l => l.g.gain) : [])].forEach(g => g.setTargetAtTime(0, AC.currentTime, .08)); }
+  } else if (mode === 'menu') { raceIdle(dt); time += dt; view.az = 205 + Math.sin(time * .1) * 22; menuShot(); } else if (raceIdle(dt), snd && AC.state === 'running') { for (const o of RACE.cars.values()) quiet(o); [snd.win.g, snd.slip.g, snd.wat.g, snd.scr.g, snd.rum.g, snd.rush.g, snd.turbo.g, snd.turbo2.g, ...(engKit && engKit.ready ? engKit.loops.map(l => l.g.gain) : [])].forEach(g => g.setTargetAtTime(0, AC.currentTime, .08)); }
   if (mode === 'drive' || mode === 'menu' && frame % 2 === 0) draw(dt);
 }
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 raceSetup(); quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown]; }, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
