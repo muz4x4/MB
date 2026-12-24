@@ -9,7 +9,7 @@ A few small personal web pages, free to use. Each one runs in the browser with n
 | [BTC Board](https://muz4x4.github.io/muz-simple-apps/btc-board.html) | Full-screen Bitcoin price and chart, in US or Australian dollars. Needs internet; prices come from CoinGecko. |
 | [Muz Bass Trainer](https://muz4x4.github.io/muz-simple-apps/bass-trainer.html) | Shows scales, modes and chord tones on a bass neck, with fingering. |
 | [Muz Hold'em Trainer](https://muz4x4.github.io/muz-simple-apps/holdem-trainer.html) | Practise Texas hold'em against three computer players, with coaching. Play chips only. |
-| [Muz 4x4](https://muz4x4.github.io/muz-simple-apps/muz-4x4.html) | 3D driving game that teaches four-wheel-drive controls, tyre pressures and winching in a 200 series LandCruiser, a Nissan Patrol GU or a Ford Ranger, with an optional camper trailer. Tracks loop, and a Crazy mode drops the rules for very fast driving. Scenes can be joined, saved and backed up. |
+| [Muz 4x4](https://muz4x4.github.io/muz-simple-apps/muz-4x4.html) | 3D driving game that teaches four-wheel-drive controls, tyre pressures and winching in a 200 series LandCruiser, a Nissan Patrol GU or a Ford Ranger, with an optional camper trailer. Tracks loop, and a Crazy mode drops the rules for very fast driving. Crashes dent the car and knock parts off, with a repair button. Scenes can be joined, saved and backed up. |
 
 On iPhone or iPad, open a page in Safari, then choose **Share → Add to Home Screen**.
 

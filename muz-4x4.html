@@ -307,10 +307,11 @@
   <div class="row"><label for="tiltRev">Reverse tilt direction</label><input id="tiltRev" type="checkbox"></div>
   <div class="row"><label for="coachOn2">Coaching tips</label><input id="coachOn2" type="checkbox"></div>
   <div class="row"><label for="gaugeOn">Gauges: speed, temperatures and tyres</label><input id="gaugeOn" type="checkbox"></div>
+  <div class="row"><label for="dmgOn">Crash damage</label><input id="dmgOn" type="checkbox"></div>
   <div class="row"><label for="gfx">Picture quality</label><input id="gfx" type="range" min="0" max="2" step="1"><output id="gfxTxt"></output></div>
   <div class="row"><label for="fpsOn">Show frames per second</label><input id="fpsOn" type="checkbox"></div>
   <div class="row"><label for="vol">Sound</label><input id="vol" type="range" min="0" max="100" step="5"><output id="volTxt"></output></div>
-  <div class="btns"><button class="go" id="resBtn">Resume</button><button class="alt" id="zeroBtn">Set tilt centre here</button><button class="alt" id="recBtn">Back to last gate</button><button class="alt" id="restBtn">Restart</button><button class="alt" id="quitBtn">Main menu</button></div>
+  <div class="btns"><button class="go" id="resBtn">Resume</button><button class="alt" id="fixBtn">Repair the car</button><button class="alt" id="zeroBtn">Set tilt centre here</button><button class="alt" id="recBtn">Back to last gate</button><button class="alt" id="restBtn">Restart</button><button class="alt" id="quitBtn">Main menu</button></div>
 </div></div>
 
 <div id="mycar" class="sheet" hidden><div class="inner mid">
@@ -343,6 +344,7 @@
     <li>Every track is a loop, so you can keep driving. Each lap shows its time and mistakes.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
     <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. It drops the real-car physics, so use normal mode to practise.</li>
+    <li>Hitting a tree, rock or parked car dents the car, and parts come off in harder hits. It keeps driving. Repair it, or turn damage off, under Game / Pause.</li>
     <li>Picture quality and a frames per second reading are under Game / Pause. Lower the quality if it is not smooth.</li>
     <li>Pedals: right thumb accelerates, left thumb brakes. Slide higher for more pedal.</li>
     <li>Steering: tilt the iPad like a wheel. Lock screen rotation first. However you hold it when you start is straight ahead. Tap Centre to set it again, or drag the bar to steer by finger.</li>
@@ -382,7 +384,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -440,7 +442,8 @@ const CARS = {
 };
 const KEY = 'muz-4x4-settings', clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // S.car and S.plate belong to the Sahara, as they did before there were other cars. The others sit in S.cars.
-const S = { parts: ['bush'], level: 1, tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false };
+const S = { parts: ['bush'], level: 1, tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true };
+const DMG = { off: {}, worn: {}, hits: 0 };   // crash damage on the car being driven
 const TOWSPEC = [['kg', 'Trailer weight', [[1350, 'Empty, 1,350 kg'], [1900, 'Loaded, 1,900 kg'], [2200, 'At its limit, 2,200 kg']]], ['load', 'Trailer packing', [[0, 'Heavy items over the axle'], [1, 'Too much at the back']]]];
 const fitOf = (s, m) => m === 'sahara' ? s.car : s.cars[m].car, OTHERS = Object.keys(CARS).filter(m => m !== 'sahara');
 for (const m of OTHERS) S.cars[m] = { plate: CARS[m].plate, car: {} };
@@ -934,9 +937,10 @@ function step(dt) {
     const P = toW(h[0] * HL.x, h[1] > 1.5 ? HL.roof : h[1] + HL.dy, h[2] + (h[2] > 2 ? HL.f : h[2] < -2 ? HL.r : 0)), gy = height(P[0], P[2]), pen = gy - P[1]; if (pen <= 0) continue;
     const v = velAt(P), N = clamp(170000 * Math.min(pen, .25) - 9000 * Math.min(v[1], 0) - 3000 * Math.max(v[1], 0), 0, 70000), sp = Math.hypot(v[0], v[2]) + .02, f = N * .42 * Math.min(1, sp / .1) / sp;
     push(-v[0] * f, N, -v[2] * f, P); C.belly += N;
+    if (h[1] > 1.5 && C.crashT <= 0 && -v[1] > 1.2) { C.crashT = .5; ev.push('crash', { p: [h[0], CAR.hull.roof - .75, h[2] * .5], n: [0, -1, 0], v: -v[1] }); }
     if (v[1] < -.9 && C.knockT <= 0) { C.knocks++; C.knockT = 1.5; ev.push('hit', clamp(-v[1] / 3, .2, 1)); } else if (sp > .15 && N > 4000) C.scrape = .2;
   }
-  C.knockT -= dt; C.scrape = Math.max(0, (C.scrape || 0) - dt);
+  C.knockT -= dt; C.crashT = Math.max(0, (C.crashT || 0) - dt); C.scrape = Math.max(0, (C.scrape || 0) - dt);
 
   // Trees
   for (const t of T.near) {
@@ -946,6 +950,7 @@ function step(dt) {
     const m = Math.min(px, pz1, pz2); let n; if (m === px) n = [-Math.sign(lx), 0]; else n = [0, m === pz1 ? -1 : 1];
     const wx = R[0] * n[0] + R[2] * n[1], wz = R[6] * n[0] + R[8] * n[1], P = [t.x, C.p[1] - .15, t.z], v = velAt(P), vn = v[0] * wx + v[2] * wz, N = clamp(190000 * Math.min(m, .3) - 12000 * vn, 0, 90000);
     push(wx * N - v[0] * 900, 0, wz * N - v[2] * 900, P);
+    if (vn < -1.5 && C.crashT <= 0) { C.crashT = .35; ev.push('crash', { p: [m === px ? Math.sign(lx) * CAR.box[0] : clamp(lx, -.9, .9), 0, (m === px ? clamp(lz, -2.4, 2.4) : m === pz1 ? CAR.box[1] : -CAR.box[2]) - CG[2]], n: [n[0], 0, n[1]], v: -vn, r: t.r }); }
     if (vn < -.6 && C.knockT <= 0) { C.knocks++; C.knockT = 1.5; ev.push('hit', clamp(-vn / 3, .3, 1)); }
   }
 
@@ -957,7 +962,7 @@ function step(dt) {
     const ds = -520 * 4.4 * under * .8 * Math.abs(ss) * ss / 6, df = -520 * 1.9 * under * .8 * Math.abs(ff) * ff / 6;
     push(R[0] * ds + R[2] * df, clamp(dep, 0, .9) * 1000 * G * 1.35 * .36 - v[1] * 500 * under, R[6] * ds + R[8] * df, P);
   }
-  const ip = toW(...CAR.intake[g.snorkel ? 0 : 1]), iw = water(ip[0], ip[2]);
+  const ip = toW(...CAR.intake[g.snorkel && !DMG.off.snorkel ? 0 : 1]), iw = water(ip[0], ip[2]);
   if (iw && waveY(iw, ip[0], ip[2], time) > ip[1] && C.engine) { C.intake += dt; if (C.intake > .5) { C.engine = false; C.dead = 'drowned'; ev.push('say', 'drowned'); ev.push('stall'); } } else C.intake = 0;
 
   winchStep(dt); if (C.tl) trailerStep(dt);
@@ -1507,6 +1512,7 @@ function dirty(mat, screen) {
       else q=vec2(.5+(bp.x+1.02)/2.04*.25+(bp.z<0.?.25:0.),.5+clamp(bp.y/2.,0.,1.)*.5);
       float dv=texture2D(dMap,q).r;`}
       float g1=cn(bp*34.)*.6+cn(bp*90.)*.4;dm=smoothstep(g1*.85,g1*.85+.22,dv*1.15);
+      ${screen ? '' : 'diffuseColor.rgb*=mix(.50,1.,smoothstep(.42,.86,bp.y+.10*bn.y));'}
       vec3 dc=dCol*(.72+.5*cn(bp*17.));diffuseColor.rgb=mix(diffuseColor.rgb,dc,dm*.96);diffuseColor.a=mix(diffuseColor.a,1.,dm*.95);
       ${screen ? 'float dr=smoothstep(.62,.7,cn(vec3(gu*vec2(130.,60.),2.)))*step(.05,wetg)*smoothstep(0.,.5,wetg);diffuseColor.a=max(diffuseColor.a,dr*.42+wetg*.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.88,.92),max(dr,wetg*.5)*(1.-dm));' : ''}`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (screen ? 'totalEmissiveRadiance+=dCol*dm*.55;' : ''))
@@ -1522,14 +1528,16 @@ const MAT = {
   lens: dirty(std({ color: '#59646a', roughness: .10, metalness: .55, envMapIntensity: 1.6 })), head: dirty(std({ color: '#eef4f6', roughness: .08, metalness: .25, emissive: '#cfe0ea', emissiveIntensity: .35 })), tail: dirty(std({ color: '#a3120e', roughness: .22, emissive: '#ff0803', emissiveIntensity: .12 })),
   yellow: dirty(std({ color: '#e0b400', roughness: .5 })), orange: std({ color: '#d9541e', roughness: .8 }), swag: std({ color: '#3f4a44', roughness: .95 }), strap: std({ color: '#2f62b8', roughness: .8 }), oval: std({ color: '#14315f', roughness: .3, metalness: .3 }),
   canvas: dirty(std({ color: '#26282a', roughness: .93 })), rubber: dirty(std({ color: '#141516', roughness: .78 })), bag: dirty(std({ color: '#3b3a38', roughness: .95 })), badge: std({ color: '#c9cdcf', roughness: .2, metalness: 1 }),
+  void: new THREE.MeshBasicMaterial({ color: '#050606', side: THREE.DoubleSide }), bowl: dirty(std({ color: '#aeb6ba', roughness: .22, metalness: .9 })), cover: std({ color: '#dfe9ee', roughness: .03, transparent: true, opacity: .16, envMapIntensity: 2.4, depthWrite: false }), clearTail: dirty(std({ color: '#7d0c0a', roughness: .08, envMapIntensity: 1.6, emissive: '#ff0803', emissiveIntensity: .05 })),
   amber: dirty(std({ color: '#e07a12', roughness: .3 })), under: std({ color: '#2a2b2b', roughness: .85 }), trim: std({ color: '#5d564c', roughness: .9 }), liner: std({ color: '#b9b2a6', roughness: 1 }), dash: std({ color: '#26262a', roughness: .85 }),
   screen: dirty(std({ color: '#0d1417', roughness: .05, transparent: true, opacity: .20, envMapIntensity: 1.2 }), true),
 };
 const carG = new THREE.Group(); scene.add(carG); const bodyG = new THREE.Group(); carG.add(bodyG);
 let parts = {}, wipers = [], steerWheel, rope, plateMats = [];
 // FIX, when set, moves and scales a shared part to suit the car being built.
+let PART = ''; const as = (name, f) => { PART = name; f(); PART = ''; };   // pieces added inside as() can come off in a crash
 let FIX = null; const fixed = (sx, dy, dz, f) => { FIX = new THREE.Matrix4().makeScale(sx, 1, 1).setPosition(0, dy, dz); f(); FIX = null; };
-const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); if (FIX) g.applyMatrix4(FIX); (parts[m] = parts[m] || []).push(g); };
+const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); if (FIX) g.applyMatrix4(FIX); const k = PART ? PART + ' ' + m : m; (parts[k] = parts[k] || []).push(g); };
 const both = (m, f, x, y, z, rx = 0, ry = 0, rz = 0) => { add(m, f(), x, y, z, rx, ry, rz); add(m, f(), -x, y, z, rx, -ry, -rz); };
 const twin = (m, pts, ...o) => { add(m, pipe(pts, ...o)); add(m, pipe(pts.map(p => [-p[0], p[1], p[2]]), ...o)); };   // a tube and its mirror image
 const box = (w, h, d, r = .02) => { const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; r = Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001); s.moveTo(-w / 2 + r, -h / 2 + r); s.lineTo(w / 2 - r, -h / 2 + r); s.lineTo(w / 2 - r, h / 2 - r); s.lineTo(-w / 2 + r, h / 2 - r); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: r > 0, bevelSize: r, bevelThickness: r, bevelSegments: 2 }); g.translate(0, 0, -d / 2 + r); return g; };
@@ -1637,8 +1645,10 @@ function pillarSnorkel(o, sd, x, y, z, xt, yt, zt) {
   add('rubber', new THREE.CylinderGeometry(.056, .050, .07, 18), sd * xt, yt + .02, zt); add('rubber', box(.13, .15, .17, .04), sd * xt, yt + .115, zt + .01); add('under', box(.095, .105, .01, .003), sd * xt, yt + .115, zt + .092); for (let i = 0; i < 3; i++) add('black', box(.10, .009, .014, .003), sd * xt, yt + .08 + i * .035, zt + .097);
 }
 function sideSteps(o) {
-  if (o.sliders) { twin('steel', [[.99, .47, .86], [1.04, .46, .76], [1.04, .46, -.76], [.99, .47, -.86]], .038, 20, 10); both('steel', () => box(.13, .03, 1.45, .01), .955, .475, 0); for (const z of [-.6, 0, .6]) both('steel', () => box(.30, .05, .06, .01), .84, .44, z); }
-  else both('black', () => box(.16, .05, 1.7, .02), .95, .44, 0);
+  for (const sd of [1, -1]) as('step' + sd, () => {
+    if (o.sliders) { add('steel', pipe([[.99, .47, .86], [1.04, .46, .76], [1.04, .46, -.76], [.99, .47, -.86]].map(p => [p[0] * sd, p[1], p[2]]), .038, 20, 10)); add('steel', box(.13, .03, 1.45, .01), sd * .955, .475, 0); for (const z of [-.6, 0, .6]) add('steel', box(.30, .05, .06, .01), sd * .84, .44, z); }
+    else add('black', box(.16, .05, 1.7, .02), sd * .95, .44, 0);
+  });
 }
 function roofRack(o) {
   if (o.rack) {
@@ -1648,20 +1658,44 @@ function roofRack(o) {
   }
 
 }
+function wells() {
+  for (const ax of AX) for (const s of [1, -1]) {
+    add('void', sheet(28, 1, (a, b) => { const t = lerp(-.12, Math.PI + .12, a), r = (ARCH + .05) * b; return [s * .47, AY + .02 + Math.sin(t) * r, ax + Math.cos(t) * r]; }));
+    add('void', sheet(28, 1, (a, b) => { const t = lerp(-.12, Math.PI + .12, a), r = ARCH + .02; return [s * lerp(.47, plan(ax) - .035, b), AY + .03 + Math.sin(t) * r, ax + Math.cos(t) * r]; }));
+    add('rubber', box(.27, .30, .012, .004), s * (plan(ax - ARCH) - .15), .46, ax - ARCH - .025, .06);
+  }
+}
+// A headlight: bright bowls with a lens in each, a daytime strip, and a clear cover. at(a, b, off) gives the lamp's face.
+function headlamp(sd, at, bowls, strip) {
+  add('void', sheet(18, 6, (a, b) => { const p = at(a, b, .002); return [sd * p[0], p[1], p[2]]; })); PART = 'lamp' + sd;
+  const f = (o, m, nu = 18, nv = 8) => add(m, sheet(nu, nv, (a, b) => { const p = at(a, b, o); return [sd * p[0], p[1], p[2]]; }));
+  f(.004, 'lens'); f(.030, 'cover');
+  for (const [a0, a1, b0, b1] of [[0, 1, 0, .07], [0, 1, .93, 1], [0, .035, 0, 1]]) add('bowl', sheet(18, 1, (a, b) => { const p = at(lerp(a0, a1, a), lerp(b0, b1, b), .022); return [sd * p[0], p[1], p[2]]; }));
+  for (const [a, b, r] of bowls) { const p = at(a, b, .006), g = new THREE.LatheGeometry([[.001, 0], [r * .45, .002], [r * .8, .010], [r, .022]].map(q => new THREE.Vector2(...q)), 28); add('bowl', g, sd * p[0], p[1], p[2], Math.PI / 2); const l = new THREE.SphereGeometry(r * .52, 20, 12); l.scale(1, 1, .55); add('head', l, sd * p[0], p[1], p[2] + .008); }
+  add('head', sheet(14, 1, (a, b) => { const p = at(lerp(strip[0], strip[1], a), lerp(strip[2], strip[3], b), .014); return [sd * p[0], p[1], p[2]]; })); PART = '';
+}
+// A tail light wrapped round the corner: a dark red lens with lit bands and a clear band for reversing
+function tailLamp(sd, y0, y1, inner, round, clear) {
+  const at = (a, b, o) => { const y = lerp(y0, y1, b), w = sideX(ZT + .02, y), c = clamp(a * 2 - 1, -1, 1); return c <= 0 ? [lerp(w + .004, w - inner, -c) , y, ZT - .020 - o] : [w + .006 + o, y, ZT - .015 + c * round]; };
+  const f = (m, a0, a1, b0, b1, o) => add(m, sheet(24, 4, (a, b) => { const p = at(lerp(a0, a1, a), lerp(b0, b1, b), o); return [sd * p[0], p[1], p[2]]; }));
+  f('void', 0, 1, 0, 1, .003); PART = 'tail' + sd; f('clearTail', 0, 1, 0, 1, .006); f('tail', .04, .94, .74, .90, .010); f('tail', .04, .90, .12, .26, .010); f('head', .05, .47, clear[0], clear[1], .010); f('void', 0, 1, -.03, 0, .004); f('void', 0, 1, 1, 1.03, .004); PART = '';
+}
 function underneath() {
+  wells();
   // Underneath: chassis rails, front diff, gearbox, exhaust, long-range tank
   both('under', () => box(.09, .15, 4.6, .02), .50, .52, -.1); for (const z of [1.9, .5, -.6, -2.3]) add('under', box(1.0, .09, .10, .02), 0, .52, z); add('steel', box(.72, .02, 1.5, .005), 0, .43, 1.35); add('under', box(.34, .22, 1.2, .05), 0, .56, -.05); add('under', box(.7, .20, .8, .05), 0, .53, -2.0); add('under', pipe([[.32, .46, .9], [.34, .46, -1.0], [.42, .52, -1.9], [.55, .48, -2.62]], .035)); add('under', box(1.5, .04, 3.2, .01), 0, .64, -.5);
   for (const ax of AX) for (const s of [1, -1]) add('under', new THREE.CylinderGeometry(ARCH + .06, ARCH + .06, .42, 24, 1, true, 0, Math.PI), s * .66, AY + .02, ax, 0, 0, Math.PI / 2);
 
 }
 function cabin(ute) {
-  both('trim', () => box(.05, .62, ute ? 1.7 : 2.05, .02), .87, .92, ute ? -.02 : -.20); if (!ute) both('trim', () => box(.05, .55, 1.1, .02), .85, .95, -1.95); both('dash', () => box(.09, .05, .62, .02), .83, 1.12, -.05); add('dash', box(1.5, .34, .05, .02), 0, 1.0, .93); add('dash', box(.24, .06, .10, .02), 0, 1.66, .12);
+  both('trim', () => box(.05, .62, ute ? 1.7 : 1.66, .02), .87, .92, ute ? -.02 : -.02); if (!ute) both('trim', () => box(.05, .20, 1.6, .02), .85, 1.11, -1.70); both('dash', () => box(.09, .05, .62, .02), .83, 1.12, -.05); add('dash', box(1.5, .34, .05, .02), 0, 1.0, .93); add('dash', box(.24, .06, .10, .02), 0, 1.66, .12);
   add('dash', box(1.5, .26, .42, .06), 0, 1.13, .72); add('dash', box(.44, .10, .26, .05), -.38, 1.275, .70); add('dash', box(.34, .22, .06, .03), 0, 1.23, .54); add('dash', box(.30, .30, 1.0, .04), 0, .92, .1);
   for (const x of [-.38, .38]) { add('trim', box(.52, .16, .52, .06), x, .88, -.10); add('trim', box(.50, .62, .15, .06), x, 1.20, -.40, -.18); add('trim', box(.26, .18, .10, .05), x, 1.60, -.48, -.12); } add('trim', box(1.36, .5, .16, .06), 0, 1.12, ute ? -.86 : -1.35, -.2);
 }
 // Free the old car's and trailer's graphics memory before building the next. Anything still shared is simply uploaded again.
 const scrap = top => top.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (!Object.values(MAT).includes(m)) { if (m.map) m.map.dispose(); m.dispose(); } });
 function buildCar() {
+  clearDebris(); DMG.off = {}; DMG.worn = {}; DMG.hits = 0;
   scrap(carG); scrap(tlG); useCar(); setShape(); bodyG.position.set(-CG[0], -CG[1], -CG[2]); parts = {}; bodyG.clear(); wipers = []; const o = FIT;
   const PAINT = { sahara: ['#f1f2ef', .34, .8, 0], patrol: ['#726b4a', .42, .55, .35], ranger: ['#eceeec', .40, .6, 0] }[S.model]; MAT.paint.color.set(PAINT[0]); MAT.paint.metalness = PAINT[3]; MAT.paint.roughness = PAINT[1]; MAT.paint.clearcoat = PAINT[2]; MAT.trim.color.set(S.model === 'sahara' ? '#b9ae9a' : '#4a4743');
   lowerBody(); windscreen();
@@ -1670,17 +1704,22 @@ function buildCar() {
   steerWheel = new THREE.Group(); steerWheel.position.set(CAR.eye[0], CAR.eye[1] - .37, CAR.eye[2] + .62); steerWheel.rotation.x = -.42; const sw = new THREE.Mesh(merge([new THREE.TorusGeometry(.185, .017, 10, 40), box(.34, .05, .03, .01), (() => { const g = box(.05, .17, .03, .01); g.translate(0, -.09, 0); return g; })(), box(.12, .11, .05, .02)].map(g => (g.index ? g.toNonIndexed() : g))), MAT.dash); steerWheel.add(sw); bodyG.add(steerWheel);
 
 
-  for (const m in parts) { const me = new THREE.Mesh(merge(parts[m]), MAT[m]); me.castShadow = m !== 'glass'; me.receiveShadow = true; me.renderOrder = m === 'glass' ? 2 : 0; me.name = m; bodyG.add(me); }
+  for (const k in parts) { const [m, part] = k.split(' ').reverse(), me = new THREE.Mesh(merge(parts[k]), MAT[m]); me.userData.part = part || ''; me.castShadow = m !== 'glass' && m !== 'cover' && m !== 'void'; me.receiveShadow = true; me.renderOrder = m === 'glass' || m === 'cover' ? 2 : 0; me.name = m; bodyG.add(me); }
   // Slimline number plates
-  const pt = plateTexture(); for (const [y, z, r] of [[...SH.plates[0], 0], [...SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.position.set(0, y, z); p.rotation.y = r; bodyG.add(p); }
+  const pt = plateTexture(); for (const [y, z, r] of [[...SH.plates[0], 0], [...SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.geometry.rotateY(r); p.geometry.translate(0, y, z); p.userData.part = r ? '' : 'bar'; bodyG.add(p); }
   buildWheels(); buildTrailer();
 }
 
 
+function engineBay() {   // only seen once the bonnet is gone
+  add('void', sheet(12, 6, (a, b) => { const z = lerp(COWL, ZN - .03, a), w = sideX(z, top(z)) - .03; return [lerp(-w, w, b), top(z) - .16, z]; })); const z = lerp(COWL, ZN, .45), y = top(z) - .12;
+  add('under', box(.52, .16, .74, .04), 0, y, z); add('steel', box(.40, .05, .60, .02), 0, y + .09, z); add('black', box(.20, .16, .28, .02), .58, y, z - .20); add('tail', box(.06, .03, .06, .01), .58, y + .09, z - .10); add('black', box(.26, .15, .34, .04), -.56, y, z + .02); add('bowl', box(1.05, .10, .05, .01), 0, y + .02, ZN - .14); add('black', pipe([[-.44, y, z], [-.25, y + .02, z + .22], [.05, y + .03, z + .30]], .030));
+}
 function bodySahara(o) {
   // Bonnet with its two raised shoulders
+  engineBay(); PART = 'bonnet';
   add('paint', sheet(26, 28, (a, b) => { const z = lerp(COWL - .02, ZN, a), w = sideX(z, top(z)), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, top(z) + .055 * (1 - t * t) - .018 * Math.exp(-(((t - .60) / .06) ** 2)) - .05 * Math.pow(a, 9), z]; }));
-  // Nose
+  PART = ''; // Nose
   add('paint', sheet(8, 28, (a, b) => { const w = sideX(ZN, 1.0), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, lerp(.62, 1.09 + .045 * (1 - t * t), a), ZN - .10 * t * t * t + .03 * Math.sin(a * 3.1)]; }));
   // Roof, rounded into the gutters
   add('paint', sheet(30, 30, (a, b) => { const z = lerp(-2.36, .26, a), w = roofW(z) + .035, t = b * 2 - 1, e = Math.pow(Math.abs(t), 6); return [w * t, roofY(z) - .10 * e + .012 * (1 - t * t), z]; }));
@@ -1703,13 +1742,12 @@ function bodySahara(o) {
     // Bonnet shut line and fuel flap
     add('under', sheet(30, 1, (a, b) => { const z = lerp(COWL + .02, ZN - .04, a), w = sideX(z, top(z)), t = .885, x = w * t + (b - .5) * .009; return [sd * x, top(z) + .055 * (1 - t * t) - .05 * Math.pow((z - COWL) / (ZN - COWL), 9) + .003, z]; }));
     // Mirrors
-    add('paint', box(.20, .17, .11, .04), sd * 1.075, 1.31, .66); add('black', box(.17, .14, .012, .004), sd * 1.075, 1.31, .60); add('black', box(.14, .05, .06, .015), sd * .95, 1.25, .68);
-    // Headlights and tail lights
-    const lamp = (f, g, off) => sheet(16, 6, (a, b) => { const t = lerp(f, g, a), w = sideX(ZN, 1), x = t * w; return [sd * x, lerp(.905 + .03 * t, 1.055 - .035 * t, b), ZN - .10 * t ** 3 + .036 + off - Math.pow(a, 5) * .05]; });
-    add('lens', lamp(.50, .985, 0)); add('chrome', sheet(16, 1, (a, b) => { const p = lerp(.50, .985, a), w = sideX(ZN, 1); return [sd * p * w, .898 + .03 * p + b * .012, ZN - .10 * p ** 3 + .043 - Math.pow(a, 5) * .05]; }));
-    for (const t of [.60, .73]) add('head', new THREE.CylinderGeometry(.036, .036, .012, 20), sd * t * sideX(ZN, 1), .985, ZN - .10 * t ** 3 + .040, Math.PI / 2, 0, 0);
-    add('lens', sheet(6, 4, (a, b) => { const z = lerp(2.305, 2.06, a), y = lerp(.925, 1.03 - .02 * a, b); return [sd * (sideX(z, y) + .006), y, z]; })); add('amber', box(.010, .030, .10, .004), sd * (sideX(2.10, .90) + .004), .895, 2.12);
-    add('tail', box(.24, .20, .05, .02), sd * .755, 1.09, ZT - .012); add('tail', box(.022, .20, .20, .008), sd * (sideX(-2.46, 1.08) + .005), 1.09, -2.47);
+PART = 'mirror' + sd;     { const g = new THREE.SphereGeometry(1, 36, 24), p = g.attributes.position, q = v => Math.sign(v) * Math.pow(Math.abs(v), .48); for (let i = 0; i < p.count; i++) p.setXYZ(i, q(p.getX(i)) * .118, q(p.getY(i)) * .094, Math.max(q(p.getZ(i)) * .078, -.030)); g.computeVertexNormals(); add('paint', g, sd * 1.085, 1.325, .665); } add('chrome', box(.185, .150, .010, .004), sd * 1.085, 1.325, .630); add('amber', box(.10, .014, .02, .005), sd * 1.12, 1.325, .742); add('black', box(.14, .05, .06, .015), sd * .95, 1.25, .68); PART = '';
+    // Headlights that run back along the guard, and tail lights round the corner
+    const L = .74, face = (a, b, o) => { if (a < L) { const t = lerp(.49, .99, a / L), w = sideX(ZN, 1); return [t * w + o * .3, lerp(.885 + .035 * t, 1.075 - .025 * t, b), ZN - .10 * t ** 3 + .034 + o - Math.pow(a / L, 5) * .05]; } const k = (a - L) / (1 - L), z = lerp(ZN - .135, 1.99, k), y = lerp(.92 + .055 * k, 1.05 + .010 * k, b); return [sideX(z, y) + .004 + o * .6, y, z]; };
+    headlamp(sd, face, [[.20, .52, .052], [.42, .52, .052], [.60, .55, .034]], [.06, .70, .10, .20]);
+    as('lamp' + sd, () => add('amber', sheet(8, 2, (a, b) => { const p = face(lerp(.84, .97, a), lerp(.30, .55, b), .012); return [sd * p[0], p[1], p[2]]; })));
+    tailLamp(sd, .985, 1.20, .25, .24, [.36, .62]);
     add('black', box(.30, .07, .05, .015), sd * .74, .60, 2.31);
   }
   // Grille: three heavy bars in a chrome frame
@@ -1720,13 +1758,14 @@ function bodySahara(o) {
   add('paint', sheet(3, 20, (a, b) => { const y = lerp(1.70, 1.80, a), z = -2.41 + .03 * a, t = b * 2 - 1; return [(cabX(z, y) + .01) * t, y, z - .05 * (1 - t * t)]; }));
   add('glass', sheet(10, 20, (a, b) => { const y = lerp(1.23, 1.71, a), z = -2.60 + a * .19, t = b * 2 - 1; return [(cabX(z, y) - .01) * t, y, z - .04 * (1 - t * t)]; }));
   add('chrome', box(.86, .05, .03, .01), 0, .985, ZT - .045); add('black', box(1.0, .05, .16, .015), 0, 1.83, -2.42);
-  add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.90, ZT - .08], [1.0, ZT + .10], [1.005, ZT + .42]], .50, .70, .16)); add('under', box(.10, .08, .12, .01), 0, .50, ZT - .16); both('tail', () => box(.14, .04, .02, .005), .58, .60, ZT - .152);
+  PART = 'rear'; add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.90, ZT - .08], [1.0, ZT + .10], [1.005, ZT + .42]], .50, .70, .16)); add('under', box(.10, .08, .12, .01), 0, .50, ZT - .16); both('tail', () => box(.14, .04, .02, .005), .58, .60, ZT - .152); PART = '';
 
-  saharaBar(); snorkel(o); sideSteps(o); roofRack(o); underneath(); cabin(false);
+  as('bar', saharaBar); as('snorkel', () => snorkel(o)); sideSteps(o); as('rack', () => roofRack(o)); underneath(); cabin(false);
 }
 // Pieces the two squarer bodies share
 function bonnet(crown, crease) {
-  add('paint', sheet(26, 28, (a, b) => { const z = lerp(COWL - .02, ZN, a), w = sideX(z, top(z)), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, top(z) + crown * (1 - t ** 4) - .014 * Math.exp(-(((t - crease) / .05) ** 2)) - .035 * Math.pow(a, 12), z]; }));
+  engineBay(); PART = 'bonnet';
+  add('paint', sheet(26, 28, (a, b) => { const z = lerp(COWL - .02, ZN, a), w = sideX(z, top(z)), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, top(z) + crown * (1 - t ** 4) - .014 * Math.exp(-(((t - crease) / .05) ** 2)) - .035 * Math.pow(a, 12), z]; })); PART = '';
   add('paint', sheet(8, 28, (a, b) => { const w = sideX(ZN, 1.0), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, lerp(.60, top(ZN) + (crown - .035) * (1 - t ** 4), a), ZN - .06 * t ** 4]; }));
   for (const sd of [1, -1]) add('under', sheet(30, 1, (a, b) => { const z = lerp(COWL + .02, ZN - .03, a), w = sideX(z, top(z)), t = .93, x = w * t + (b - .5) * .009; return [sd * x, top(z) + crown * (1 - t ** 4) - .035 * Math.pow((z - COWL) / (ZN - COWL), 12) + .003, z]; }));
 }
@@ -1738,7 +1777,7 @@ function sideGlass(sd, tl, hi, pillars) {
   G2(.012, tl, post, hi - .03, hi + .03, 'paint', 30); G2(.014, tl, post, BELT - .014, BELT + .012, 'black', 40);
 }
 function shut(sd, z, y0, y1, w = .009) { add('under', sheet(1, 10, (a, b) => { const y = lerp(y0, y1, b), zz = z + (a - .5) * w; return [sd * (sideX(zz, y) + .003), y, zz]; })); }
-function mirror(sd, x, y, z, m) { add(m, box(.17, .20, .10, .035), sd * x, y, z); add('chrome', box(.14, .165, .010, .004), sd * x, y, z - .052); add('black', box(.12, .045, .05, .015), sd * (x - .11), y - .06, z + .01); }
+function mirror(sd, x, y, z, m) { PART = 'mirror' + sd; add(m, box(.17, .20, .10, .035), sd * x, y, z); add('chrome', box(.14, .165, .010, .004), sd * x, y, z - .052); add('black', box(.12, .045, .05, .015), sd * (x - .11), y - .06, z + .01); PART = ''; }
 
 /* Nissan Patrol GU wagon: square, upright, flared guards, spare wheel on the back door */
 function bodyPatrol(o) {
@@ -1752,10 +1791,10 @@ function bodyPatrol(o) {
     for (const ax of AX) add('black', sheet(44, 5, (a, b) => { const t = lerp(.02, Math.PI - .02, a), r2 = lerp(ARCH + .095, ARCH - .012, b), z = ax + Math.cos(t) * r2, y = AY + .03 + Math.sin(t) * r2 * .985; return [sd * (sideX(z, Math.max(y, AY + .05)) + .004 + .062 * Math.sin(Math.min(1, b * 1.3) * 1.57)), y, z]; }));
     mirror(sd, 1.03, 1.33, .66, 'black');
     // Clear headlights with the indicator beside them, wrapped round the corner
-    const w = sideX(ZN, 1); add('lens', box(.36, .185, .035, .02), sd * (w - .185), 1.005, ZN + .012); for (const [x, e] of [[.285, .066], [.145, .056]]) { add('chrome', new THREE.CylinderGeometry(e + .010, e + .010, .012, 24), sd * (w - x), 1.005, ZN + .026, Math.PI / 2); add('head', new THREE.CylinderGeometry(e, e, .012, 24), sd * (w - x), 1.005, ZN + .032, Math.PI / 2); }
-    add('lens', sheet(8, 4, (a, b) => { const z = lerp(ZN + .01, ZN - .17, a), y = lerp(.915, 1.095, b); return [sd * (sideX(z, y) + .008), y, z]; })); add('amber', sheet(4, 3, (a, b) => { const z = lerp(ZN - .07, ZN - .13, a), y = lerp(.965, 1.045, b); return [sd * (sideX(z, y) + .011), y, z]; }));
+    const L = .72, face = (a, b, o) => { const w = sideX(ZN, 1); if (a < L) { const x = lerp(w - .38, w - .012, a / L); return [x + o * .2, lerp(.905, 1.098, b), ZN + .006 + o - .05 * Math.pow(a / L, 6)]; } const z = lerp(ZN - .035, ZN - .20, (a - L) / (1 - L)), y = lerp(.910, 1.095, b); return [sideX(z, y) + .004 + o * .6, y, z]; };
+    headlamp(sd, face, [[.18, .52, .062], [.46, .52, .056]], [.60, .70, .15, .85]); as('lamp' + sd, () => add('amber', sheet(6, 3, (a, b) => { const p = face(lerp(.80, .96, a), lerp(.18, .82, b), .012); return [sd * p[0], p[1], p[2]]; })));
     // Tail lights, low on the corners
-    add('tail', box(.115, .34, .035, .012), sd * (sideX(ZT, 1) - .075), .985, ZT - .012); add('amber', box(.115, .085, .037, .01), sd * (sideX(ZT, 1) - .075), 1.115, ZT - .013); add('tail', box(.018, .34, .10, .008), sd * (sideX(ZT + .06, 1) + .003), .985, ZT + .05);
+    tailLamp(sd, .82, 1.17, .12, .12, [.34, .50]);
     add('black', box(.035, .035, 2.2, .012), sd * .70, 1.835, -1.05);
   }
   // Grille: dark slats with the two chrome struts meeting at the badge
@@ -1764,8 +1803,8 @@ function bodyPatrol(o) {
   const tail = () => { add('paint', sheet(12, 22, (a, b) => { const y = lerp(.56, 1.23, a), w = sideX(ZT, y), t = b * 2 - 1; return [w * t, y, ZT - .02 * (1 - t ** 6)]; })); add('paint', sheet(3, 20, (a, b) => { const y = lerp(1.72, 1.80, a), t = b * 2 - 1; return [(cabX(-2.38, y) + .01) * t, y, -2.385 - .03 * (1 - t * t)]; })); add('glass', sheet(10, 20, (a, b) => { const y = lerp(1.22, 1.73, a), t = b * 2 - 1; return [(cabX(-2.40, y) - .01) * t, y, ZT + a * .045 - .02 * (1 - t * t)]; })); }; tail();
   for (const x of [-.775, -.225, .775]) add('paint', box(.075, .54, .03, .01), x * .99, 1.475, ZT + .005, .085); add('under', box(.010, 1.18, .01, .002), -.225, 1.16, ZT - .024, .04); add('black', box(.17, .05, .04, .012), -.10, 1.10, ZT - .04);
   { const R2 = FIT.tyre * .0254 / 2, L = new THREE.LatheGeometry([[.19, -.10], [R2 * .78, -.125], [R2 * .95, -.115], [R2, -.08], [R2, .08], [R2 * .95, .115], [R2 * .78, .125], [.19, .10]].map(p => new THREE.Vector2(...p)), 44); add('tread', L, .22, 1.04, ZT - .17, Math.PI / 2); add('chrome', new THREE.CylinderGeometry(.20, .18, .05, 30), .22, 1.04, ZT - .245, Math.PI / 2); add('under', new THREE.CylinderGeometry(.055, .055, .06, 20), .22, 1.04, ZT - .262, Math.PI / 2); add('steel', box(.36, .36, .10, .02), .22, 1.04, ZT - .06); }
-  add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.86, ZT - .10], [.95, ZT + .06], [.955, ZT + .34]], .48, .66, .16)); both('tail', () => box(.13, .045, .02, .005), .60, .585, ZT - .162);
-  patrolBar(); pillarSnorkel(o, 1, .955, 1.09, 1.02, .835, 1.86, .43); { const g = sheet(10, 14, (a, b) => { const t = b * 2 - 1, z = lerp(.98, 1.30, a), h = .045 * Math.pow(Math.max(0, 1 - Math.abs(t) ** 4), .5) * (.55 + .45 * a); return [.19 * t, top(z) + .040 + h, z]; }); add('paint', g); add('under', box(.33, .034, .015, .006), 0, top(1.30) + .060, 1.297); } fixed(.955, 0, 0, () => sideSteps(o)); fixed(1, -.03, .03, () => roofRack(o)); fixed(.95, 0, .02, underneath); fixed(.95, 0, .04, () => cabin(false));
+  PART = 'rear'; add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.86, ZT - .10], [.95, ZT + .06], [.955, ZT + .34]], .48, .66, .16)); both('tail', () => box(.13, .045, .02, .005), .60, .585, ZT - .162); PART = '';
+  as('bar', patrolBar); as('snorkel', () => pillarSnorkel(o, 1, .955, 1.09, 1.02, .835, 1.86, .43)); { const g = sheet(10, 14, (a, b) => { const t = b * 2 - 1, z = lerp(.98, 1.30, a), h = .045 * Math.pow(Math.max(0, 1 - Math.abs(t) ** 4), .5) * (.55 + .45 * a); return [.19 * t, top(z) + .040 + h, z]; }); add('paint', g); add('under', box(.33, .034, .015, .006), 0, top(1.30) + .060, 1.297); } fixed(.955, 0, 0, () => sideSteps(o)); as('rack', () => fixed(1, -.03, .03, () => roofRack(o))); fixed(.95, 0, .02, underneath); fixed(.95, 0, .04, () => cabin(false));
 }
 
 /* Ford Ranger dual cab: white, with a black canopy over the tub */
@@ -1778,11 +1817,10 @@ function bodyRanger(o) {
     add('paint', sheet(50, 4, (a, b) => { const z = lerp(-1.0, .98, a), y = .62 + b * .06; return [sd * (sideX(z, y) + .003 + .010 * Math.sin(b * 3.14)), y, z]; }));
     mirror(sd, 1.05, 1.345, .76, 'black');
     // Big swept headlights that run back along the guard
-    const lamp = (f, g, off) => sheet(16, 6, (a, b) => { const t = lerp(f, g, a), w = sideX(ZN, 1); return [sd * t * w, lerp(.865 + .02 * t, 1.085 - .01 * t, b), ZN - .06 * t ** 4 + .022 + off - Math.pow(a, 6) * .03]; });
-    add('lens', lamp(.62, .99, 0)); for (const [x, e] of [[.71, .056], [.86, .042]]) add('head', new THREE.CylinderGeometry(e, e, .012, 22), sd * x * sideX(ZN, 1), .985, ZN + .018 - .05 * x ** 4, Math.PI / 2);
-    add('lens', sheet(14, 5, (a, b) => { const z = lerp(ZN - .05, ZN - .40, a), y = lerp(.88 + .115 * a, 1.085 + .015 * a, b); return [sd * (sideX(z, y) + .007), y, z]; })); add('amber', sheet(4, 3, (a, b) => { const z = lerp(ZN - .30, ZN - .385, a), y = lerp(1.0, 1.08, b); return [sd * (sideX(z, y) + .010), y, z]; }));
+    const L = .55, face = (a, b, o) => { const w = sideX(ZN, 1); if (a < L) { const t = lerp(.60, .99, a / L); return [t * w + o * .3, lerp(.865 + .02 * t, 1.090 - .01 * t, b), ZN - .06 * t ** 4 + .012 + o - Math.pow(a / L, 6) * .03]; } const k = (a - L) / (1 - L), z = lerp(ZN - .09, ZN - .44, k), y = lerp(.885 + .125 * k, 1.082 + .020 * k, b); return [sideX(z, y) + .004 + o * .6, y, z]; };
+    headlamp(sd, face, [[.17, .50, .062], [.40, .56, .044]], [.04, .50, .06, .13]); as('lamp' + sd, () => add('amber', sheet(6, 3, (a, b) => { const p = face(lerp(.82, .96, a), lerp(.25, .75, b), .012); return [sd * p[0], p[1], p[2]]; })));
     // Tall tail lights at the corners of the tub
-    add('tail', box(.12, .37, .04, .012), sd * (sideX(ZT, 1) - .068), 1.0, ZT - .010); add('head', box(.10, .07, .042, .01), sd * (sideX(ZT, 1) - .068), .955, ZT - .011); add('tail', box(.016, .37, .10, .006), sd * (sideX(ZT + .06, 1.0) + .003), 1.0, ZT + .05);
+    tailLamp(sd, .815, 1.19, .115, .13, [.36, .54]);
     // Canvas canopy: sides that lean in, a rolled bottom edge and a zipped window panel
     const cx = y => lerp(.885, .715, Math.pow(clamp((y - 1.21) / .60, 0, 1), 1.25)), cz = (a, y) => lerp(-1.20, ZT + .04 + (y - 1.21) * .42, a), puff = (a, y) => .012 * Math.sin(a * Math.PI * 3) ** 2 * Math.sin(clamp((y - 1.21) / .56, 0, 1) * Math.PI);
     add('canvas', sheet(36, 14, (a, b) => { const y = lerp(1.21, 1.785, b); return [sd * (cx(y) - puff(a, y)), y, cz(a, y)]; })); add('black', sheet(24, 2, (a, b) => { const z = lerp(-1.20, ZT + .03, a); return [sd * (.900 + .010 * Math.sin(b * 3.14)), 1.205 + b * .035, z]; }));
@@ -1798,14 +1836,14 @@ function bodyRanger(o) {
   add('black', box(1.02, .30, .03, .012), 0, .965, ZN + .004); for (let i = 0; i < 3; i++) add('steel', box(.98 - i * .05, .052, .045, .014), 0, 1.075 - i * .095, ZN + .022); { const g = new THREE.CylinderGeometry(.092, .092, .016, 34); g.scale(1, 1, .44); add('badge', g, 0, .98, ZN + .056, Math.PI / 2); const h = new THREE.CylinderGeometry(.083, .083, .018, 34); h.scale(1, 1, .40); add('oval', h, 0, .98, ZN + .058, Math.PI / 2); }
   // Tailgate and step bumper
   add('paint', sheet(12, 22, (a, b) => { const y = lerp(.60, 1.215, a), w = sideX(ZT, y), t = b * 2 - 1; return [w * t, y, ZT - .012 * (1 - t ** 8)]; })); for (const sd of [1, -1]) add('under', box(.009, .52, .008, .002), sd * .745, .91, ZT - .013); add('black', box(.20, .065, .02, .012), 0, 1.12, ZT - .018);
-  add('steel', bar([[0, ZT - .13], [.70, ZT - .13], [.86, ZT - .09], [.90, ZT + .06]], .50, .66, .13)); add('black', box(1.2, .012, .12, .004), 0, .668, ZT - .06);
-  rangerBar(); pillarSnorkel(o, -1, .960, 1.11, 1.12, .795, 1.83, .43); fixed(.965, 0, 0, () => sideSteps(o)); fixed(.955, 0, .06, underneath); fixed(.94, -.03, .06, () => cabin(true));
+  PART = 'rear'; add('steel', bar([[0, ZT - .13], [.70, ZT - .13], [.86, ZT - .09], [.90, ZT + .06]], .50, .66, .13)); add('black', box(1.2, .012, .12, .004), 0, .668, ZT - .06); PART = '';
+  as('bar', rangerBar); as('snorkel', () => pillarSnorkel(o, -1, .960, 1.11, 1.12, .795, 1.83, .43)); fixed(.965, 0, 0, () => sideSteps(o)); fixed(.955, 0, .06, underneath); fixed(.94, -.03, .06, () => cabin(true));
   // Rack over the cab and canopy, with a rolled swag, recovery boards and the awning on the passenger side
-  if (o.rack) {
+  PART = 'rack'; if (o.rack) {
     for (const [z0, z1, y] of [[.12, -1.02, 1.905], [-1.28, -2.42, 1.935]]) { const L = z0 - z1, m = (z0 + z1) / 2; both('steel', () => box(.04, .045, L, .01), .64, y, m); for (let i = 0; i < 7; i++) add('steel', box(1.26, .020, .10, .006), 0, y + .012, z0 - .06 - i * (L - .12) / 6); for (const z of [z0 - .15, z1 + .15]) both('steel', () => box(.05, .10, .08, .01), .655, y - .055, z); }
     { const g = new THREE.CylinderGeometry(.165, .165, .98, 26); add('swag', g, 0, 2.085, -.42, 0, 0, Math.PI / 2); for (const x of [-.32, -.05, .30]) add('strap', new THREE.TorusGeometry(.168, .010, 6, 30), x, 2.085, -.42, 0, Math.PI / 2); add('bag', new THREE.CylinderGeometry(.075, .075, 1.0, 18), 0, 2.02, -.80, 0, 0, Math.PI / 2); }
     add('orange', box(.33, .06, 1.10, .02), -.28, 1.995, -1.86); add('bag', box(.42, .13, .70, .05), .22, 2.03, -1.80); add('bag', box(.12, .11, 1.95, .035), .755, 1.95, -1.36); for (const z of [-2.35, -.37]) add('steel', box(.125, .115, .03, .02), .755, 1.95, z);
-  }
+  } PART = '';
 }
 
 /* Wheels and axles */
@@ -1854,6 +1892,70 @@ function poseCar() {
   poseTrailer();
   MAT.tail.emissiveIntensity = inp.brk > .04 ? 1.5 : .12;
 }
+/* ---------- Crash damage: panels bend where they are hit, and parts come off and lie on the track ---------- */
+const COMES_OFF = {   // what each part is called when it comes off
+  bar: 'bull bar', bonnet: 'bonnet', snorkel: 'snorkel', rack: 'roof rack', rear: 'rear bumper',
+  lamp1: 'left headlight', 'lamp-1': 'right headlight', tail1: 'left tail light', 'tail-1': 'right tail light', mirror1: 'left mirror', 'mirror-1': 'right mirror', step1: 'left side step', 'step-1': 'right side step',
+};
+const debris = [];
+// How far a panel at p moves for one hit. Trees are upright, so the crease is much the same at every height.
+function dentAt(h, x, y, z) {
+  const side = h.n[0] ? [z - h.p[2], (x - h.p[0]) * h.n[0]] : h.n[2] ? [x - h.p[0], (z - h.p[2]) * h.n[2]] : [Math.hypot(x - h.p[0], z - h.p[2]) * .5, (y - h.p[1]) * h.n[1]];
+  const a = Math.max(0, 1 - (side[0] / h.w) ** 2), b = clamp(1 - side[1] / h.deep, 0, 1), k = a * a * b; if (k <= 0) return 0;
+  return h.d * k * (1 + .22 * Math.sin(x * 23 + y * 31 + h.s) * Math.sin(z * 27 - y * 19 + h.s * 2));
+}
+function dent(h) {
+  const e = .004;
+  for (const m of bodyG.children) if (m.isMesh && m.material !== MAT.screen) {
+    const P = m.geometry.attributes.position, N = m.geometry.attributes.normal; let hit = false;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = dentAt(h, x, y, z); if (!f) continue; hit = true;
+      const gx = (dentAt(h, x + e, y, z) - f) / e, gy = (dentAt(h, x, y + e, z) - f) / e, gz = (dentAt(h, x, y, z + e) - f) / e;
+      const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), dn = h.n[0] * nx + h.n[1] * ny + h.n[2] * nz, dg = h.n[0] * gx + h.n[1] * gy + h.n[2] * gz, k = dn / Math.max(.3, 1 + dg), a = nx - gx * k, b = ny - gy * k, c = nz - gz * k, L = Math.hypot(a, b, c) || 1;
+      P.setXYZ(i, x + h.n[0] * f, y + h.n[1] * f, z + h.n[2] * f); N.setXYZ(i, a / L, b / L, c / L);
+    }
+    if (hit) { P.needsUpdate = N.needsUpdate = true; m.geometry.computeBoundingSphere(); }
+  }
+}
+// Take a part off the car and throw it with the speed the car had there.
+function comeOff(name, kick) {
+  const ms = bodyG.children.filter(m => m.userData.part === name); if (!ms.length || DMG.off[name]) return false; DMG.off[name] = true;
+  const bb = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox); }
+  const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), g = new THREE.Group(); bodyG.updateWorldMatrix(true, false); const at = c.clone().applyMatrix4(bodyG.matrixWorld);
+  for (const m of ms) { bodyG.remove(m); m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.computeBoundingSphere(); g.add(m); }
+  g.position.copy(at); bodyG.getWorldQuaternion(g.quaternion); scene.add(g);
+  const v = velAt([at.x, at.y, at.z]), s = [size.x, size.y, size.z], thin = s.indexOf(Math.min(...s)), r = () => Math.random() - .5;
+  debris.push({ g, v: V(v[0] * .55 + kick[0] + r() * 1.5, Math.max(0, v[1]) + 1.2 + Math.random() * 1.8, v[2] * .55 + kick[2] + r() * 1.5), w: V(r() * 9, r() * 9, r() * 9), thin: V(+(thin === 0), +(thin === 1), +(thin === 2)), h: s[thin] / 2, rest: false });
+  return true;
+}
+const clearDebris = () => { for (const d of debris) { scene.remove(d.g); for (const m of d.g.children) m.geometry.dispose(); } debris.length = 0; };
+const _up = new THREE.Vector3(), _ax = new THREE.Vector3(), _dq = new THREE.Quaternion();
+function moveDebris(dt) {
+  for (const d of debris) {
+    const p = d.g.position, n = p.z - C.p[2] > LP / 2 ? -1 : C.p[2] - p.z > LP / 2 ? 1 : 0; if (n) { p.x += n * DX; p.y += n * DY; p.z += n * LP; }   // keep it on the lap the car is on
+    if (d.rest) continue;
+    d.v.y -= G * dt; p.addScaledVector(d.v, dt); const a = d.w.length(); if (a > .01) d.g.quaternion.premultiply(_dq.setFromAxisAngle(_ax.copy(d.w).divideScalar(a), a * dt));
+    const gy = height(p.x, p.z) + d.h; if (p.y > gy) continue;
+    p.y = gy; if (d.v.y < 0) d.v.y *= -.25; const k = Math.exp(-dt * 5); d.v.x *= k; d.v.z *= k; d.w.multiplyScalar(Math.exp(-dt * 6));
+    // settle on its flattest side
+    const sl = .3, gn = _up.set(height(p.x - sl, p.z) - height(p.x + sl, p.z), 2 * sl, height(p.x, p.z - sl) - height(p.x, p.z + sl)).normalize(); _ax.copy(d.thin).applyQuaternion(d.g.quaternion); if (_ax.dot(gn) < 0) _ax.negate(); _dq.setFromUnitVectors(_ax, gn);
+    d.g.quaternion.premultiply(new THREE.Quaternion().slerp(_dq, 1 - Math.exp(-dt * 9))).normalize(); if (d.v.length() < .12 && _ax.dot(gn) > .999) d.rest = true;
+  }
+}
+// One hit, in body space: p where, n the way the panel is pushed, v the speed in m/s.
+function crash(hit) {
+  if (!S.damage || hit.v < 1.6) return; const { v, n } = hit, p = [hit.p[0] + CG[0], hit.p[1] + CG[1], hit.p[2] + CG[2]], sd = p[0] >= 0 ? 1 : -1, w = DMG.worn, out = [];
+  const zone = n[2] < 0 ? 'front' : n[2] > 0 ? 'back' : n[1] ? 'roof' : 'side' + sd, had = w[zone] || 0, d = Math.min(clamp((v - 1.2) * .034, .02, .42), .55 - had); w[zone] = had + Math.max(0, d);
+  const k = [0, 1, 2].map(i => -(C.R[i * 3] * n[0] + C.R[i * 3 + 1] * n[1] + C.R[i * 3 + 2] * n[2]) * -Math.min(4, v * .15)), off = (name, at) => { if (v >= at && comeOff(name, k)) out.push(COMES_OFF[name]); };
+  if (zone === 'front') { if (Math.abs(p[0]) > .25) off('lamp' + sd, 5); else { off('lamp1', 9); off('lamp-1', 9); } off('bar', 9); off('bonnet', 13); off('snorkel', 18); off('mirror' + sd, 15); off('rack', 24); }
+  else if (zone === 'back') { off('tail' + sd, 2.5); off('rear', 6); }
+  else if (zone === 'roof') { off('snorkel', 2.5); off('rack', 4); off('mirror' + sd, 2); }
+  else { off('mirror' + sd, 2); off('step' + sd, 4.5); if (p[2] > .2) { if (sd === (S.model === 'patrol' ? 1 : -1)) off('snorkel', 6); off('lamp' + sd, 9); } else off('tail' + sd, 8); }
+  if (d > 0) { dent({ p, n, d, w: n[1] ? 1.1 : .34 + v * .012 + (hit.r || .2), deep: .85, s: Math.random() * 6 }); DMG.hits++; }
+  if (out.length) { ev.push('snap'); say('bad', `${out.length > 1 ? 'The ' + out.slice(0, -1).join(', ') + ' and ' + out.at(-1) + ' have' : 'The ' + out[0] + ' has'} come off. The car still drives. To fix it, tap Pause, then Repair.`, 7); }
+}
+function repair() { clearDebris(); if (DMG.hits || Object.keys(DMG.off).length) { buildCar(); poseCar(); } }
+
 
 /* ---------- The camper trailer: black box body, steps and rails at the front, tent on the roof ---------- */
 const tlG = new THREE.Group(), tlBody = new THREE.Group(); tlG.add(tlBody); scene.add(tlG); let tlWheels = [];
@@ -2156,7 +2258,7 @@ function coach(dt) {
   if (C.pitch < -.20 && inp.brk > .35 && kmh > 3 && !(C.low && topGear() < 3) && !C.crawl && !C.hdc) wrong('desc', `You are riding the brakes downhill, and locked wheels cannot steer. Use ${LO} with ${one}${CAR.hdc ? ' and HILL DESCENT' : pt ? '' : ', or Crawl Control'}.`, 16);
   if (T.key !== 'beach' && forT('fd', C.pitch < -.20 && kmh > (C.low ? pt ? 20 : 14 : 22), dt) > .5) wrong('fastd', CAR.hdc && !C.hdc ? 'Too fast for this descent. Brake in short, gentle squeezes, then turn on HILL DESCENT and take your feet off the pedals.' : pt && C.low && topGear() < 2 ? `Too fast for this descent. Even ${one} in 4L runs away on a slope this steep, so ${CAR.hdc ? 'lower the HILL DESCENT speed with −' : 'add short, gentle squeezes of brake'}.` : `Too fast for this descent. Brake in short, gentle squeezes, then use ${one} in ${LO}.`, 12);
   if (Math.abs(C.roll) > .44) { if (forT('ro', true, dt) > .1) wrong('rollover', `Rollover risk, ${Math.round(Math.abs(C.roll) * 57.3)}° of lean. Steer downhill and ease off.`, 7); } else forT('ro', false, dt);
-  if (C.depth > CAR.wade + .05) wrong('deep', FIT.snorkel ? `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}. The snorkel protects the intake, but the car is starting to float.` : `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}, and there is no snorkel.`, 20);
+  if (C.depth > CAR.wade + .05) wrong('deep', FIT.snorkel && !DMG.off.snorkel ? `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}. The snorkel protects the intake, but the car is starting to float.` : `Water is ${C.depth.toFixed(1)} m deep, past the ${bare ? 'safe depth of about ' + CAR.wade + ' m' : CAR.wade + ' m wading limit'}, and there is no snorkel.`, 20);
   if (C.depth > .3 && kmh > 11) wrong('wade', 'Too fast in water. Hold a steady walking pace and keep the bow wave ahead of the bar.', 12);
   for (const o of T.obs) if (o.kind === 'works' && o.z - C.p[2] > 40 && o.z - C.p[2] < 170 && kmh > 65) tip('works', `Road works ahead. Slow to about 60 before you move across${C.tl ? '. A quick swerve starts the trailer swaying' : ''}.`, 15);
   if (C.tl) {
@@ -2516,7 +2618,7 @@ function newCar() { $('keepBtn').hidden = true; buildCar(); carUI(); C.winch = n
 $('plate').oninput = () => { const v = $('plate').value.trim() || CAR.plate; if (S.model === 'sahara') S.plate = v; else S.cars[S.model].plate = v; save(); touch(); };
 const GFX = ['Smoothest', 'Balanced', 'Best'];
 function syncRows(msg) {
-  for (const b of $('terrains').children) { const n = S.parts.indexOf(b.dataset.k); b.classList.toggle('on', n >= 0); b.textContent = (S.parts.length > 1 && n >= 0 ? n + 1 + '. ' : '') + TERRAINS[b.dataset.k].name; b.setAttribute('aria-pressed', n >= 0); } $('sceneName').placeholder = defName(); $('diff').value = S.level; $('diffTxt').value = LEVELS[S.level - 1]; $('tiltOn').checked = S.tilt; $('towOn').checked = S.trailer; $('crazyOn').checked = S.crazy; $('coachOn').checked = $('coachOn2').checked = S.coach; $('gfx').value = S.gfx; $('gfxTxt').value = GFX[S.gfx]; $('fpsOn').checked = S.fps; $('tiltSens').value = S.tiltSens; $('tiltSensTxt').value = S.tiltSens + '°'; $('tiltRev').checked = S.tiltRev; $('gaugeOn').checked = S.gauges; $('vol').value = S.vol; $('volTxt').value = S.vol + '%';
+  for (const b of $('terrains').children) { const n = S.parts.indexOf(b.dataset.k); b.classList.toggle('on', n >= 0); b.textContent = (S.parts.length > 1 && n >= 0 ? n + 1 + '. ' : '') + TERRAINS[b.dataset.k].name; b.setAttribute('aria-pressed', n >= 0); } $('sceneName').placeholder = defName(); $('diff').value = S.level; $('diffTxt').value = LEVELS[S.level - 1]; $('tiltOn').checked = S.tilt; $('towOn').checked = S.trailer; $('crazyOn').checked = S.crazy; $('coachOn').checked = $('coachOn2').checked = S.coach; $('gfx').value = S.gfx; $('gfxTxt').value = GFX[S.gfx]; $('fpsOn').checked = S.fps; $('dmgOn').checked = S.damage; $('tiltSens').value = S.tiltSens; $('tiltSensTxt').value = S.tiltSens + '°'; $('tiltRev').checked = S.tiltRev; $('gaugeOn').checked = S.gauges; $('vol').value = S.vol; $('volTxt').value = S.vol + '%';
   $('menuNote').textContent = msg || (store.bad ? 'Some saved data could not be read. It has been left alone, and nothing will be written over it.' : S.parts.length > 1 ? `You will drive ${S.parts.map(k => TERRAINS[k].name).join(', then ')}.` : brief(TERRAINS[S.parts[0]])) + ' Version ' + VERSION + '.';
 }
 $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $('diff').onchange = () => loadTrack();
@@ -2524,7 +2626,7 @@ $('crazyOn').onchange = e => { S.crazy = e.target.checked; save(); newCar(); lay
 $('gfx').oninput = () => { $('gfxTxt').textContent = GFX[+$('gfx').value]; }; $('gfx').onchange = () => { S.gfx = +$('gfx').value; save(); quality(); for (const t of T.trees) t.fall = 0; drawWorld(); poseCar(); syncRows(); }; $('fpsOn').onchange = e => { S.fps = e.target.checked; save(); syncRows(); };
 $('tiltSens').oninput = () => { S.tiltSens = +$('tiltSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
 click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { $('keepBtn').hidden = true; newCar(); open('menu'); });
-click('resBtn', resume); $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', toMenu); 
+click('resBtn', resume); click('fixBtn', () => { repair(); resume(); say('must', 'The car is repaired.', 2); }); $('dmgOn').onchange = e => { S.damage = e.target.checked; save(); }; $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); click('midBtn', () => { centreTilt(); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', toMenu); 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 // Straight to the main menu. The drive is kept, so it can be picked up again until something else is chosen.
 function stopGame() { mode = 'menu'; recheck(); $('hud').hidden = true; if (AC) AC.suspend(); view.snap = true; syncRows(); open('menu'); $('keepBtn').hidden = false; $('menu').scrollTop = 0; }
@@ -2532,7 +2634,7 @@ click('stopBtn', stopGame); click('keepBtn', () => { if (AC) AC.resume(); view.s
 function toMenu() { mode = 'menu'; $('hud').hidden = true; lesson = -1; if (AC) AC.suspend(); syncRows(); loadTrack(); open('menu'); }
 let built = '';
 function loadTrack(force) {
-  $('keepBtn').hidden = true;
+  $('keepBtn').hidden = true; repair();
   const k = S.parts.join() + S.level; if (k !== built || force) { buildScene(S.parts, S.level); drawWorld(); built = k; }
   enter(T.segs[0]); C.winch = null; C.knocks = 0; time = 0; resetCar(pathX(0) + lane(), 0); near(); for (const w of C.wh) w.om = 0; cleanCar(); dirtCol.value.setRGB(...T.def.dirt, THREE.SRGBColorSpace); P.life.fill(0); wip.on = 0; wip.t = 0; view.snap = true; view.focus = -1; view.credit.fill(0); view.yaw = 0; view.mode = 0;
   Object.assign(stats, { lap: 0, lapT: 0, lapE: 0, t: 0, tips: 0, spin: 0, resets: 0, missed: 0, next: 0, last: -1 }); for (const q in cool) delete cool[q]; for (const q in held) delete held[q]; gateMeshes.forEach((g, i) => { if (i < T.gates.length - 1) g.userData.mat.color.set('#ffb02e'); });
@@ -2629,13 +2731,13 @@ function gates() {
 }
 
 /* ---------- Main loop ---------- */
-function events() { for (const [k, v] of ev.list) { if (k === 'say') { const s = SAY[v]; if (s) { if (s[0] === 'bad') stats.tips++; say(v === 'drowned' || v === 'flat' ? 'must' : s[0], s[1], 8); } } else sound(k, v); } ev.list.length = 0; }
+function events() { for (const [k, v] of ev.list) { if (k === 'crash') crash(v); else if (k === 'say') { const s = SAY[v]; if (s) { if (s[0] === 'bad') stats.tips++; say(v === 'drowned' || v === 'flat' ? 'must' : s[0], s[1], 8); } } else sound(k, v); } ev.list.length = 0; }
 function sim(dt) {
   bank = Math.min(bank + dt, .06); while (bank >= DT) { step(DT); if (S.crazy) crazyStep(DT); time += DT; bank -= DT; } if (C.xBlink > 0) C.xBlink -= dt; stats.t += dt;
   for (const w of C.wh) rut(w, dt); if (C.tl) for (const w of C.tl.wh) rut(w, dt); places(dt); events(); if (!S.crazy) { coach(dt); lessonTick(dt); } gates();
 }
 function visuals(dt) {
-  spray(dt); particles(dt); grime(dt); wipe(dt); poseCar(); camera(dt); fallTrees(dt); drawRope(); flushRuts();
+  spray(dt); particles(dt); grime(dt); wipe(dt); poseCar(); camera(dt); fallTrees(dt); moveDebris(dt); drawRope(); flushRuts();
   let mud = 0; for (const w of C.wh) mud = Math.max(mud, w.contact ? clamp(w.soft * 1.3 + .1, 0, 1) * Math.min(1, Math.abs(w.om) * .2) : 0); wheelMud = clamp(wheelMud + (mud > .2 ? mud * .06 : 0) * dt - (C.wh[0].wet > .1 && T.key === 'river' ? .05 : 0) * dt, 0, .85); tyreMat.color.copy(muddyT).lerp(dirtCol.value, wheelMud); rimMat.color.copy(muddyR).lerp(dirtCol.value, wheelMud * .8);
   if (dirtDirty && frame % 5 === 0) { dirtT.needsUpdate = true; dirtDirty = false; } if (glassDirty && frame % 2 === 0) { glassT.needsUpdate = true; glassDirty = false; }
 }
@@ -2655,7 +2757,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { DMG, debris, crash, repair, comeOff, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>

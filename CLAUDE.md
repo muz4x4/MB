@@ -6,7 +6,7 @@ Muz's small single-page apps, for his own use, hosted on GitHub Pages from `main
 - `btc-board.html`: Bitcoin price display.
 - `bass-trainer.html`: bass scales and modes.
 - `holdem-trainer.html`: poker trainer. Its code is in `src/holdem-trainer.jsx`.
-- `muz-4x4.html`: 3D four-wheel-drive training game, using three.js from `vendor/three/`. Each car's specs and fit-out options are in the `CARS` list at the top of its script, and its body shape is in `SHAPES`. The trailer's sizes are in `TOW`. Ground photos are in `textures/muz-4x4/`. Every track repeats: the car is moved back one lap past the join, so anything placed near either end must match the other end. Add `#test` to the address to get `window.game` for test scripts.
+- `muz-4x4.html`: 3D four-wheel-drive training game, using three.js from `vendor/three/`. Each car's specs and fit-out options are in the `CARS` list at the top of its script, and its body shape is in `SHAPES`. The trailer's sizes are in `TOW`. Body pieces that can come off in a crash are added inside `as(name, ...)` or between `PART = name` and `PART = ''`, and named in `COMES_OFF`. Ground photos are in `textures/muz-4x4/`. Every track repeats: the car is moved back one lap past the join, so anything placed near either end must match the other end. Add `#test` to the address to get `window.game` for test scripts.
 
 An app belongs here if it is small and holds nothing important. Anything that stores important data, syncs, or has other users gets its own repo.
 
