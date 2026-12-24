@@ -3,6 +3,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-07-01",
   "workers_dev": true,
+  "preview_urls": false,
   "durable_objects": { "bindings": [{ "name": "RACE", "class_name": "Race" }, { "name": "SWITCH", "class_name": "Switch" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Race", "Switch"] }]
 }
