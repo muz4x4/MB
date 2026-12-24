@@ -312,6 +312,7 @@
   <div class="row"><label for="diff">Difficulty</label><input id="diff" type="range" min="1" max="5" step="1"><output id="diffTxt"></output></div>
   <div class="row" id="towRow"><label for="towOn">Tow the camper trailer</label><input id="towOn" type="checkbox"></div>
   <div class="row"><label for="crazyOn">Crazy mode: arrows only and crazy fast</label><input id="crazyOn" type="checkbox"></div>
+  <div class="row" id="wildRow" hidden><label for="wild">How crazy</label><select id="wild"></select></div>
   <div class="row"><label for="tiltOn">Tilt to steer</label><input id="tiltOn" type="checkbox"></div>
   <div class="row"><label for="coachOn">Coaching tips</label><input id="coachOn" type="checkbox"></div>
   <div class="btns main"><button class="go" id="keepBtn" hidden>Keep driving</button><button class="go" id="goBtn">Drive</button><button class="alt" id="raceBtn">Race friends</button><button class="alt" id="learnBtn">Learn the controls</button></div>
@@ -367,6 +368,7 @@
       <div class="row"><label for="rcLevel">Difficulty</label><select id="rcLevel"></select></div>
       <div class="row"><label for="rcLaps">Laps</label><select id="rcLaps"></select></div>
       <div class="row"><label for="rcCrazy">Crazy mode: arrows only and crazy fast</label><input id="rcCrazy" type="checkbox"></div>
+      <div class="row" id="rcWildRow"><label for="rcWild">How crazy</label><select id="rcWild"></select></div>
     </div>
     <div class="btns main"><button class="go" id="rcRes" hidden></button><button class="go" id="rcGoBtn"></button><button class="alt" id="rcTrackBtn">Change track or car</button><button class="alt" id="rcLeave">Leave the race</button></div>
   </div>
@@ -400,10 +402,10 @@
     <li>Stop / MENU, at the top, goes to the main menu. Keep driving takes you back to where you were.</li>
     <li>The Auto camera looks down the track. If a wheel spins or lifts, it shows in a small picture. It fills the screen only if you are stuck.</li>
     <li>Every track is a loop, so you can keep driving. The bar at the top shows your lap time and your best lap for that track, difficulty and car. A lap with a missed gate doesn't count as a best.</li>
-    <li>Track shape: Loop is the short track. Big loop is twice as long, with new bends in the second half. Snake is as long as Big loop and hardly ever goes straight. Best laps are kept for each shape. The map in the top right shows where you are.</li>
+    <li>Track shape: Loop is the short track. Big loop is twice as long, with new bends in the second half. Snake is as long as Big loop and hardly ever goes straight. Best laps are kept for each shape. The map in the top right shows where you are, and your dot leaves the line when you leave the track.</li>
     <li>Race friends: one person starts a race. The others point a phone camera at the QR code on the screen, or open the shared link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
-    <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. It drops the real-car physics, so use normal mode to practise.</li>
+    <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. How crazy sets the speed and power: Mild, Wild or Crazy. In a race, whoever runs it sets that for everyone. It drops the real-car physics, so use normal mode to practise.</li>
     <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. A hard hit from the side can roll the car. If it stops on its roof or side, it can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
     <li>Steering has its own setting under Game / Pause, from Gentle to Super quick. It covers tilt, the steering bar and keys.</li>
     <li>Picture quality and a frames per second reading are under Game / Pause. Lower the quality if it is not smooth.</li>
@@ -450,7 +452,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.9.0';
+const VERSION = '1.9.1';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -532,9 +534,11 @@ const CARS = {
 function roadHull(x, f, r, y, top) { return [[x - .1, y + .07, f], [.1 - x, y + .07, f], [0, y + .04, f - .1], [x, y + .03, .75], [-x, y + .03, .75], [x, y + .03, -.75], [-x, y + .03, -.75], [0, y, .85], [0, y, 0], [0, y, -.7], [x - .1, y + .13, -r], [.1 - x, y + .13, -r], [0, y + .1, .15 - r], [x - .25, top, .1], [.25 - x, top, .1], [x - .25, top, .35 - r], [.25 - x, top, .35 - r], [x - .05, .85, f - .2], [.05 - x, .85, f - .2], [x, .9, -.8], [-x, .9, -.8], [x - .05, .85, .1 - r], [.05 - x, .85, .1 - r]]; }
 const KEY = 'muz-4x4-settings', clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // S.car and S.plate belong to the Sahara, as they did before there were other cars. The others sit in S.cars.
-const S = { parts: ['bush'], level: 1, tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true, steerSens: 3, shape: 'loop' };
+const S = { parts: ['bush'], level: 1, tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true, steerSens: 3, shape: 'loop', wild: 2 };
+// How crazy Crazy mode is: its name, then top speed, power, and usual race pace on roads and off them, compared with the craziest
+const WILD = [['Mild', .5, .55, .56, .85], ['Wild', .72, .75, .78, .95], ['Crazy', 1, 1, 1, 1]], okWild = (v, d = 2) => clamp(Math.round(v) || d, 1, 3);
 // How the terrains are laid out: once round, twice as far with new bends in the second half, or twice as far and always turning
-const SHAPE = { loop: 'Loop', big: 'Big loop, twice as long', snake: 'Snake, long and always turning' }, okShape = s => typeof s === 'string' && Object.hasOwn(SHAPE, s) ? s : 'loop', layPart = (parts, s) => s === 'loop' ? parts : [...parts, ...parts];
+const SHAPE = { loop: 'Loop', big: 'Big loop, twice as long', snake: 'Snake, long and always turning' }, okShape = s => typeof s === 'string' && Object.hasOwn(SHAPE, s) ? s : 'loop', layPart = (parts, s) => s === 'loop' || parts.length > 3 ? parts : [...parts, ...parts];
 const DMG = { off: {}, worn: {}, hits: 0, wheels: [], tyres: {}, loose: {} };   // crash damage on the car being driven
 const TOWSPEC = [['kg', 'Trailer weight', [[1350, 'Empty, 1,350 kg'], [1900, 'Loaded, 1,900 kg'], [2200, 'At its limit, 2,200 kg']]], ['load', 'Trailer packing', [[0, 'Heavy items over the axle'], [1, 'Too much at the back']]]];
 const fitOf = (s, m) => m === 'sahara' ? s.car : s.cars[m].car, OTHERS = Object.keys(CARS).filter(m => m !== 'sahara');
@@ -543,7 +547,7 @@ for (const m in CARS) for (const s of CARS[m].spec) fitOf(S, m)[s[0]] = s[3];
 // Copies settings that make sense from saved data or a backup, and leaves the rest as they were.
 function takeSettings(n, o) {
   for (const k in S) if (!['car', 'cars', 'parts', 'model', 'tow'].includes(k) && typeof o[k] === typeof S[k]) n[k] = o[k];
-  n.shape = okShape(n.shape); n.gfx = clamp(Math.round(n.gfx) || 0, 0, 2); n.level = clamp(Math.round(n.level) || 1, 1, 5); n.plate = n.plate.slice(0, 10); if (goodParts(o.parts)) n.parts = [...o.parts]; if (Object.hasOwn(CARS, o.model)) n.model = o.model; if (o.tow) for (const [k, , l] of TOWSPEC) if (l.some(v => v[0] === o.tow[k])) n.tow[k] = o.tow[k];
+  n.shape = okShape(n.shape); n.wild = okWild(n.wild); n.gfx = clamp(Math.round(n.gfx) || 0, 0, 2); n.level = clamp(Math.round(n.level) || 1, 1, 5); n.plate = n.plate.slice(0, 10); if (goodParts(o.parts)) n.parts = [...o.parts]; if (Object.hasOwn(CARS, o.model)) n.model = o.model; if (o.tow) for (const [k, , l] of TOWSPEC) if (l.some(v => v[0] === o.tow[k])) n.tow[k] = o.tow[k];
   for (const m in CARS) { const from = m === 'sahara' ? o.car : o.cars && o.cars[m] && o.cars[m].car; if (from) for (const s of CARS[m].spec) if (s[2].some(v => v[0] === from[s[0]])) fitOf(n, m)[s[0]] = from[s[0]]; }
   for (const m of OTHERS) if (o.cars && o.cars[m] && typeof o.cars[m].plate === 'string') n.cars[m].plate = o.cars[m].plate.slice(0, 10);
   return n;
@@ -562,7 +566,7 @@ const tows = () => S.trailer && !S.crazy && !CAR.road;   // the camper is far ov
 let keepS = null, paintCol = null;   // in a race: this device's own settings, kept safe, and the colour chosen for the car
 const save = () => store.write(KEY, keepS ? { ...S, ...keepS } : S);
 // Best lap times, for each track, difficulty, mode and car
-const BEST_KEY = 'muz-4x4-best', best = {}, bestKey = () => [S.parts.join('+'), S.level, S.crazy ? 'crazy' : 'real', S.model, ...(S.shape === 'loop' ? [] : [S.shape])].join('|');
+const BEST_KEY = 'muz-4x4-best', best = {}, bestKey = () => [S.parts.join('+'), S.level, S.crazy ? 'crazy' + (S.wild < 3 ? S.wild : '') : 'real', S.model, ...(S.shape === 'loop' ? [] : [S.shape])].join('|');
 { const o = store.read(BEST_KEY); if (o && typeof o === 'object') for (const k in o) if (o[k] > 0 && Number.isFinite(o[k])) best[k] = o[k]; }
 // When something worth backing up last changed, and when it was last backed up.
 const META_KEY = 'muz-4x4-meta', meta = { changed: 0, backup: 0 };
@@ -1099,10 +1103,10 @@ function jolt(n, v, side) {
   C.v[1] += k * .55; C.w[0] += n[1] * k; C.w[2] -= n[0] * k; C.daze = Math.max(C.daze, 1.1);
 }
 function crazyStep(dt) {
-  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], weak = C.weak || 1, top = (CRAZY[T.key] || 46) * weak, boost = inp.thr, back = inp.rev || 0;
+  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], weak = C.weak || 1, [, fast, power] = WILD[S.wild - 1], top = (CRAZY[T.key] || 46) * weak * fast, boost = inp.thr, back = inp.rev || 0;
   C.engine = true; C.lever = 'N'; C.dead = ''; C.intake = 0; C.bat = 100; C.pb = false; C.load = Math.max(boost, back * .5); C.psi = C.psiWant = T.def.road ? ROADPSI : AIRDOWN[T.key]; for (const q of C.wh) { q.flat = 0; q.bead = 0; q.tT = Math.min(q.tT, 60); } C.ect = Math.min(C.ect, 95);
   const g = Math.min(4, Math.floor(Math.abs(vf) / top * 5)), k = Math.abs(vf) / top * 5 - g; C.we = lerp(C.we, CAR.ev ? Math.abs(vf) * 16 + 20 : (110 + 330 * clamp(k, 0, 1) * (.35 + .65 * C.load) + 40 * C.load) * (CAR.revs || 1), 1 - Math.exp(-dt * 9));
-  let a = 0; if (boost) a += boost * (9 + 14 * weak) * clamp(1 - (vf / top) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 : 11 * clamp(1 + vf / 16, 0, 1); a -= vf * .06; a *= .25 + .75 * on;
+  let a = 0; if (boost) a += boost * (9 + 14 * weak) * power * clamp(1 - (vf / top) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 : 11 * clamp(1 + vf / 16, 0, 1); a -= vf * .06; a *= .25 + .75 * on;
   const dz = Math.min(1, C.daze = Math.max(0, (C.daze || 0) - dt)), roll = S.damage && lesson < 0, over = R[4] < .35; if (over && roll) a = 0;
   const grip = 1 - Math.exp(-dt * 7 * on * (1 - .85 * dz)); v[0] += f[0] * a * dt - s[0] * vs * grip; v[2] += f[1] * a * dt - s[1] * vs * grip;
   // Turning, quick when slow and wide when fast
@@ -2492,7 +2496,7 @@ function drawQR(cv, text) { const m = qrCode(text); if (!m) return false; const 
 const RACE_KEY = 'muz-4x4-race', SEATS = 6, HZ = 15, CODES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LAPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 // Races are meant to last about four minutes. They end half a minute after the winner is home, and after five minutes at most.
 const PACE = { real: { bush: 5, beach: 8, rocks: 3, mud: 5, mountain: 5, river: 5, highway: 24, street: 11 }, crazy: { highway: 70, street: 48 } }, GRACE = 30000, LIMIT_MS = 300000;
-const lapsFor = r => { const t = layPart(r.parts, r.shape).reduce((a, k) => a + partSpec(k).len / (r.crazy ? PACE.crazy[k] || 22 : PACE.real[k]), 0) / ({ big: .9, snake: r.crazy ? .75 : .9 }[r.shape] || 1), n = 230 / t; return LAPS.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); };
+const lapsFor = r => { const t = layPart(r.parts, r.shape).reduce((a, k) => a + partSpec(k).len / (r.crazy ? (PACE.crazy[k] || 22) * WILD[okWild(r.wild, 3) - 1][PACE.crazy[k] ? 3 : 4] : PACE.real[k]), 0) / ({ big: .9, snake: r.crazy ? .75 : .9 }[r.shape] || 1), n = 230 / t; return LAPS.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); };
 const raceEnds = () => { const f = raceOrder()[0].fin; return Math.min(LIMIT_MS, f ? f + GRACE : 1e9); };
 const PAINTS = [['White', '#f1f2ef'], ['Red', '#c3161c'], ['Blue', '#1450c8'], ['Yellow', '#f2c200'], ['Green', '#1d8a3a'], ['Orange', '#f06a12'], ['Pink', '#f062a6'], ['Black', '#17181a']];
 const anyOf = (s, n) => Array.from({ length: n }, () => s[Math.random() * s.length | 0]).join('');
@@ -2533,12 +2537,12 @@ setInterval(() => { if (!RACE.ws || !RACE.joined) return; if (performance.now() 
 // Coming back from a locked screen or another app: the old link is usually dead, though it doesn't say so
 document.addEventListener('visibilitychange', () => { if (document.hidden || !RACE.joined) return; RACE.rtt = 1e9; RACE.tries = 0; stayAwake(); if (!RACE.ws || RACE.ws.readyState !== 1) return raceConnect('back'); const at = RACE.heard; racePing(); setTimeout(() => { if (RACE.joined && RACE.heard === at) raceConnect('back'); }, 1800); });
 let awake = null; async function stayAwake() { try { if (navigator.wakeLock && (!awake || awake.released)) awake = await navigator.wakeLock.request('screen'); } catch (e) { /* the screen may dim, which is fine */ } }
-function raceJoin(how) { if (!keepS) { keepS = { parts: S.parts, shape: S.shape, level: S.level, crazy: S.crazy, trailer: S.trailer, damage: S.damage, coach: S.coach, gfx: S.gfx }; } RACE.tries = 0; RACE.msg = 'Connecting…'; initSound(); stayAwake(); saveMe(); raceUI(); raceConnect(how); }
+function raceJoin(how) { if (!keepS) { keepS = { parts: S.parts, shape: S.shape, level: S.level, crazy: S.crazy, wild: S.wild, trailer: S.trailer, damage: S.damage, coach: S.coach, gfx: S.gfx }; } RACE.tries = 0; RACE.msg = 'Connecting…'; initSound(); stayAwake(); saveMe(); raceUI(); raceConnect(how); }
 function raceHear(d) {
   if (d.k === 'you') {
     const first = !RACE.joined; RACE.joined = true; RACE.tries = 0; RACE.n = d.n; RACE.host = d.host; RACE.off = d.now - performance.now(); RACE.rtt = 1e9; RACE.msg = ''; for (const w of RACE.who.values()) w.gone = true; for (const w of d.who) raceWho(w.n, w.info, false); RACE.who.delete(d.n); me.seen = Date.now(); saveMe();
     for (let i = 0; i < 5; i++) setTimeout(racePing, i * 150); if (first) { S.trailer = false; S.damage = true; S.coach = false; if (S.gfx > 1) { S.gfx = 1; quality(); } raceTemplates(); } raceMe();
-    if (d.room) raceRoom(d.room); else if (isHost()) raceSet({ id: 1, st: 'lobby', parts: [...keepS.parts], shape: keepS.shape, v: VERSION, level: Math.min(3, keepS.level), crazy: true, at: 0 }, true);
+    if (d.room) raceRoom(d.room); else if (isHost()) raceSet({ id: 1, st: 'lobby', parts: [...keepS.parts], shape: keepS.shape, v: VERSION, level: Math.min(3, keepS.level), wild: keepS.wild, crazy: true, at: 0 }, true);
   } else if (d.k === 'pong') { const r = performance.now() - d.t; if (r <= RACE.rtt * 1.02 + 3) { RACE.off = d.now + r / 2 - performance.now(); RACE.rtt = Math.min(r, RACE.rtt); } else RACE.rtt *= 1.02; return; }
   else if (d.k === 'info') raceWho(d.n, d.info, true); else if (d.k === 'left') { const w = RACE.who.get(d.n); if (w) w.gone = true; } else if (d.k === 'host') RACE.host = d.n; else if (d.k === 'room') raceRoom(d.room);
   else if (d.k === 'say') { const o = RACE.cars.get(d.n), m = d.d || {}; if (m.ask) return raceAll(d.n); if (!o) return; if (m.full) o.seq = 0; else if (m.s - m.e.length !== o.seq) return; for (const e of m.e) raceHurt(o, e); o.seq = m.s; return; }
@@ -2559,10 +2563,10 @@ function raceMe() {
 
 /* The race itself */
 // Only the first phone in the race sets the track. The others follow.
-function raceSet(o, first) { if (!isHost()) return; const r = { ...RACE.room, ...o, v: VERSION }; if (!r.laps || first || 'parts' in o || 'shape' in o || 'crazy' in o) if (!('laps' in o)) r.laps = lapsFor(r); raceSay({ k: 'room', room: r }); raceRoom(r); raceUI(); }
+function raceSet(o, first) { if (!isHost()) return; const r = { ...RACE.room, ...o, v: VERSION }; if (!r.laps || first || 'parts' in o || 'shape' in o || 'wild' in o || 'crazy' in o) if (!('laps' in o)) r.laps = lapsFor(r); raceSay({ k: 'room', room: r }); raceRoom(r); raceUI(); }
 let roomT = 0;
 function raceRoom(r) {
-  if (!r || !goodParts(r.parts)) return; r = { ...r, shape: okShape(r.shape), level: clamp(r.level | 0, 1, 3), laps: clamp(r.laps | 0, 1, 50), crazy: !!r.crazy }; const was = RACE.room, moved = !was || was.parts.join() !== r.parts.join() || was.shape !== r.shape || was.level !== r.level || was.crazy !== r.crazy; RACE.room = r; S.parts = [...r.parts]; S.shape = r.shape; S.level = r.level; if (r.v && r.v !== VERSION && !isHost()) RACE.msg = `This device has version ${VERSION} of the game and ${raceHostName()} has ${r.v}, so the tracks may not match. Update the older one, then join again.`; S.crazy = r.crazy;
+  if (!r || !goodParts(r.parts)) return; r = { ...r, shape: okShape(r.shape), wild: okWild(r.wild, 3), level: clamp(r.level | 0, 1, 3), laps: clamp(r.laps | 0, 1, 50), crazy: !!r.crazy }; const was = RACE.room, moved = !was || was.parts.join() !== r.parts.join() || was.shape !== r.shape || was.level !== r.level || was.crazy !== r.crazy; RACE.room = r; S.parts = [...r.parts]; S.shape = r.shape; S.level = r.level; if (r.v && r.v !== VERSION && !isHost()) RACE.msg = `This device has version ${VERSION} of the game and ${raceHostName()} has ${r.v}, so the tracks may not match. Update the older one, then join again.`; S.crazy = r.crazy; S.wild = r.wild;
   if (r.st === 'race') { if (!RACE.on || RACE.id !== r.id) { clearTimeout(roomT); raceGrid(r); } return; }
   if (RACE.on) { raceStop(); mode = 'menu'; $('hud').hidden = true; open('race'); }
   // Get the track ready behind the lobby, so the start isn't held up by a slow phone
@@ -2701,7 +2705,7 @@ let barTxt = ''; function raceHud() {
   if (t !== barTxt) { barTxt = t; b.innerHTML = t; b.hidden = !t; $('hud').classList.toggle('hasbar', !!t); }
 }
 // The map. The track repeats, so it is drawn as a ring that starts at the bottom and runs clockwise. The bends are the track's own, made bigger so they show.
-let ringFor = null, ring = null; const ringAt = z => { const f = ((z / LP) % 1 + 1) % 1, a = Math.PI / 2 + f * 6.28318, w = S.shape === 'loop' ? 16 : 26, r = 112 - w + clamp((pathX(f * LP) - f * DX - T.mapMid) * T.mapK, -w, w); return [132 + Math.cos(a) * r, 132 + Math.sin(a) * r]; };
+let ringFor = null, ring = null; const ringAt = (z, u = 0) => { const f = ((z / LP) % 1 + 1) % 1, a = Math.PI / 2 + f * 6.28318, w = S.shape === 'loop' ? 16 : 26, r = clamp(97 - w + clamp((pathX(f * LP) - f * DX - T.mapMid) * T.mapK, -w, w) + Math.sign(u) * Math.min(26, Math.abs(u) < 5 ? Math.abs(u) : 5 + (Math.abs(u) - 5) * 1.3), 38, 118); return [132 + Math.cos(a) * r, 132 + Math.sin(a) * r]; };
 function drawRing() {
   ringFor = RACE.id + ' ' + S.parts + S.level + S.shape; let lo = 1e9, hi = -1e9; for (let i = 0; i < 400; i++) { const x = pathX(i / 400 * LP) - i / 400 * DX; lo = Math.min(lo, x); hi = Math.max(hi, x); } T.mapMid = (lo + hi) / 2; T.mapK = Math.min(3, (S.shape === 'loop' ? 32 : 52) / Math.max(1, hi - lo));
   ring = document.createElement('canvas'); ring.width = ring.height = 264; const g = ring.getContext('2d'); g.fillStyle = 'rgba(14,17,19,.62)'; g.beginPath(); g.arc(132, 132, 130, 0, 7); g.fill(); g.lineJoin = g.lineCap = 'round'; const path = (z0, z1) => { g.beginPath(); for (let i = 0; i <= 240; i++) g.lineTo(...ringAt(z0 + (z1 - z0) * i / 240 - (i === 240 ? .01 : 0))); };
@@ -2710,8 +2714,9 @@ function drawRing() {
 }
 function raceMap() {
   const m = $('racemap'), on = mode === 'drive' && lesson < 0 && $('inset').hidden && $('winch').hidden && $('air').hidden; if (m.hidden === on) m.hidden = !on; if (!on) return; if (ringFor !== RACE.id + ' ' + S.parts + S.level + S.shape) drawRing(); const g = m.getContext('2d'); g.clearRect(0, 0, 264, 264); g.drawImage(ring, 0, 0);
-  const dot = (z, col, r, line, w) => { const [x, y] = ringAt(z); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
-  for (const o of RACE.cars.values()) { const w = RACE.who.get(o.n); if (o.P && w && !w.gone) dot(o.P[2], PAINTS[w.col][1], 12, '#111', 4); } dot(C.p[2], RACE.on ? PAINTS[me.col][1] : '#fff', 14, '#ffb02e', 6);
+  const dot = (p, col, r, line, w) => { const [x, y] = ringAt(p[2], p[0] - pathX(p[2]));   // off the track, a dot leaves the line on the same side
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
+  for (const o of RACE.cars.values()) { const w = RACE.who.get(o.n); if (o.P && w && !w.gone) dot(o.L, PAINTS[w.col][1], 12, '#111', 4); } dot(C.p, RACE.on ? PAINTS[me.col][1] : '#fff', 14, '#ffb02e', 6);
   if (!RACE.on) return; const L = raceOrder(), i = L.findIndex(q => q.n === RACE.n); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 44px system-ui, sans-serif'; g.fillText(nth(i + 1), 132, 126); g.font = '600 22px system-ui, sans-serif'; g.fillText('of ' + L.length, 132, 160);
 }
 function raceUI() {
@@ -2720,9 +2725,9 @@ function raceUI() {
   $('rcGo').textContent = goodCode($('rcCode').value) ? 'Join ' + $('rcCode').value : 'Join'; $('rcBack').hidden = !recent || $('rcCode').value === me.code; $('rcBack').textContent = 'Get back into race ' + me.code;
   for (const b of $('rcCars').children) { b.classList.toggle('on', b.dataset.m === S.model); b.setAttribute('aria-pressed', b.dataset.m === S.model); } [...$('rcCols').children].forEach((b, c) => { const t = j && raceTaken(c); b.classList.toggle('on', c === me.col); b.setAttribute('aria-pressed', c === me.col); b.disabled = t; });
   if (!j) return; const rows = (on ? raceOrder() : [{ n: RACE.n }, ...[...RACE.who.values()].filter(w => !w.gone)].sort((a, b) => a.n - b.n)).map((q, i) => { const w = q.n === RACE.n ? { name: me.name || 'Player ' + (RACE.n + 1), car: S.model, col: me.col } : RACE.who.get(q.n); if (!w) return null; const d = document.createElement('div'), c = document.createElement('i'), n = document.createElement('b'), s = document.createElement('span'); d.className = 'who'; c.style.background = PAINTS[w.col][1]; n.textContent = (on ? nth(i + 1) + '  ' : '') + w.name + (q.n === RACE.n ? ' (you)' : ''); s.textContent = on ? q.fin ? clockTxt(q.fin / 1000) : w.gone ? 'dropped out' : (done ? 'reached lap ' : 'still racing, lap ') + clamp(Math.floor((q.far - lapLine()) / LP) + 2, 1, r.laps) : CARS[w.car].name + (q.n === RACE.host ? ', runs the races' : ''); d.append(c, n, s); return d; }).filter(Boolean); list.replaceChildren(...rows);
-  if (!r) return; $('rcSet').hidden = !h || on; $('rcInfo').hidden = h && !on; const track = r.parts.map(k => TERRAINS[k].name).join(' + '), form = r.shape === 'loop' ? '' : ', ' + SHAPE[r.shape].split(',')[0].toLowerCase(); $('rcInfo').textContent = `${track}${form}, ${LEVELS[r.level - 1]}, ${r.laps} lap${r.laps > 1 ? 's' : ''}, ${r.crazy ? 'Crazy mode' : 'real driving'}.` + (h ? '' : on ? ` ${raceHostName()} can start the next race.` : ` Waiting for ${raceHostName()} to start.`);
+  if (!r) return; $('rcSet').hidden = !h || on; $('rcInfo').hidden = h && !on; const track = r.parts.map(k => TERRAINS[k].name).join(' + '), form = r.shape === 'loop' ? '' : ', ' + SHAPE[r.shape].split(',')[0].toLowerCase(); $('rcInfo').textContent = `${track}${form}, ${LEVELS[r.level - 1]}, ${r.laps} lap${r.laps > 1 ? 's' : ''}, ${r.crazy ? 'Crazy mode' + (r.wild < 3 ? ' set to ' + WILD[r.wild - 1][0] : '') : 'real driving'}.` + (h ? '' : on ? ` ${raceHostName()} can start the next race.` : ` Waiting for ${raceHostName()} to start.`);
   const own = [...PARTS.map(k => [k, TERRAINS[k].name]), ...(PARTS.includes(r.parts.join()) ? keepS.parts.length > 1 ? [[keepS.parts.join(), 'My scene: ' + keepS.parts.map(k => TERRAINS[k].name).join(' + ')]] : [] : [[r.parts.join(), 'My scene: ' + track]])], key = own.map(q => q[0]).join(';'); if ($('rcTrack').dataset.k !== key) { $('rcTrack').dataset.k = key; $('rcTrack').replaceChildren(...own.map(([v, t]) => Object.assign(document.createElement('option'), { value: v, textContent: t }))); }
-  if (h) { $('rcTrack').value = r.parts.join(); $('rcShape').value = r.shape; $('rcLevel').value = r.level; $('rcLaps').value = r.laps; $('rcCrazy').checked = r.crazy; } $('rcGoBtn').hidden = !h; if (!$('rcGoBtn').dataset.sure) $('rcGoBtn').textContent = on ? raceDone() ? 'Race again' : 'Restart this race' : rows.length > 1 ? 'Start the race' : 'Start on my own'; $('rcTrackBtn').hidden = !h || !on; if (!$('rcTrackBtn').dataset.sure) $('rcTrackBtn').textContent = 'Change track or car'; $('rcRes').hidden = !on || RACE.over; $('rcRes').textContent = RACE.fin ? 'Watch the track' : 'Back to the race';
+  if (h) { $('rcTrack').value = r.parts.join(); $('rcShape').value = r.shape; $('rcLevel').value = r.level; $('rcLaps').value = r.laps; $('rcCrazy').checked = r.crazy; $('rcWild').value = r.wild; $('rcWildRow').hidden = !r.crazy; } $('rcGoBtn').hidden = !h; if (!$('rcGoBtn').dataset.sure) $('rcGoBtn').textContent = on ? raceDone() ? 'Race again' : 'Restart this race' : rows.length > 1 ? 'Start the race' : 'Start on my own'; $('rcTrackBtn').hidden = !h || !on; if (!$('rcTrackBtn').dataset.sure) $('rcTrackBtn').textContent = 'Change track or car'; $('rcRes').hidden = !on || RACE.over; $('rcRes').textContent = RACE.fin ? 'Watch the track' : 'Back to the race';
 }
 const raceHostName = () => RACE.who.get(RACE.host)?.name || 'the first player', raceDone = () => raceOrder().every(q => q.fin || RACE.who.get(q.n)?.gone || (q.n !== RACE.n && !RACE.cars.get(q.n)?.f)) || RACE.over || rtime() > raceEnds();
 const raceUrl = () => location.origin + location.pathname + '#race=' + me.code + '@' + me.relay;
@@ -2746,7 +2751,7 @@ function raceSetup() {
   // Ending a race that others are still running takes a second tap
   const sure = (id, ask, go) => click(id, () => { const b = $(id); if (!RACE.room) return; if (RACE.on && !raceDone() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; raceUI(); }, 3000); return; } delete b.dataset.sure; go(); });
   sure('rcGoBtn', 'Restart for everyone?', () => raceSet({ st: 'race', id: (RACE.room.id | 0) + 1, at: rnow() + 6000, laps: RACE.room.laps })); sure('rcTrackBtn', 'End this race for everyone?', () => raceSet({ st: 'lobby', laps: RACE.room.laps }));
-  $('rcShape').replaceChildren(...Object.entries(SHAPE).map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent }))); $('rcShape').onchange = e => raceSet({ shape: e.target.value }); $('rcTrack').onchange = e => raceSet({ parts: e.target.value.split(',') }); $('rcLevel').onchange = e => raceSet({ level: +e.target.value, laps: RACE.room.laps }); $('rcLaps').onchange = e => raceSet({ laps: +e.target.value }); $('rcCrazy').onchange = e => raceSet({ crazy: e.target.checked }); click('trkBtn', raceUnstick); click('rebBtn', startRebuild);
+  $('rcShape').replaceChildren(...Object.entries(SHAPE).map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent }))); $('rcShape').onchange = e => raceSet({ shape: e.target.value }); $('rcTrack').onchange = e => raceSet({ parts: e.target.value.split(',') }); $('rcLevel').onchange = e => raceSet({ level: +e.target.value, laps: RACE.room.laps }); $('rcLaps').onchange = e => raceSet({ laps: +e.target.value }); $('rcWild').replaceChildren(...WILD.map(([t], i) => Object.assign(document.createElement('option'), { value: i + 1, textContent: t }))); $('rcWild').onchange = e => raceSet({ wild: +e.target.value }); $('rcCrazy').onchange = e => raceSet({ crazy: e.target.checked }); click('trkBtn', raceUnstick); click('rebBtn', startRebuild);
   addEventListener('hashchange', raceLink); raceLink();
 }
 
@@ -3457,6 +3462,7 @@ function pickPart(k) {
 }
 $('joinOn').onchange = e => { if (!e.target.checked && S.parts.length > 1) { S.parts = [S.parts[0]]; save(); loadTrack(); } syncRows(); };
 $('joinOn').checked = S.parts.length > 1;
+$('wild').replaceChildren(...WILD.map(([t], i) => Object.assign(document.createElement('option'), { value: i + 1, textContent: t }))); $('wild').onchange = e => { S.wild = okWild(e.target.value); save(); };
 $('shape').replaceChildren(...Object.entries(SHAPE).map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent }))); $('shape').onchange = e => { S.shape = okShape(e.target.value); save(); loadTrack(); syncRows(); };
 const defName = () => S.parts.map(k => TERRAINS[k].name).join(' + ');
 function sceneList() {
@@ -3499,7 +3505,7 @@ function newCar() { $('keepBtn').hidden = true; buildCar(); carUI(); C.winch = n
 $('plate').oninput = () => { const v = $('plate').value.trim() || CAR.plate; if (S.model === 'sahara') S.plate = v; else S.cars[S.model].plate = v; save(); touch(); };
 const GFX = ['Smoothest', 'Balanced', 'Best'];
 function syncRows(msg) {
-  for (const b of $('terrains').children) { const n = S.parts.indexOf(b.dataset.k); b.classList.toggle('on', n >= 0); b.textContent = (S.parts.length > 1 && n >= 0 ? n + 1 + '. ' : '') + TERRAINS[b.dataset.k].name; b.setAttribute('aria-pressed', n >= 0); } $('sceneName').placeholder = defName(); $('shape').value = S.shape; $('diff').value = S.level; $('diffTxt').value = LEVELS[S.level - 1]; $('tiltOn').checked = S.tilt; $('towOn').checked = S.trailer; $('crazyOn').checked = S.crazy; $('coachOn').checked = $('coachOn2').checked = S.coach; $('gfx').value = S.gfx; $('gfxTxt').value = GFX[S.gfx]; $('fpsOn').checked = S.fps; $('dmgOn').checked = S.damage; $('steerSens').value = S.steerSens; $('steerSensTxt').value = QUICK[S.steerSens - 1]; $('tiltRev').checked = S.tiltRev; $('gaugeOn').checked = S.gauges; $('vol').value = S.vol; $('volTxt').value = S.vol + '%';
+  for (const b of $('terrains').children) { const n = S.parts.indexOf(b.dataset.k); b.classList.toggle('on', n >= 0); b.textContent = (S.parts.length > 1 && n >= 0 ? n + 1 + '. ' : '') + TERRAINS[b.dataset.k].name; b.setAttribute('aria-pressed', n >= 0); } $('sceneName').placeholder = defName(); $('shape').value = S.shape; $('diff').value = S.level; $('diffTxt').value = LEVELS[S.level - 1]; $('tiltOn').checked = S.tilt; $('towOn').checked = S.trailer; $('crazyOn').checked = S.crazy; $('wild').value = S.wild; $('wildRow').hidden = !S.crazy; $('coachOn').checked = $('coachOn2').checked = S.coach; $('gfx').value = S.gfx; $('gfxTxt').value = GFX[S.gfx]; $('fpsOn').checked = S.fps; $('dmgOn').checked = S.damage; $('steerSens').value = S.steerSens; $('steerSensTxt').value = QUICK[S.steerSens - 1]; $('tiltRev').checked = S.tiltRev; $('gaugeOn').checked = S.gauges; $('vol').value = S.vol; $('volTxt').value = S.vol + '%';
   $('menuNote').textContent = msg || (store.bad ? 'Some saved data could not be read. It has been left alone, and nothing will be written over it.' : S.parts.length > 1 ? `You will drive ${S.parts.map(k => TERRAINS[k].name).join(', then ')}.` : brief(TERRAINS[S.parts[0]])) + ' Version ' + VERSION + '.';
 }
 $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $('diff').onchange = () => loadTrack();
