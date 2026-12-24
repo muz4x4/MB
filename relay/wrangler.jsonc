@@ -1,0 +1,8 @@
+{
+  "name": "muz-4x4-race",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "RACE", "class_name": "Race" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Race"] }]
+}
