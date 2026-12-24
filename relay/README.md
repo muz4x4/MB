@@ -10,7 +10,15 @@ You need an email address and a free [GitHub](https://github.com/signup) account
 2. **Start the setup.** Tap this button:
 
    [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/muz4x4/muz-simple-apps/tree/main/relay)
-3. **Connect GitHub.** Under **Git account**, connect GitHub and sign in. On this page, choose **Only select repositories**, pick any one of yours, then tap **Install & Authorize**. That keeps Cloudflare out of your other work. If you have no repositories yet, leave it on **All repositories**.
+3. **Connect GitHub.** Under **Git account**, tap **New GitHub connection** and sign in.
+
+   ![Cloudflare's setup page, with New GitHub connection marked](help/0-connect.jpg)
+
+   If GitHub asks whether Cloudflare may use your account, tap **Authorize**.
+
+   ![GitHub's permission page, with Authorize marked](help/1-authorise.jpg)
+
+   On the next page, choose **Only select repositories**, pick any one of yours, then tap **Install & Authorize**. That keeps Cloudflare out of your other work. If you have no repositories yet, leave it on **All repositories**.
 
    ![GitHub's page, with Only select repositories and Install & Authorize marked](help/1-github.jpg)
 
@@ -36,7 +44,7 @@ You need an email address and a free [GitHub](https://github.com/signup) account
 
    ![The game's Race friends screen, with the Race server box marked](help/5-game.jpg)
 
-Then tap **Start a new race** and **Share the link**. Your friends don't need any of this. The link tells their game where to go.
+Then tap **Start a new race**. Your friends point a phone camera at the QR code on your screen, or you tap **Share the link** and send it to them. They don't need any of this setup. The code and the link both tell their game where to go.
 
 ## Turn racing on and off
 
