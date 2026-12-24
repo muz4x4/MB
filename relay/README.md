@@ -8,6 +8,12 @@ It runs on Cloudflare's free Workers plan:
 
 1. Tap the button and sign in to Cloudflare, or make a free account.
 2. Connect GitHub when asked, leave every box as it is, and tap **Create and deploy**.
-3. When it finishes, open the address ending in `workers.dev`. It should say the relay is running.
+3. When it finishes, open the address ending in `workers.dev` straight away and choose your switch code. That turns the relay on.
 
-The game only talks to the address in its `RELAY` line and its Content Security Policy, and the relay only answers the game's own site.
+## Turning it on and off
+
+Open the same address, type your code and tap **Turn on** or **Turn off**. Off stops new races at once and ends a running one within about half a minute. Driving alone in the game is not affected.
+
+Only a scrambled form of the code is kept, so it can't be looked up. If you forget it, delete the `muz-4x4-race` Worker in Cloudflare and set it up again.
+
+The game only talks to the address in its `RELAY` line and its Content Security Policy, and the relay only lets the game's own site into a race.
