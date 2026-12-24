@@ -407,7 +407,7 @@
     <li>Damage, beside the map: a three-second look around your car in a small window, with a count of what has come off.</li>
     <li>Race friends: one person starts a race. The others point a phone camera at the QR code on the screen, or open the shared link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
-    <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. How crazy sets the speed and power: Mild, Wild or Crazy. In a race, whoever runs it sets that for everyone. It drops the real-car physics, so use normal mode to practise.</li>
+    <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. How crazy sets the speed and power: Mild, Wild or Crazy. In a race, whoever runs it sets that for everyone. The car slides in the turns, most on mud and sand and least on sealed road, and a fast sideways slide can roll it, a tall car sooner than a low one. Let go of the arrow to catch it. It drops the real-car physics, so use normal mode to practise.</li>
     <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. A hard hit from the side can roll the car. If it stops on its roof or side, it can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
     <li>Steering has its own setting under Game / Pause, from Gentle to Super quick. It covers tilt, the steering bar and keys.</li>
     <li>Picture quality and a frames per second reading are under Game / Pause. Lower the quality if it is not smooth.</li>
@@ -454,7 +454,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.9.2';
+const VERSION = '1.9.3';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -537,8 +537,8 @@ function roadHull(x, f, r, y, top) { return [[x - .1, y + .07, f], [.1 - x, y + 
 const KEY = 'muz-4x4-settings', clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // S.car and S.plate belong to the Sahara, as they did before there were other cars. The others sit in S.cars.
 const S = { parts: ['bush'], level: 1, tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true, steerSens: 3, shape: 'loop', wild: 2 };
-// How crazy Crazy mode is: its name, then top speed, power, and usual race pace on roads and off them, compared with the craziest
-const WILD = [['Mild', .5, .55, .56, .85], ['Wild', .72, .75, .78, .95], ['Crazy', 1, 1, 1, 1]], okWild = (v, d = 2) => clamp(Math.round(v) || d, 1, 3);
+// How crazy Crazy mode is: its name, then top speed, power, and usual race pace on roads and off them, compared with the craziest. Last, how much it holds on in a slide, and the sideways speed at which a slide can trip it over
+const WILD = [['Mild', .5, .55, .56, .85, 1.7, 12], ['Wild', .72, .75, .78, .95, 1.25, 7.2], ['Crazy', 1, 1, 1, 1, 1, 6.5]], okWild = (v, d = 2) => clamp(Math.round(v) || d, 1, 3);
 // How the terrains are laid out: once round, twice as far with new bends in the second half, or twice as far and always turning
 const SHAPE = { loop: 'Loop', big: 'Big loop, twice as long', snake: 'Snake, long and always turning' }, okShape = s => typeof s === 'string' && Object.hasOwn(SHAPE, s) ? s : 'loop', layPart = (parts, s) => s === 'loop' || parts.length > 3 ? parts : [...parts, ...parts];
 const DMG = { off: {}, worn: {}, hits: 0, wheels: [], tyres: {}, loose: {} };   // crash damage on the car being driven
@@ -1099,22 +1099,30 @@ function step(dt) {
 
 /* ---------- Crazy mode: no gears, a silly amount of power, and grip to match. Down brakes, then reverses ---------- */
 const CRAZY = { highway: 105, street: 72 };
+// Sliding sideways fast, the leading tyres can dig in, hit a bank or a rut, or grip again on the road, and tip the car over them. Tall narrow cars go first.
+function slideOver(dt, vs, s, trip, grab) {
+  if ((C.tripT = (C.tripT || 0) - dt) > 0) return; const d = Math.sign(vs), e = CAR.track / 2 + .25, x = C.p[0] + s[0] * d * e, z = C.p[2] + s[1] * d * e, bank = height(x, z) - height(C.p[0], C.p[2]), tall = (CAR.cg[1] + FIT.lift * .0254) * 2 / CAR.track, over = Math.abs(vs) - trip;
+  const luck = (Math.max(0, bank - .10) * 9 + Math.max(0, grab - .5) * 1.2 + .16) * Math.min(over, 6) * tall * tall * tall * dt; if (Math.random() > luck) return;
+  const k = clamp(2.6 + over * .5, 0, 6.5) * Math.min(1.1, tall); C.tripT = 5; C.v[1] += k * .55; C.w[0] += s[1] * d * k; C.w[2] -= s[0] * d * k; C.daze = 1.1; C.rolls = (C.rolls || 0) + 1;
+}
 // A hard hit at v m/s, pushing the car along n: for a moment the driver has no control, and a big enough one from the side rolls the car over
 function jolt(n, v, side) {
   if (!S.crazy || v < 4) return; C.daze = Math.min(1.5, Math.max(C.daze || 0, (v - 3) * .09)); const k = side ? clamp((v - 6) * .55, 0, 7.5) : clamp((v - 20) * .16, 0, 4); if (k <= 0) return;
   C.v[1] += k * .55; C.w[0] += n[1] * k; C.w[2] -= n[0] * k; C.daze = Math.max(C.daze, 1.1);
 }
 function crazyStep(dt) {
-  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], weak = C.weak || 1, [, fast, power] = WILD[S.wild - 1], top = (CRAZY[T.key] || 46) * weak * fast, boost = inp.thr, back = inp.rev || 0;
+  const R = C.R, v = C.v, w = C.w, fx = R[2], fz = R[8], fl = Math.hypot(fx, fz) || 1, f = [fx / fl, fz / fl], s = [f[1], -f[0]], on = C.wh.filter(q => q.contact).length / 4, vf = v[0] * f[0] + v[2] * f[1], vs = v[0] * s[0] + v[2] * s[1], weak = C.weak || 1, [, fast, power, , , hold, trip] = WILD[S.wild - 1], top = (CRAZY[T.key] || 46) * weak * fast, boost = inp.thr, back = inp.rev || 0;
   C.engine = true; C.lever = 'N'; C.dead = ''; C.intake = 0; C.bat = 100; C.pb = false; C.load = Math.max(boost, back * .5); C.psi = C.psiWant = T.def.road ? ROADPSI : AIRDOWN[T.key]; for (const q of C.wh) { q.flat = 0; q.bead = 0; q.tT = Math.min(q.tT, 60); } C.ect = Math.min(C.ect, 95);
   const g = Math.min(4, Math.floor(Math.abs(vf) / top * 5)), k = Math.abs(vf) / top * 5 - g; C.we = lerp(C.we, CAR.ev ? Math.abs(vf) * 16 + 20 : (110 + 330 * clamp(k, 0, 1) * (.35 + .65 * C.load) + 40 * C.load) * (CAR.revs || 1), 1 - Math.exp(-dt * 9));
   let a = 0; if (boost) a += boost * (9 + 14 * weak) * power * clamp(1 - (vf / top) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 : 11 * clamp(1 + vf / 16, 0, 1); a -= vf * .06; a *= .25 + .75 * on;
   const dz = Math.min(1, C.daze = Math.max(0, (C.daze || 0) - dt)), roll = S.damage && lesson < 0, over = R[4] < .35; if (over && roll) a = 0;
-  const grip = 1 - Math.exp(-dt * 7 * on * (1 - .85 * dz)); v[0] += f[0] * a * dt - s[0] * vs * grip; v[2] += f[1] * a * dt - s[1] * vs * grip;
+  // Sideways grip: sealed road holds best, dirt lets the car drift, and sand and mud let it slide
+  const soft = (C.wh[0].soft + C.wh[1].soft + C.wh[2].soft + C.wh[3].soft) / 4, wet = C.wh.some(q => q.wet > .05) ? .7 : 0, road = T.def.road && Math.abs(C.p[0] - pathX(C.p[2])) < T.def.road + 1, bite = Math.min(9, (road ? 4.4 : 3.3 - 2.4 * Math.min(soft, .7) - (T.key === 'mud' ? .7 : wet)) * hold) * (1 - .3 * Math.abs(inp.steer)), was = C.bite || bite; C.bite = lerp(was, bite, 1 - Math.exp(-dt * 5)); C.skid = on > .4 ? Math.abs(vs) : 0; C.sealed = road; if (C.skid > trip && dz < .1 && !over) slideOver(dt, vs, s, trip, bite - was);
+  const grip = 1 - Math.exp(-dt * bite * on * (1 - .85 * dz)); v[0] += f[0] * a * dt - s[0] * vs * grip; v[2] += f[1] * a * dt - s[1] * vs * grip;
   // Turning, quick when slow and wide when fast
   const turn = -inp.steer * Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) * clamp(vf / 4, -1, 1); w[1] = lerp(w[1], turn, 1 - Math.exp(-dt * 13 * on * (1 - .93 * dz)));
   // Keep it on its wheels in the air, and stop any tumble
-  const hold = Math.exp(-dt * (dz > .1 || over && roll ? .4 : on < .5 ? 3.5 : 1.2)); w[0] *= hold; w[2] *= hold; if (R[4] < .93 && dz < .1 && !(over && roll)) { const e = dt * 34; w[0] -= R[7] * e; w[2] += R[1] * e; }
+  const calm = Math.exp(-dt * (dz > .1 || over && roll ? .4 : on < .5 ? 3.5 : 1.2)); w[0] *= calm; w[2] *= calm; if (R[4] < .93 && dz < .1 && !(over && roll)) { const e = dt * 34; w[0] -= R[7] * e; w[2] += R[1] * e; }
   if (on > .7) v[1] = Math.min(v[1], 5.5); for (let i = 0; i < 3; i++) { if (!isFinite(v[i])) v[i] = 0; w[i] = clamp(w[i], -5 - 3 * dz, 5 + 3 * dz); }
   // A soft edge to the world, so nobody drives off the map
   const u = C.p[0] - pathX(C.p[2]), lim = 62; if (Math.abs(u) > lim) v[0] -= Math.sign(u) * (Math.abs(u) - lim) * 9 * dt + v[0] * dt * 2;
@@ -2890,6 +2898,7 @@ const rnd = () => Math.random(), rs = () => Math.random() - .5;
 function emit(kind, x, y, z, vx, vy, vz, size, life, col, a) { const i = P.n = (P.n + 1) % NP; P.kind[i] = kind; P.x.set([x, y, z], i * 3); P.v.set([vx, vy, vz], i * 3); P.c.set([col[0], col[1], col[2], kind === 0 ? 2 : a], i * 4); P.s[i] = size; P.life[i] = P.max[i] = life; }
 const WATERC = [.62, .70, .70]; let acc4 = [0, 0, 0, 0];
 function spray(dt) {
+  if (S.crazy && C.skid > 3.5) for (const i of [2, 3]) { const w = C.wh[i]; if (w.contact && rnd() < dt * Math.min(22, C.skid * 2.4)) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.v[0] * .35 + rs(), .6 + rnd(), C.v[2] * .35 + rs(), .35 + rnd() * .45, .7 + rnd() * .5, q, C.sealed ? .14 : .22); } }   // smoke or dust from a slide
   const d = T.def.dirt.map(v => v ** 2.1), R = C.R;
   C.wh.forEach((w, i) => {
     if (!w.contact) return; const slip = Math.abs(w.slip), roll = Math.abs(w.om * C.r), loose = clamp(w.soft * 1.5 + (T.key === 'river' || T.key === 'beach' ? .25 : .18), .1, 1) * (1 - w.rock * .75), wet = w.wet > .03;
@@ -2991,7 +3000,7 @@ function sound(k, v = 1) {
 function audio(dt) {
   if (!snd) return; const t = AC.currentTime, k = .05, set = (p, v, c = k) => p.setTargetAtTime(v, t, c), L = C.load, W = C.wh; engineSound(C.we * 9.549, L, dt);
   let sl = 0, sp = 0, wt = 0; for (const w of W) { if (!w.contact) continue; sl += Math.min(Math.abs(w.slip), 5); sp += Math.min(Math.abs(w.vt), 14); wt += w.wet > .03 ? Math.min(Math.abs(w.om * C.r) + .4, 5) : 0; }
-  set(snd.slip.f, T.def.loose === 'mud' ? 420 : T.key === 'beach' ? 900 : 1300); set(snd.slip.g, sl * .045); set(snd.rum.g, sp * .012); set(snd.wat.g, wt * .035 + (T.pools.some(p => p.flow > 0 && C.p[2] > p.z0 - 18 && C.p[2] < p.z1 + 18) ? .05 : 0) + (T.key === 'beach' ? .025 + .02 * Math.sin(time * .9) : 0)); set(snd.wind.g, .02 + Math.min(C.speed, 25) * .008);
+  const skid = S.crazy ? clamp((C.skid - 2.5) / 8, 0, 1) : 0; set(snd.slip.f, skid && C.sealed ? 1050 + 300 * skid : T.def.loose === 'mud' ? 420 : T.key === 'beach' ? 900 : 1300); set(snd.slip.g, Math.max(sl * .045, skid * (C.sealed ? .16 : .11))); set(snd.rum.g, sp * .012); set(snd.wat.g, wt * .035 + (T.pools.some(p => p.flow > 0 && C.p[2] > p.z0 - 18 && C.p[2] < p.z1 + 18) ? .05 : 0) + (T.key === 'beach' ? .025 + .02 * Math.sin(time * .9) : 0)); set(snd.wind.g, .02 + Math.min(C.speed, 25) * .008);
   set(snd.scr.g, C.scrape > 0 ? .35 : 0, .02);
   const w = C.winch; set(snd.win.f, 92 - 42 * w.load); set(snd.win.g, w.moving ? .16 + .14 * w.load : 0, .03); set(snd.winN.g, w.moving ? .05 : 0, .03);
   // Brake actuator: rapid hard clicking while traction control, Crawl Control or ABS is pulsing the brakes
