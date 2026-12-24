@@ -406,12 +406,12 @@
     <li>The Auto camera looks down the track. If a wheel spins or lifts, it shows in a small picture. It fills the screen only if you are stuck.</li>
     <li>Every track is a loop, so you can keep driving. The bar at the top shows your lap time and your best lap for that track, difficulty and car. A lap with a missed gate doesn't count as a best.</li>
     <li>Track shape: Loop is the short track. Big loop is twice as long, with new bends in the second half. Snake is as long as Big loop and hardly ever goes straight. Best laps are kept for each shape. The map in the top right shows where you are, and your dot leaves the line when you leave the track.</li>
-    <li>Race the computer: one to three computer cars, with Easy, Medium or Hard drivers. No race server or internet needed. You pick the track, laps and how crazy, as in a race with friends. Pausing stops the race for everyone. When you finish, any car still going is given the time it was heading for.</li>
+    <li>Race the computer: one to three computer cars, with Easy, Medium or Hard drivers. No race server or internet needed. You pick the track, laps and how crazy, as in a race with friends. Pausing stops the race for everyone. When you finish, any car still going is given the time it was heading for. The computer cars steer around you and each other when there is room.</li>
     <li>Damage, beside the map: a three-second look around your car in a small window, with a count of what has come off.</li>
     <li>Race friends: one person starts a race. The others point a phone camera at the QR code on the screen, or open the shared link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
     <li>Crazy mode: arrows on the screen or a keyboard. Up goes, down brakes and then reverses. How crazy sets the speed and power: Mild, Wild or Crazy. In a race, whoever runs it sets that for everyone. The car slides in the turns, most on mud and sand and least on sealed road, and a fast sideways slide can roll it, a tall car sooner than a low one. Let go of the arrow to catch it. It drops the real-car physics, so use normal mode to practise.</li>
-    <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. A hard hit from the side can roll the car. If it stops on its roof or side, it can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
+    <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. In a race it is see-through at first, and cars can't hit it until it turns solid. A hard hit from the side can roll the car. If it stops on its roof or side, it can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
     <li>Steering has its own setting under Game / Pause, from Gentle to Super quick. It covers tilt, the steering bar and keys.</li>
     <li>Picture quality and a frames per second reading are under Game / Pause. Lower the quality if it is not smooth.</li>
     <li>Pedals: right thumb accelerates, left thumb brakes. Slide higher for more pedal.</li>
@@ -457,7 +457,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.10.0';
+const VERSION = '1.10.1';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -1837,7 +1837,7 @@ function cabin(ute) {
   for (const x of [-.38, .38]) { add('trim', box(.52, .16, .52, .06), x, .88, -.10); add('trim', box(.50, .62, .15, .06), x, 1.20, -.40, -.18); add('trim', box(.26, .18, .10, .05), x, 1.60, -.48, -.12); } add('trim', box(1.36, .5, .16, .06), 0, 1.12, ute ? -.86 : -1.35, -.2);
 }
 // Free the old car's and trailer's graphics memory before building the next. Anything still shared is simply uploaded again.
-const scrap = top => top.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (!Object.values(MAT).includes(m)) { if (m.map) m.map.dispose(); m.dispose(); } });
+const scrap = top => top.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.userData.solid || o.material].flat()) if (!Object.values(MAT).includes(m)) { if (m.map) m.map.dispose(); m.dispose(); } });
 // Cuts what is left of the body into panels, so each can come off: doors, guards, grille, tailgate, glass and canopy
 function panels(m, g) {
   const P = g.attributes.position, D = SH.doors, by = {}, n = P.count, old = ['position', 'normal', 'uv'].map(k => g.attributes[k]);
@@ -2591,7 +2591,7 @@ function raceRoom(r) {
   // Get the track ready behind the lobby, so the start isn't held up by a slow phone
   if (moved || !RACE.fresh) { clearTimeout(roomT); roomT = setTimeout(() => { if (RACE.joined && !RACE.on) { newCar(); loadTrack(true); RACE.fresh = true; } }, 250); }
 }
-function raceStop() { RACE.on = false; for (const n of [...RACE.cars.keys()]) raceDropCar(n); RACE.fresh = false; document.body.classList.remove('racing'); }
+function raceStop() { RACE.on = false; mistTick(); for (const n of [...RACE.cars.keys()]) raceDropCar(n); RACE.fresh = false; document.body.classList.remove('racing'); }
 function raceGrid(r) {
   raceTemplates(true); for (const n of [...RACE.cars.keys()]) raceDropCar(n); RACE.on = true; RACE.id = r.id; RACE.at = r.at; RACE.hold = 0; if (!RACE.fresh || paintCol !== PAINTS[me.col][1]) { paintCol = PAINTS[me.col][1]; newCar(); } loadTrack(!RACE.fresh); RACE.fresh = false;
   Object.assign(RACE, { laps: 0, fin: 0, over: false, ghost: 0, log: [], dents: [], hits: 0, lapT: 0, best: 0, count: 9, shown: 0 }); RACE.seen = { off: DMG.off, n: '' };
@@ -2601,7 +2601,7 @@ function raceGrid(r) {
   for (const w of RACE.who.values()) raceCar(w); document.body.classList.add('racing'); lesson = -1; $('lesson').hidden = $('winch').hidden = $('air').hidden = true; $('console').hidden = phone; if (AC) AC.resume(); $('coach').className = ''; resume(); layout(); if (!S.crazy) startTilt().then(centreTilt); view.snap = true;
 }
 const raceReady = () => { C.engine = true; C.we = 72; C.lever = S.crazy ? 'N' : 'D'; C.pb = false; if (C.xf === 'N') C.xf = C.xfWant = '2H'; };
-// Back onto the middle of the track, right where you are. Other cars pass through for a moment.
+// Back onto the middle of the track, right where you are. Other cars pass through for a moment, and it is drawn see-through.
 function raceUnstick() { if (!RACE.on || rtime() < 0 || rebuild > 0) return; if (ruined()) startRebuild(); else if (!blown) backOn(); }
 function backOn() { const z = C.p[2]; enter(segAt(clamp(z, 0, LP - 1))); resetCar(pathX(z) + lane(), z, true); near(); raceReady(); if (RACE.on) RACE.ghost = rtime() + 2500; view.snap = true; }
 function raceEnd() {   // leave, and put this phone's own settings back
@@ -2645,15 +2645,15 @@ function raceCar(w) {
   if (w.n === RACE.n) return; const had = RACE.cars.get(w.n); if (had) return; const K = RCARS[w.car], g = new THREE.Group(), body = new THREE.Group(), glossy = m => { const q = new THREE.MeshPhysicalMaterial({ color: PAINTS[w.col][1], clearcoatRoughness: .08, side: THREE.DoubleSide, vertexColors: m }); [q.metalness, q.roughness, q.clearcoat] = K.gloss; return q; }, paint = glossy(false), hurt = glossy(true), rimM = new THREE.MeshStandardMaterial({ color: K.rimCol, roughness: .4, metalness: .7 });
   body.position.set(-K.cg[0], -K.cg[1], -K.cg[2]); body.userData.hurt = hurt; g.add(body); const wheels = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([l, f]) => { const a = new THREE.Group(), sp = new THREE.Group(), fl = new THREE.Group(), t = new THREE.Mesh(K.tyre, rTyre), r = new THREE.Mesh(K.rim, rimM); if (l < 0) r.rotation.y = Math.PI; t.castShadow = true; fl.add(t, r); sp.add(fl); a.add(fl); a.position.set(l * K.track / 2 - K.cg[0], 0, f * K.wb / 2 - K.cg[2]); g.add(a); return a; });
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, toneMapped: false })); tag.position.y = 1.9; g.add(tag); g.visible = false; scene.add(g);
-  const o = { n: w.n, model: w.car, name: w.name, g, body, wheels, tag, paint, hurt, rimM, cg: K.cg, box: K.box, mass: K.mass, rest: K.rest, lean: K.lean, wb: K.wb, track: K.track, r: K.r, spin: 0, f: null, P: null, V: [0, 0, 0], L: [0, 0, 0], err: [0, 0, 0], q: new THREE.Quaternion(), fresh: false, solid: false, seq: 0, askT: 0, far: 0, fin: 0, owned: false }; RACE.cars.set(w.n, o); raceBody(o); raceTag(o, w);
+  const o = { n: w.n, model: w.car, name: w.name, g, body, wheels, tag, paint, hurt, rimM, cg: K.cg, box: K.box, mass: K.mass, rest: K.rest, lean: K.lean, wb: K.wb, track: K.track, r: K.r, spin: 0, f: null, P: null, V: [0, 0, 0], L: [0, 0, 0], err: [0, 0, 0], q: new THREE.Quaternion(), fresh: false, solid: false, seq: 0, askT: 0, far: 0, fin: 0, owned: false, kick: [0, 0], kickT: 0, met: null, mist: null }; RACE.cars.set(w.n, o); raceBody(o); raceTag(o, w);
 }
 function raceTag(o, w) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 56; const x = cv.getContext('2d'), pale = [0, 3].includes(w.col); x.fillStyle = PAINTS[w.col][1]; x.beginPath(); x.roundRect(2, 2, 252, 52, 26); x.fill(); x.lineWidth = 3; x.strokeStyle = pale ? '#222' : '#fff'; x.stroke(); x.fillStyle = pale ? '#111' : '#fff'; x.font = '700 32px -apple-system,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(w.name, 128, 29, 226);
   const m = o.tag.material; if (m.map) m.map.dispose(); m.map = new THREE.CanvasTexture(cv); m.map.colorSpace = THREE.SRGBColorSpace; m.needsUpdate = true;
 }
-function raceDropCar(n) { const o = RACE.cars.get(n); if (!o) return; quiet(o, true); scene.remove(o.g); if (o.owned) for (const m of o.body.children) m.geometry.dispose(); for (const m of [o.paint, o.hurt, o.rimM, o.tag.material]) m.dispose(); o.tag.material.map.dispose(); RACE.cars.delete(n); }
+function raceDropCar(n) { const o = RACE.cars.get(n); if (!o) return; quiet(o, true); scene.remove(o.g); if (o.owned) for (const m of o.body.children) m.geometry.dispose(); for (const m of [o.paint, o.hurt, o.rimM, o.tag.material, o.mist]) if (m) m.dispose(); o.tag.material.map.dispose(); RACE.cars.delete(n); }
 // What each phone sends: time, laps, place, attitude, speed, turn rate, steering, wheels, brake, flags, finish time, damage count
-function raceSend(still) { const w = C.wh, z = still ? 0 : 1, f = new Float32Array([rtime(), RACE.laps, ...C.p, ...C.q, ...C.v.map(k => k * z), C.w[1] * z, w[0].steer, w[0].ext, w[1].ext, w[2].ext, w[3].ext, inp.brk, (RACE.ghost > rtime() ? 1 : 0) + (RACE.fin || RACE.over ? 2 : 0) + (still ? 4 : 0) + (fire ? 8 : 0) + (blown ? 16 : 0), RACE.fin, RACE.log.length]); if (f.every(Number.isFinite)) { raceSay(f); RACE.sent++; } }
+function raceSend(still) { const w = C.wh, z = still ? 0 : 1, f = new Float32Array([rtime(), RACE.laps, ...C.p, ...C.q, ...C.v.map(k => k * z), C.w[1] * z, w[0].steer, w[0].ext, w[1].ext, w[2].ext, w[3].ext, inp.brk, (RACE.ghost ? 1 : 0) + (RACE.fin || RACE.over ? 2 : 0) + (still ? 4 : 0) + (fire ? 8 : 0) + (blown ? 16 : 0), RACE.fin, RACE.log.length]); if (f.every(Number.isFinite)) { raceSay(f); RACE.sent++; } }
 function raceMoved(buf) { const o = RACE.cars.get(new Uint8Array(buf)[0]), f = new Float32Array(buf, 4); if (!o || f.length !== 22 || !f.every(Number.isFinite)) return; if (o.f && f[0] <= o.f[0]) return; o.f = f; o.fresh = true; o.far = f[1] * LP + f[4]; o.fin = f[20]; const w = RACE.who.get(o.n); if (w) w.gone = false; }
 const _rq = new THREE.Quaternion(), _rs = new THREE.Quaternion(), UPV = new THREE.Vector3(0, 1, 0);
 // Once a frame: carry every other car forward to this moment, ease out any correction, and send where this one is
@@ -2661,15 +2661,16 @@ function raceTick(dt) {
   if (!RACE.on) return; const t = rtime(); RACE.acc = 0;
   for (const o of RACE.cars.values()) {
     const f = o.f; if (!f) continue; const gap = t - f[0], age = clamp(gap, 0, 350) / 1000, a = f[12] * age / 2, c = Math.cos(a), s = Math.sin(a), vx = f[9] * c + f[11] * s, vz = f[11] * c - f[9] * s, p = [f[2] + f[1] * DX + vx * age, f[3] + f[1] * DY + f[10] * age * .6, f[4] + f[1] * LP + vz * age];
-    _rq.set(f[5], f[6], f[7], f[8]).normalize().premultiply(_rs.setFromAxisAngle(UPV, f[12] * age)); if (!o.P) { o.err = [0, 0, 0]; o.q.copy(_rq); } else if (o.fresh) { o.err = [0, 1, 2].map(i => o.P[i] + o.V[i] * dt - p[i]); if (Math.hypot(...o.err) > 9) { o.err = [0, 0, 0]; o.q.copy(_rq); } } o.fresh = false;
-    const k = Math.exp(-dt * 9); o.err = o.err.map(e => e * k); o.P = p.map((v, i) => v + o.err[i]); o.V = gap > 350 ? [0, 0, 0] : [vx, f[10], vz]; o.q.slerp(_rq, 1 - Math.exp(-dt * 16)); const m = Math.round((o.P[2] - C.p[2]) / LP); o.L = [o.P[0] - m * DX, o.P[1] - m * DY, o.P[2] - m * LP];
-    const away = RACE.who.get(o.n)?.gone || gap > 12000, near2 = Math.abs(o.L[2] - C.p[2]); o.solid = !away && gap < 1000 && !(f[19] & 3); o.g.visible = !away && near2 < 330 && (!(f[19] & 1) && gap < 2500 || (t % 300) > 110); if (!o.g.visible) continue;
+    _rq.set(f[5], f[6], f[7], f[8]).normalize().premultiply(_rs.setFromAxisAngle(UPV, f[12] * age)); if (!o.P) { o.err = [0, 0, 0]; o.q.copy(_rq); } else if (o.fresh) { o.err = [0, 1, 2].map(i => o.P[i] + o.V[i] * dt - p[i]); if (Math.hypot(...o.err) > 9) { o.err = [0, 0, 0]; o.q.copy(_rq); } } if (o.fresh && f[0] > o.kickT + 60) o.kick = [0, 0]; o.fresh = false; o.kick = o.kick.map(e => e * Math.exp(-dt * 4)); o.err[0] += o.kick[0] * dt; o.err[2] += o.kick[1] * dt;
+    const k = Math.exp(-dt * (o.b ? 45 : 9)); o.err = o.err.map(e => e * k); o.P = p.map((v, i) => v + o.err[i]); o.V = gap > 350 ? [0, 0, 0] : [vx, f[10], vz]; o.q.slerp(_rq, 1 - Math.exp(-dt * (o.b ? 45 : 16))); const m = Math.round((o.P[2] - C.p[2]) / LP); o.L = [o.P[0] - m * DX, o.P[1] - m * DY, o.P[2] - m * LP];
+    const away = RACE.who.get(o.n)?.gone || gap > 12000, near2 = Math.abs(o.L[2] - C.p[2]); o.solid = !away && gap < 1000 && !(f[19] & 3); o.g.visible = !away && near2 < 330 && (gap < 2500 || (t % 300) > 110); if (!o.g.visible) continue;
     o.g.position.set(...o.L); o.g.quaternion.copy(o.q); const sp = f[9] * (1 - 2 * (0)) , fwd = Math.sign(sp * 2 * (f[5] * f[7] + f[6] * f[8]) + f[11] * (1 - 2 * (f[5] ** 2 + f[6] ** 2))) * Math.hypot(o.V[0], o.V[2]); o.spin += fwd / o.r * dt; o.wheels.forEach((w, i) => { w.position.y = clamp(f[14 + i], -.2, 1.4) - o.cg[1]; w.children[0].rotation.x = o.spin; w.rotation.y = i < 2 ? -f[13] : 0; }); const d = Math.max(1, Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) / 14); o.tag.visible = Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) > 8 && !(near2 < 3 && Math.hypot(o.L[0] - cam.position.x, o.L[2] - cam.position.z) < Math.hypot(C.p[0] - cam.position.x, C.p[2] - cam.position.z)); o.tag.scale.set(1.9 * d, .42 * d, 1); o.tag.position.y = 1.55 + .3 * d; for (const q of o.body.children) q.castShadow = near2 < 45 && (q.material === o.paint || q.material === o.hurt);
     if (f[19] & 8) flames(o.L, o.V, o.q, o.box[1] - o.cg[2] - .7, dt); if ((f[19] & 16) && !o.blown) { bang(o.L, o.V); o.paint.color.set(CHAR); o.hurt.color.set(CHAR); const x = C.p[0] - o.L[0], z = C.p[2] - o.L[2], l = Math.hypot(x, z) || 1; if (l < 8 && !blown && !RACE.fin) { const k = (1 - l / 8) * 7; C.v[0] += x / l * k; C.v[2] += z / l * k; C.v[1] += k * .4; } } o.blown = !!(f[19] & 16);
     if (f[21] !== o.seq && !o.askT) o.askT = t + 1500; else if (f[21] === o.seq) o.askT = 0; else if (t > o.askT) { o.askT = t + 4000; raceSay({ k: 'say', to: o.n, d: { ask: 1 } }); }   // a hit went missing on the way
   }
   if ((RACE.next += dt) >= 1 / HZ) { RACE.next = Math.min(RACE.next - 1 / HZ, 1 / HZ); raceSend(false); raceTell(); }
-  if (RACE.ghost && t > RACE.ghost && [...RACE.cars.values()].some(o => o.solid && Math.hypot(o.L[0] - C.p[0], o.L[2] - C.p[2]) < 5.5)) RACE.ghost = t + 400;
+  if (RACE.ghost && t > RACE.ghost && ![...RACE.cars.values()].some(o => o.g.visible && !(o.f[19] & 2) && overMe(o))) RACE.ghost = 0;   // solid again, but never while it is inside another car
+  mistTick(); if (!RACE.local) partOthers(dt);
   const lap = Math.floor((raceFar() - lapLine()) / LP) + 1, goal = RACE.room.laps; if (!RACE.fin && lap > (RACE.shown || 0) && t > 0) { RACE.shown = lap; const s = (t - (RACE.lapT || 0)) / 1000; RACE.lapT = t; if (lap >= goal) { RACE.fin = me.fin = t; sound('gate'); { const p = raceOrder().findIndex(q => q.n === RACE.n) + 1; say('must', `${p === 1 ? 'You won' : 'You finished ' + nth(p)} in ${clockTxt(t / 1000)}.`, 6); } setTimeout(() => { if (RACE.on && RACE.fin && !RACE.over && mode === 'drive') raceMenu(); }, 4500); } else { sound('gate'); if (lap === goal - 1) say('must', 'Last lap.', 2.5); else if (LP > 600) say('must', `Lap ${lap} in ${clockTxt(s)}.`, 2.5); } }
   if (!RACE.over && t > raceEnds()) { RACE.over = true; if (!RACE.fin) sound('gate'); raceSend(false); raceMenu(); }
   if (t - (RACE.kept || 0) > 1500 || t < (RACE.kept || 0)) { RACE.kept = t; me.laps = RACE.laps; me.z = C.p[2]; me.fin = RACE.fin; me.seen = Date.now(); saveMe(); }
@@ -2677,21 +2678,60 @@ function raceTick(dt) {
 let idleT = 0; function raceIdle(dt) { if (RACE.on && (idleT += dt) > .4) { idleT = 0; raceSend(true); raceTell(); } }   // while this phone shows a menu, its car stands still
 const raceOrder = () => [{ n: RACE.n, far: raceFar(), fin: RACE.fin, out: 0 }, ...[...RACE.cars.values()].map(o => ({ n: o.n, far: o.f ? o.far : -99, fin: o.fin, out: RACE.who.get(o.n)?.gone ? 1 : 0 }))].sort((a, b) => a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : a.out - b.out || b.far - a.far);
 
+// Two cars from above. c is the car's middle of weight [x, z], F the way it faces, box and cz its size. N pushes the first car away from the second.
+// While they stay in touch the push keeps to the side they met on (was), so a car can never be pushed out through the far side of the other.
+const dot2 = (a, c) => a[0] * c[0] + a[1] * c[1];
+function carsMeet(ca, F1, ba, za, cb, F2, bb, zb, was) {
+  const S1 = [F1[1], -F1[0]], S2 = [F2[1], -F2[0]], ka = (ba[1] - ba[2]) / 2 - za, kb = (bb[1] - bb[2]) / 2 - zb, c1 = [ca[0] + F1[0] * ka, ca[1] + F1[1] * ka], c2 = [cb[0] + F2[0] * kb, cb[1] + F2[1] * kb], d = [c2[0] - c1[0], c2[1] - c1[1]], h1 = (ba[1] + ba[2]) / 2, h2 = (bb[1] + bb[2]) / 2;
+  let pen = 1e9, N = null, apart = false; for (const a of [F1, S1, F2, S2]) {
+    const e = h1 * Math.abs(dot2(F1, a)) + ba[0] * Math.abs(dot2(S1, a)) + h2 * Math.abs(dot2(F2, a)) + bb[0] * Math.abs(dot2(S2, a)), g = dot2(d, a); if (Math.abs(g) >= e) { apart = true; break; }
+    const w = was ? dot2(a, was) : 0; if (was && Math.abs(w) < .6) continue; const n = (was ? w > 0 : g <= 0) ? a : [-a[0], -a[1]], k = e + dot2(d, n); if (k < pen) { pen = k; N = n; }
+  }
+  if (apart || !N) return null;
+  // Where they touch: the middle of the corners that are inside the other car
+  const cn = (c, F, S, h, w) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [c[0] + F[0] * h * i + S[0] * w * j, c[1] + F[1] * h * i + S[1] * w * j]), into = (P, c, F, S, h, w) => { const e = [P[0] - c[0], P[1] - c[1]]; return Math.abs(dot2(e, F)) < h + .02 && Math.abs(dot2(e, S)) < w + .02; };
+  const I = [...cn(c1, F1, S1, h1, ba[0]).filter(P => into(P, c2, F2, S2, h2, bb[0])), ...cn(c2, F2, S2, h2, bb[0]).filter(P => into(P, c1, F1, S1, h1, ba[0]))], m = I.length ? [I.reduce((a, P) => a + P[0], 0) / I.length, I.reduce((a, P) => a + P[1], 0) / I.length] : [(c1[0] + c2[0]) / 2, (c1[1] + c2[1]) / 2];
+  return { N, pen, m };
+}
+// How much weight a push at r from the middle has to move, counting the spin it gives. 2.3 suits a car's length and width.
+const heft = (m, r, n) => 1 / m + (r[0] * n[1] - r[1] * n[0]) ** 2 / (m * 2.3);
+const facing = q => { const F = [2 * (q.x * q.z + q.y * q.w), 1 - 2 * (q.x * q.x + q.y * q.y)], l = Math.hypot(...F) || 1; return [F[0] / l, F[1] / l]; };
+const myWay = () => { const l = Math.hypot(C.R[2], C.R[8]) || 1; return [C.R[2] / l, C.R[8] / l]; };
+// Right over or under this car, and not just further up a steep hill
+const tooHigh = o => { const x = o.L[0] - C.p[0], y = o.L[1] - C.p[1], z = o.L[2] - C.p[2]; return Math.min(Math.abs(y), Math.abs(C.R[1] * x + C.R[4] * y + C.R[7] * z)) > 1.4; };
+const overMe = o => Math.abs(o.L[2] - C.p[2]) < 7 && Math.abs(o.L[0] - C.p[0]) < 7 && !!carsMeet([C.p[0], C.p[2]], myWay(), CAR.box, CG[2], [o.L[0], o.L[2]], facing(o.q), o.box, o.cg[2]);
+
 // Cars touching, in every physics step
 function raceStep() {
-  if (!RACE.on) return; const t = rtime(); if (t < 0) { C.v[0] = C.v[2] = 0; C.w[1] = 0; return; } RACE.acc += DT; if (RACE.fin || RACE.over || RACE.ghost > t) return;
-  const B = CAR.box, R = C.R, fl = Math.hypot(R[2], R[8]) || 1, F1 = [R[2] / fl, R[8] / fl], S1 = [F1[1], -F1[0]], dot = (a, c) => a[0] * c[0] + a[1] * c[1];
+  if (!RACE.on) return; const t = rtime(); if (t < 0) { C.v[0] = C.v[2] = 0; C.w[1] = 0; return; } RACE.acc += DT; if (RACE.fin || RACE.over || RACE.ghost) return;
+  const B = CAR.box, F1 = myWay(), S1 = [F1[1], -F1[0]];
   for (const o of RACE.cars.values()) {
-    if (!o.solid) continue; const p = [o.L[0] + o.V[0] * RACE.acc, 0, o.L[2] + o.V[2] * RACE.acc]; if (Math.abs(p[2] - C.p[2]) > 7 || Math.abs(p[0] - C.p[0]) > 7 || Math.abs(o.L[1] - C.p[1]) > 1.4) continue;
-    const q = o.q, F2 = [2 * (q.x * q.z + q.y * q.w), 1 - 2 * (q.x * q.x + q.y * q.y)], l2 = Math.hypot(...F2) || 1; F2[0] /= l2; F2[1] /= l2; const S2 = [F2[1], -F2[0]], b = o.box, mid = (c, F, bx, cz) => { const k = (bx[1] - bx[2]) / 2 - cz; return [c[0] + F[0] * k, c[2] + F[1] * k]; }, c1 = mid(C.p, F1, B, CG[2]), c2 = mid(p, F2, b, o.cg[2]), d = [c2[0] - c1[0], c2[1] - c1[1]], h1 = (B[1] + B[2]) / 2, h2 = (b[1] + b[2]) / 2;
-    let pen = 9, N = null; for (const a of [F1, S1, F2, S2]) { const e = h1 * Math.abs(dot(F1, a)) + B[0] * Math.abs(dot(S1, a)) + h2 * Math.abs(dot(F2, a)) + b[0] * Math.abs(dot(S2, a)), g = dot(d, a), k = e - Math.abs(g); if (k < pen) { pen = k; N = g > 0 ? [-a[0], -a[1]] : a; } } if (pen <= 0) continue;
-    // Contact: the middle of the corners that are inside the other car
-    const cn = (c, F, S2_, h, w) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => [c[0] + F[0] * h * i + S2_[0] * w * j, c[1] + F[1] * h * i + S2_[1] * w * j]), into = (P, c, F, S2_, h, w) => { const e = [P[0] - c[0], P[1] - c[1]]; return Math.abs(dot(e, F)) < h + .02 && Math.abs(dot(e, S2_)) < w + .02; }, inP = [...cn(c1, F1, S1, h1, B[0]).filter(P => into(P, c2, F2, S2, h2, b[0])), ...cn(c2, F2, S2, h2, b[0]).filter(P => into(P, c1, F1, S1, h1, B[0]))], m = inP.length ? [inP.reduce((a, P) => a + P[0], 0) / inP.length, inP.reduce((a, P) => a + P[1], 0) / inP.length] : [(c1[0] + c2[0]) / 2, (c1[1] + c2[1]) / 2];
-    // The push suits both weights, so a Mazda bounces off a LandCruiser and not the other way round
-    const mu = CAR.mass * o.mass / (CAR.mass + o.mass), P = [m[0], C.p[1] + .08, m[1]], v = velAt(P), vr = [v[0] - o.V[0], v[2] - o.V[2]], vn = dot(vr, N), f = clamp(mu * (150 * Math.min(pen, .5) - 13 * vn), 0, mu * 190), T1 = [N[1], -N[0]], vt = dot(vr, T1), rub = -Math.sign(vt) * Math.min(.4 * f, mu * Math.abs(vt) * 25); push(N[0] * f + T1[0] * rub, 0, N[1] * f + T1[1] * rub, P); if (o.b) botPush(o, -N[0] * f - T1[0] * rub, -N[1] * f - T1[1] * rub, P, DT);   // and the panels drag on each other, which turns a glancing blow into a spin
-    if (vn < -1.2 && C.crashT <= 0) { C.crashT = .4; RACE.hits++; const side = Math.abs(dot(N, S1)) > Math.abs(dot(N, F1)), e = [P[0] - C.p[0], P[2] - C.p[2]], lx = dot(e, S1), lz = dot(e, F1), k = o.mass / (o.mass + CAR.mass) * 1.3; ev.push('crash', { p: side ? [Math.sign(lx) * B[0], 0, clamp(lz, -2.3, 2.3)] : [clamp(lx, -.9, .9), 0, lz > 0 ? B[1] - CG[2] : -B[2] - CG[2]], n: side ? [-Math.sign(lx), 0, 0] : [0, 0, lz > 0 ? -1 : 1], v: -vn * k, r: .5 }); jolt(N, -vn * k, side);
-      if (o.b) { const side2 = Math.abs(dot(N, S2)) > Math.abs(dot(N, F2)), e2 = [P[0] - p[0], P[2] - p[2]], x2 = dot(e2, S2), z2 = dot(e2, F2), v2 = -vn * CAR.mass / (o.mass + CAR.mass) * 1.3; botCrash(o, side2 ? [Math.sign(x2) * b[0], 0, clamp(z2, -2.3, 2.3)] : [clamp(x2, -.9, .9), 0, z2 > 0 ? b[1] - o.cg[2] : -b[2] - o.cg[2]], side2 ? [-Math.sign(x2), 0, 0] : [0, 0, z2 > 0 ? -1 : 1], v2); botJolt(o, [-N[0], -N[1]], v2, side2); } }
+    if (!o.solid) { o.met = null; continue; } const vx = o.V[0] + o.kick[0], vz = o.V[2] + o.kick[1], p = [o.L[0] + vx * RACE.acc, 0, o.L[2] + vz * RACE.acc]; if (Math.abs(p[2] - C.p[2]) > 7 || Math.abs(p[0] - C.p[0]) > 7 || tooHigh(o)) { o.met = null; continue; }
+    const F2 = facing(o.q), S2 = [F2[1], -F2[0]], b = o.box, hit = carsMeet([C.p[0], C.p[2]], F1, B, CG[2], [p[0], p[2]], F2, b, o.cg[2], o.met); if (!hit) { o.met = null; continue; }
+    const { N, pen, m } = hit; o.met = N;
+    // The push stops them closing within a few steps, however fast they meet, and suits both weights, so a Mazda bounces off a LandCruiser and not the other way round
+    const mu = CAR.mass * o.mass / (CAR.mass + o.mass), P = [m[0], C.p[1] + .08, m[1]], v = velAt(P), vr = [v[0] - vx, v[2] - vz], vn = dot2(vr, N), M2 = 1 / (heft(CAR.mass, [m[0] - C.p[0], m[1] - C.p[2]], N) + heft(o.mass, [m[0] - p[0], m[1] - p[2]], N)), f = Math.max(0, 70 * mu * Math.min(pen, .5) - (vn < 0 ? 160 : 13) * M2 * vn), T1 = [N[1], -N[0]], vt = dot2(vr, T1), rub = -Math.sign(vt) * Math.min(.4 * f, mu * Math.abs(vt) * 25), fx = N[0] * f + T1[0] * rub, fz = N[1] * f + T1[1] * rub; push(fx, 0, fz, P);   // and the panels drag on each other, which turns a glancing blow into a spin
+    // Another phone's car is moved by its own phone a moment later. Until that arrives, show it knocked the way it will go.
+    if (o.b) botPush(o, -fx, -fz, P, DT); else { o.kick[0] -= fx / o.mass * DT; o.kick[1] -= fz / o.mass * DT; o.kickT = t; }
+    // Whatever overlap is left is eased apart
+    const ease = Math.max(0, pen - .10) * Math.min(1, 14 * DT), mine = ease * o.mass / (CAR.mass + o.mass), its = ease - mine; C.p[0] += N[0] * mine; C.p[2] += N[1] * mine; for (const q of [o.L, o.P]) { q[0] -= N[0] * its; q[2] -= N[1] * its; } if (o.b) { o.b.x -= N[0] * its; o.b.z -= N[1] * its; } else { o.err[0] -= N[0] * its; o.err[2] -= N[1] * its; }
+    if (vn < -1.2 && C.crashT <= 0) { C.crashT = .4; RACE.hits++; const side = Math.abs(dot2(N, S1)) > Math.abs(dot2(N, F1)), e = [P[0] - C.p[0], P[2] - C.p[2]], lx = dot2(e, S1), lz = dot2(e, F1), k = o.mass / (o.mass + CAR.mass) * 1.3; ev.push('crash', { p: side ? [Math.sign(lx) * B[0], 0, clamp(lz, -2.3, 2.3)] : [clamp(lx, -.9, .9), 0, lz > 0 ? B[1] - CG[2] : -B[2] - CG[2]], n: side ? [-Math.sign(lx), 0, 0] : [0, 0, lz > 0 ? -1 : 1], v: -vn * k, r: .5 }); jolt(N, -vn * k, side);
+      if (o.b) { const side2 = Math.abs(dot2(N, S2)) > Math.abs(dot2(N, F2)), e2 = [P[0] - p[0], P[2] - p[2]], x2 = dot2(e2, S2), z2 = dot2(e2, F2), v2 = -vn * CAR.mass / (o.mass + CAR.mass) * 1.3; botCrash(o, side2 ? [Math.sign(x2) * b[0], 0, clamp(z2, -2.3, 2.3)] : [clamp(x2, -.9, .9), 0, z2 > 0 ? b[1] - o.cg[2] : -b[2] - o.cg[2]], side2 ? [-Math.sign(x2), 0, 0] : [0, 0, z2 > 0 ? -1 : 1], v2); botJolt(o, [-N[0], -N[1]], v2, side2); } }
   }
+}
+// Draw the others where they are now, at the end of this frame's steps, not where they were at its start: at speed that is half a metre
+function raceSync() { if (RACE.on) for (const o of RACE.cars.values()) if (o.P) o.g.position.set(...o.L.map((v, i) => v + (o.V[i] + (i === 1 ? 0 : o.kick[i / 2])) * RACE.acc)); }
+// Two other phones' cars reach this screen a moment apart, so side by side they can seem to sink into each other. Ease them apart here; it is only for show.
+function partOthers(dt) {
+  const A = [...RACE.cars.values()].filter(o => o.solid && o.g.visible); for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const p = A[i], q = A[j]; if (Math.abs(p.L[2] - q.L[2]) > 6 || Math.abs(p.L[0] - q.L[0]) > 6 || Math.abs(p.L[1] - q.L[1]) > 1.6) continue;
+    const key = 'by' + q.n, hit = carsMeet([p.L[0], p.L[2]], facing(p.q), p.box, p.cg[2], [q.L[0], q.L[2]], facing(q.q), q.box, q.cg[2], p[key]); p[key] = hit && hit.N; if (!hit) continue; const e = hit.pen * Math.min(1, dt * 24) / 2; for (const [o, k] of [[p, e], [q, -e]]) { for (const v of [o.L, o.P, o.err]) { v[0] += hit.N[0] * k; v[2] += hit.N[1] * k; } } }
+}
+// A car that others pass through for a moment is drawn see-through, so nobody mistakes it for a solid one
+const mist = c => new THREE.MeshStandardMaterial({ color: c, roughness: .5, transparent: true, opacity: .34, side: THREE.DoubleSide });
+function misty(root, on, mat) { root.traverse(m => { if (!m.isMesh) return; if (on) { if (m.material !== mat) { m.userData.solid = m.material; m.material = mat; m.renderOrder += 3; } } else if (m.userData.solid) { if (m.material === mat) m.material = m.userData.solid; m.renderOrder -= 3; m.userData.solid = null; } }); }
+let myMist = null; function mistTick() {
+  const on = RACE.on && !!RACE.ghost && !RACE.fin && CAMS[view.mode] !== 'Driver'; if (on || myMist) { if (on && !myMist) myMist = mist(PAINTS[me.col][1]); misty(carG, on, myMist); if (!on) { myMist.dispose(); myMist = null; } }
+  for (const o of RACE.cars.values()) { const g = !!o.f && !!(o.f[19] & 3); if (g || o.mist) { if (g && !o.mist) o.mist = mist(o.paint.color); for (const r of [o.body, ...o.wheels]) misty(r, g, o.mist); if (!g) { o.mist.dispose(); o.mist = null; } } }
 }
 
 /* Damage, shared. Each phone keeps a list of what has happened to its car and what it has broken, and sends additions. */
@@ -2790,7 +2830,7 @@ function botSeats() {
 }
 // Put a computer car on its grid spot, or back on the track after a wreck
 function botPlace(o, z, u, lap) {
-  const x = pathX(z) + u, yaw = Math.atan((pathX(z + 1) - pathX(z - 1)) / 2); o.b = { x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, w: 0, steer: 0, brk: 0, laps: lap, daze: 0, tip: 0, tipV: 0, up: V(0, 1, 0), wear: o.b ? o.b.wear : 0, zone: o.b ? o.b.zone : {}, off: o.b ? o.b.off : new Set(), fire: 0, blown: 0, ghost: 0, hitT: 0, still: 0, seek: 0, near: [], u, aim: u, change: 0, ext: [0, 0, 0, 0] }; o.b.y = height(x, z) + botRide(o);
+  const x = pathX(z) + u, yaw = Math.atan((pathX(z + 1) - pathX(z - 1)) / 2); o.b = { x, z, y: 0, vx: 0, vy: 0, vz: 0, yaw, w: 0, steer: 0, brk: 0, laps: lap, daze: 0, tip: 0, tipV: 0, up: V(0, 1, 0), wear: o.b ? o.b.wear : 0, zone: o.b ? o.b.zone : {}, off: o.b ? o.b.off : new Set(), fire: 0, blown: 0, ghost: 0, hitT: 0, still: 0, seek: 0, near: [], u, aim: u, way: u, took: u, hold: 1e9, dodge: false, look: 0, change: 0, ext: [0, 0, 0, 0] }; o.b.y = height(x, z) + botRide(o);
 }
 const botRide = o => o.r - o.rest + o.cg[1], botFar = o => o.b.laps * LP + o.b.z;
 // How sharply the track bends over the next stretch, as one over the radius
@@ -2807,15 +2847,33 @@ function botCrash(o, p, n, v) {
 function botJolt(o, n, v, side) { const b = o.b; if (v < 4) return; b.daze = Math.min(1.5, Math.max(b.daze, (v - 3) * .09)); if (!S.crazy) return; const k = side ? clamp((v - 6) * .55, 0, 7.5) : clamp((v - 20) * .16, 0, 4); if (k < 1.2 || Math.abs(b.tipV) > 1) return; b.vy += k * .5; b.tipV = -Math.sign(n[0] * Math.cos(b.yaw) - n[1] * Math.sin(b.yaw)) * k; b.daze = Math.max(b.daze, 1.1); }
 // The player's car leaning on a computer car: it gets the same push the other way
 function botPush(o, fx, fz, P, dt) { const b = o.b, m = o.mass, ax = fx / m * dt, az = fz / m * dt; b.vx += ax; b.vz += az; o.V[0] += ax; o.V[2] += az; const rx = P[0] - o.L[0], rz = P[2] - o.L[2]; b.w = clamp(b.w + (rz * fx - rx * fz) / (m * 2.1) * dt, -5, 5); }
+// Look for a way round the cars ahead and beside. Each line across the track is tried against where every car will be by the time this one reaches it.
+// With no way through, it slows to the speed of the car in front and waits for a gap. b.way is the line to take and b.hold the most speed.
+function botLook(o, sp, road) {
+  const b = o.b, u0 = b.x - pathX(b.z), vf = b.vx * Math.sin(b.yaw) + b.vz * Math.cos(b.yaw), brake = S.crazy ? 13 : 3.5, edge = road ? road + 1.6 : 4.6, L = []; b.hold = 1e9; b.dodge = false; b.way = b.aim; if (b.ghost) return;
+  const see = (x, z, vx, vz, box, solid) => { const gap = z - b.z; if (gap < -6 || gap > 14 + sp * 2.6) return; const sl = (pathX(z + 2) - pathX(z - 2)) / 4; L.push({ gap, u: x - pathX(z), vz, vu: vx - sl * vz, w: o.box[0] + box[0], len: (o.box[1] + o.box[2] + box[1] + box[2]) / 2, solid }); };
+  see(C.p[0], C.p[2], C.v[0], C.v[2], CAR.box, !RACE.ghost && !RACE.fin); for (const q of RACE.cars.values()) if (q !== o && q.b) { const m = Math.round((q.b.z - b.z) / LP); see(q.b.x - m * DX, q.b.z - m * LP, q.b.vx, q.b.vz, q.box, !q.b.ghost); } const mp = Math.round((C.p[2] - b.z) / LP); if (mp) { see(C.p[0] - mp * DX, C.p[2] - mp * LP, C.v[0], C.v[2], CAR.box, true); }
+  const cars = L.filter(q => q.solid); if (!cars.length) return;
+  const posts = b.near.filter(q => !q.fallen && q.z > b.z - 2).map(q => ({ gap: q.z - b.z, u: q.x - pathX(q.z), w: o.box[0] + q.r + .25 }));
+  // The room to spare on line u, and how fast it can be driven
+  const rate = 2.2 + sp * .12, tryU = u => { let cost = Math.abs(u - b.aim) * .35 + Math.abs(u - u0) * .25 + Math.max(0, Math.abs(u) - (road || 3)) * .8, hold = 1e9;
+    for (const q of cars) { const need = q.w + .45, close = vf - q.vz, free = q.gap - q.len, there = time => q.u + clamp(q.vu, -5, 5) * Math.min(time, .8), mine = time => u0 + clamp(u - u0, -rate * time, rate * time);
+      if (Math.abs(q.gap) < q.len + .8) { const g = there(.2), s = Math.sign(u0 - q.u) || 1; if ((u - g) * s < need) cost += q.gap > 0 && Math.abs(u0 - q.u) < q.w ? 6 : 14; if (q.gap > 0 && Math.abs(u0 - q.u) < q.w && free < 1) hold = Math.min(hold, Math.max(2, q.vz - 1.5)); continue; }   // beside it: don't lean across
+      if (q.gap < 0) { if (close < -1 && Math.abs(u - q.u) < need && Math.abs(u0 - q.u) > need && -free / -close < 1.2) cost += 5; continue; }   // don't pull out in front of a faster car
+      if (close <= .3 && free > 3) continue; const time = Math.max(0, free) / Math.max(.3, close); if (time > 3.5) continue; const miss = need - Math.abs(mine(time) - there(time)), end = need - Math.abs(u - there(time)); if (end > 0) cost += (4 + 8 * end) * (1.3 - time / 3.5); if (miss > 0) hold = Math.min(hold, Math.max(q.vz > 2 ? 2 : 0, q.vz) + Math.sqrt(2 * brake * Math.max(0, free - 1.5))); }
+    for (const q of posts) if (q.gap < 6 + sp * .8 && Math.abs(u - q.u) < q.w) cost += 7;
+    return [cost, hold]; };
+  let best = 1e9, wide = [b.aim, u0]; for (let u = -edge; u <= edge + .01; u += .55) wide.push(u); for (const u of wide) { const [c, h] = tryU(clamp(u, -edge - 1.5, edge + 1.5)); const k = c - (Math.abs(u - b.took) < .4 ? .5 : 0); if (k < best) { best = k; b.way = u; b.hold = h; } } b.took = b.way; b.dodge = Math.abs(b.way - b.aim) > .3;
+}
 const _bf = new THREE.Vector3(), _bs = new THREE.Vector3(), _bu = new THREE.Vector3(), _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion();
 function botDrive(o, dt, t) {
   const b = o.b, K = DRIVERS[S.skill], W = WILD[S.wild - 1], fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), vf = b.vx * fx + b.vz * fz, vs = b.vx * fz - b.vz * fx, sp = Math.hypot(b.vx, b.vz), g = segAt(clamp(b.z, 0, LP - .01)), road = g.def.road, weak = 1 - .5 * Math.min(1, b.wear / FIRE), tipped = Math.abs(b.tip) > .9, dead = b.blown > 0 || tipped && Math.abs(b.tipV) < .5; b.hitT -= dt; b.daze = Math.max(0, b.daze - dt); const dz = Math.min(1, b.daze), go = t > b.late && !dead;
-  // Pick a line: its own side of the track, round anything lying on it, past slower cars, and now and then a mistake
-  if ((b.change -= dt) < 0) { b.change = 1.5 + rnd() * 2.5; b.pushy = rnd() < .12; const wide = road ? road * .8 : 2.4; b.aim = (rnd() - .5) * 2 * wide * K.side; if (rnd() < 1 / K.slip) b.aim = Math.sign(rs()) * (road ? road + 1.5 : 4.2); for (const q of [{ L: C.p, V: C.v }, ...[...RACE.cars.values()].filter(c => c !== o && c.P)]) { const gap = q.L[2] - b.z; if (gap > 2 && gap < 16 && Math.hypot(q.V[0], q.V[2]) < sp + 1) { const uq = q.L[0] - pathX(q.L[2]); b.aim = uq + (uq > 0 ? -2.6 : 2.6); b.change = 1.2; } } }
-  b.u = damp(b.u, b.aim, 1.6, dt); const ahead = 5 + sp * .5, tz = b.z + ahead, block = lineU(((tz % LP) + LP) % LP), tx = pathX(tz) + (Math.abs(block) > .5 ? block + b.u * .25 : b.u), dx = tx - b.x, l = dx * fz - ahead * fx, f = dx * fx + ahead * fz, most = S.crazy ? Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) : Math.min(1, 9 / Math.max(5, Math.abs(vf)));
+  // Pick a line: its own side of the track, and now and then a mistake
+  if ((b.change -= dt) < 0) { b.change = 1.5 + rnd() * 2.5; const wide = road ? road * .8 : 2.4; b.aim = (rnd() - .5) * 2 * wide * K.side; if (rnd() < 1 / K.slip) b.aim = Math.sign(rs()) * (road ? road + 1.5 : 4.2); }
+  if ((b.look -= dt) < 0) { b.look = .1; botLook(o, sp, road); }
+  b.u = damp(b.u, b.way, b.dodge ? 4 : 1.6, dt); const ahead = 5 + sp * (b.dodge ? .35 : .5), tz = b.z + ahead, block = lineU(((tz % LP) + LP) % LP), tx = pathX(tz) + (Math.abs(block) > .5 ? block + b.u * .25 : b.u), dx = tx - b.x, l = dx * fz - ahead * fx, f = dx * fx + ahead * fz, most = S.crazy ? Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) : Math.min(1, 9 / Math.max(5, Math.abs(vf)));
   let want = 0; if (go) { const pace = W[PACE.crazy[g.key] ? 3 : 4], top = S.crazy ? (g.key === 'highway' ? K.road : g.key === 'street' ? K.street : K.top) * pace : (PACE.real[g.key] || 5) * K.real, bend = Math.sqrt((S.crazy ? K.grip : 4 * K.real) / Math.max(1e-4, botBend(b.z, 6 + sp * 1.1))), lead = botFar(o) - raceFar(); want = Math.min(top, bend) * weak * o.b.form * (1 - clamp(lead / 500, -.12, .12)) * (o.fin ? .6 : 1); }   // they ease off a little in front, and try harder behind
-  // Don't sit there ramming the car in front: match its speed until there is a way round. Now and then one misjudges it.
-  if (go && !b.pushy) for (const q of [{ L: C.p, V: C.v }, ...[...RACE.cars.values()].filter(c => c !== o && c.P)]) { const ex = q.L[0] - b.x, ez = q.L[2] - b.z, on = ex * fx + ez * fz, by = Math.abs(ex * fz - ez * fx); if (on > 2.5 && on < 6 + sp * .5 && by < 1.9) want = Math.min(want, Math.max(3, q.V[0] * fx + q.V[2] * fz + (on - 6.5) * .9)); }
+  if (go) want = Math.min(want, b.hold);
   const turn = dead ? 0 : clamp(2 * Math.max(3, vf) * Math.atan2(l, Math.max(.5, f)) / Math.max(4, ahead * .55), -most, most) * clamp(vf / 3, -1, 1); b.w = lerp(b.w, turn, 1 - Math.exp(-dt * 11 * (1 - .93 * dz) * (dead ? .2 : 1))); b.steer = lerp(b.steer, clamp(-b.w * o.wb / Math.max(4, Math.abs(vf)), -.55, .55), .1);
   const acc = !go ? -clamp(vf * 3, -6, 6) : S.crazy ? clamp((want - vf) * 3, -22, (9 + 12 * weak) * W[2] * clamp(1 - (vf / 110) ** 2, 0, 1)) : clamp((want - vf) * 1.5, -5, 2.6); b.brk = !go || acc < -3 ? 1 : 0; const grip = b.air ? 0 : 1 - Math.exp(-dt * (S.crazy ? (road ? 5 : 3.4) * W[5] : 9) * (1 - .85 * dz) * (tipped ? .15 : 1)), a2 = b.air || tipped ? 0 : acc * (1 - .6 * dz); b.vx += fx * a2 * dt - fz * vs * grip; b.vz += fz * a2 * dt + fx * vs * grip; if (tipped) { const k = Math.exp(-dt * .9); b.vx *= k; b.vz *= k; }
   if (S.crazy && Math.abs(vs) > W[6] && !b.tipV && !b.air && rnd() < dt * .1 * o.lean) { b.tipV = -Math.sign(vs) * (2.6 + rnd() * 2); b.vy += 1.4; b.daze = 1.1; }   // a slide that trips it over
@@ -2837,19 +2895,21 @@ function botDrive(o, dt, t) {
   if (dead) { b.down = (b.down || 0) + dt; if (b.blown) b.blown += dt; if (b.down > 7) { botHit(o, { r: 1 }); b.wear = 0; b.zone = {}; b.off = new Set(); botBack(o, t); } } else b.down = 0;
 }
 function botBack(o, t) { const b = o.b, form = b.form, z = clamp(b.z, 0, LP - 1); botPlace(o, z, segAt(z).def.road ? segAt(z).def.road / 2 : 0, b.laps); Object.assign(o.b, { form, late: t, ghost: t + 2500 }); }
-// Computer cars touching each other: two circles each, so they can turn and scrape
+// Computer cars touching each other
 function botTouch(p, q) {
-  const a = p.b, b = q.b; if (a.ghost || b.ghost || Math.abs(a.y - b.y) > 1.5) return; const m = Math.round((b.z - a.z) / LP), X = b.x - m * DX, Z = b.z - m * LP; if (Math.abs(Z - a.z) > 6 || Math.abs(X - a.x) > 6) return;
-  for (const i of [1.25, -1.25]) for (const j of [1.25, -1.25]) { const ax = a.x + Math.sin(a.yaw) * i, az = a.z + Math.cos(a.yaw) * i, bx = X + Math.sin(b.yaw) * j, bz = Z + Math.cos(b.yaw) * j, dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz) || .01, pen = 2 - d; if (pen <= 0) continue; const nx = dx / d, nz = dz / d, wa = q.mass / (p.mass + q.mass), wb = 1 - wa, vn = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz; a.x += nx * pen * wa * .5; a.z += nz * pen * wa * .5; b.x -= nx * pen * wb * .5; b.z -= nz * pen * wb * .5; if (vn >= 0) continue; const k = -vn * 1.15; a.vx += nx * k * wa; a.vz += nz * k * wa; b.vx -= nx * k * wb; b.vz -= nz * k * wb;
-    a.w += clamp((Math.cos(a.yaw) * i * nx - Math.sin(a.yaw) * i * nz) * k * wa * .35, -2, 2); b.w -= clamp((Math.cos(b.yaw) * j * nx - Math.sin(b.yaw) * j * nz) * k * wb * .35, -2, 2);
-    for (const [o, c, n, i2, w] of [[p, a, [nx, nz], i, wa], [q, b, [-nx, -nz], j, wb]]) { const lx = n[0] * Math.cos(c.yaw) - n[1] * Math.sin(c.yaw), lz = n[0] * Math.sin(c.yaw) + n[1] * Math.cos(c.yaw), side = Math.abs(lx) > Math.abs(lz), v = -vn * w * 1.3; botCrash(o, side ? [-Math.sign(lx) * o.box[0], 0, i2] : [-lx, 0, -Math.sign(lz) * 2.2], side ? [Math.sign(lx), 0, 0] : [0, 0, Math.sign(lz)], v); botJolt(o, n, v, side); } }
+  const a = p.b, b = q.b, key = 'met' + q.n; if (a.ghost || b.ghost) { a[key] = null; return; } const k0 = Math.round((b.z - a.z) / LP), X = b.x - k0 * DX, Y = b.y - k0 * DY - a.y, Z = b.z - k0 * LP; if (Math.abs(Z - a.z) > 6 || Math.abs(X - a.x) > 6 || Math.min(Math.abs(Y), Math.abs(a.up.x * (X - a.x) + a.up.y * Y + a.up.z * (Z - a.z))) > 1.5) { a[key] = null; return; }
+  const F1 = [Math.sin(a.yaw), Math.cos(a.yaw)], F2 = [Math.sin(b.yaw), Math.cos(b.yaw)], hit = carsMeet([a.x, a.z], F1, p.box, p.cg[2], [X, Z], F2, q.box, q.cg[2], a[key]); if (!hit) { a[key] = null; return; }
+  const { N: [nx, nz], pen, m } = hit, wa = q.mass / (p.mass + q.mass), wb = 1 - wa, ra = [m[0] - a.x, m[1] - a.z], rb = [m[0] - X, m[1] - Z], e = Math.max(0, pen - .03) * .25; a[key] = hit.N; a.x += nx * e * wa; a.z += nz * e * wa; b.x -= nx * e * wb; b.z -= nz * e * wb;
+  const vn = (a.vx + a.w * ra[1] - b.vx - b.w * rb[1]) * nx + (a.vz - a.w * ra[0] - b.vz + b.w * rb[0]) * nz; if (vn >= 0) return; const J = -vn * 1.12 / (heft(p.mass, ra, [nx, nz]) + heft(q.mass, rb, [nx, nz])); a.vx += nx * J / p.mass; a.vz += nz * J / p.mass; b.vx -= nx * J / q.mass; b.vz -= nz * J / q.mass;
+  a.w = clamp(a.w + (ra[1] * nx - ra[0] * nz) * J / (p.mass * 2.3), -5, 5); b.w = clamp(b.w - (rb[1] * nx - rb[0] * nz) * J / (q.mass * 2.3), -5, 5);
+  for (const [o, c, n, r, w] of [[p, a, [nx, nz], ra, wa], [q, b, [-nx, -nz], rb, wb]]) { const cs = Math.cos(c.yaw), sn = Math.sin(c.yaw), lx = n[0] * cs - n[1] * sn, lz = n[0] * sn + n[1] * cs, rx = r[0] * cs - r[1] * sn, rz = r[0] * sn + r[1] * cs, side = Math.abs(lx) > Math.abs(lz), v = -vn * w * 1.3; botCrash(o, side ? [-Math.sign(lx) * o.box[0], 0, clamp(rz, -2.2, 2.2)] : [clamp(rx, -.9, .9), 0, -Math.sign(lz) * 2.2], side ? [Math.sign(lx), 0, 0] : [0, 0, Math.sign(lz)], v); botJolt(o, n, v, side); }
 }
 // Once a frame, before the other cars are moved
 function botTick(dt) {
   if (!RACE.local || !RACE.on) return; const t = rtime(), B = [...RACE.cars.values()], goal = RACE.room.laps; for (const o of B) if (!o.b) { const z = 12 - (o.n >> 1) * 7, r = segAt(0).def.road; botPlace(o, z, r ? (o.n % 2 ? -1 : 1) * r / 2 : o.n % 2 ? -1.65 : 1.65, 0); Object.assign(o.b, { form: .95 + rnd() * .1, late: 150 + rnd() * 500 }); }
   const N = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < N; i++) { for (const o of B) botDrive(o, dt / N, t); for (let a = 0; a < B.length; a++) for (let c = a + 1; c < B.length; c++) botTouch(B[a], B[c]); }
   for (const o of B) {
-    const b = o.b; if (b.ghost && t > b.ghost && !B.some(q => q !== o && Math.hypot(q.b.x - b.x, q.b.z - b.z) < 5) && Math.hypot(C.p[0] - b.x, C.p[2] - b.z) > 5) b.ghost = 0; _bf.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)).addScaledVector(b.up, -_bf.dot(b.up)).normalize(); _bs.crossVectors(b.up, _bf); _bm.makeBasis(_bs, b.up, _bf); _bq.setFromRotationMatrix(_bm); if (b.tip) _bq.multiply(_dq.setFromAxisAngle(_bu.set(0, 0, 1), b.tip));
+    const b = o.b; if (b.ghost && t > b.ghost && !(o.P && overMe(o)) && !B.some(q => { if (q === o) return false; const m = Math.round((q.b.z - b.z) / LP), X = q.b.x - m * DX, Z = q.b.z - m * LP; return Math.hypot(X - b.x, Z - b.z) < 6 && carsMeet([b.x, b.z], [Math.sin(b.yaw), Math.cos(b.yaw)], o.box, o.cg[2], [X, Z], [Math.sin(q.b.yaw), Math.cos(q.b.yaw)], q.box, q.cg[2]); })) b.ghost = 0; _bf.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)).addScaledVector(b.up, -_bf.dot(b.up)).normalize(); _bs.crossVectors(b.up, _bf); _bm.makeBasis(_bs, b.up, _bf); _bq.setFromRotationMatrix(_bm); if (b.tip) _bq.multiply(_dq.setFromAxisAngle(_bu.set(0, 0, 1), b.tip));
     o.far = botFar(o); if (!o.fin && !RACE.over && t > 0 && Math.floor((o.far - lapLine()) / LP) + 1 >= goal) o.fin = t;
     o.f = new Float32Array([t, b.laps, b.x, b.y, b.z, _bq.x, _bq.y, _bq.z, _bq.w, b.vx, b.vy, b.vz, b.w, b.steer, ...b.ext, b.brk, (b.ghost ? 1 : 0) + (b.fire ? 8 : 0) + (b.blown ? 16 : 0), o.fin, 0]); o.fresh = true;
   }
@@ -3734,7 +3794,7 @@ function gates() {
 /* ---------- Main loop ---------- */
 function events() { for (const [k, v] of ev.list) { if (k === 'crash') crash(v); else if (k === 'say') { const s = SAY[v]; if (s) { if (s[0] === 'bad') stats.tips++; say(v === 'drowned' || v === 'flat' ? 'must' : s[0], s[1], 8); } } else sound(k, v); } ev.list.length = 0; }
 function sim(dt) {
-  burn(dt); if (RACE.hold) { RACE.at += rnow() - RACE.hold; RACE.hold = 0; } botTick(dt); raceTick(dt); bank = Math.min(bank + dt, .06); while (bank >= DT) { step(DT); if (S.crazy) crazyStep(DT); time += DT; bank -= DT; } if (C.xBlink > 0) C.xBlink -= dt; stats.t += dt;
+  burn(dt); if (RACE.hold) { RACE.at += rnow() - RACE.hold; RACE.hold = 0; } botTick(dt); raceTick(dt); bank = Math.min(bank + dt, .06); while (bank >= DT) { step(DT); if (S.crazy) crazyStep(DT); time += DT; bank -= DT; } raceSync(); if (C.xBlink > 0) C.xBlink -= dt; stats.t += dt;
   for (const w of C.wh) rut(w, dt); if (C.tl) for (const w of C.tl.wh) rut(w, dt); places(dt); events(); if (!S.crazy) { coach(dt); lessonTick(dt); } gates();
 }
 function visuals(dt) {
