@@ -18,9 +18,15 @@ You need an email address and a free [GitHub](https://github.com/signup) account
 4. **Deploy it.** Choose your GitHub name under **Git account**, tick **Create private Git repository**, leave everything else as it is, and tap **Deploy**. It takes about a minute.
 
    ![Cloudflare's setup page, with Git account, Create private Git repository and Deploy marked](help/2-deploy.jpg)
-5. **Find your server's address.** Cloudflare finishes on a page of technical text, which you can ignore. Tap **Domains** at the top. If the switch beside **Production** is off, turn it on. Leave **Preview** off. Then open the Production address, the one ending in `.workers.dev`.
+5. **Find your server's address.** Cloudflare finishes on a page of technical text, which you can ignore. Tap **Domains** at the top. If the switch beside **Production** is off, turn it on. Leave **Preview** off. The Production address, ending in `.workers.dev`, is your server's address.
 
    ![Cloudflare's Domains page, with the Domains tab, the Production switch and the address marked](help/3-address.jpg)
+
+   A blue **Visit** button then appears. Tap it to open your server's own page.
+
+   ![The same page with Production on and the Visit button marked](help/3-visit.jpg)
+
+   Don't tap **Invite**, which gives someone else access to your Cloudflare account, or **Enable Access**, which would lock your friends out of the race. You invite friends from the game.
 
    A new address can take a few minutes to work. Open it as soon as it does, because the first person there chooses the code.
 6. **Make up your switch code.** Nobody gives you this code. You invent it: six or more characters that only you know. Type it twice and tap **Save the code and turn on**. The page should then say that racing is on.
