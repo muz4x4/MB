@@ -447,7 +447,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.8.3';
+const VERSION = '1.8.4';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -2947,8 +2947,17 @@ function wipe(dt) {
 
 /* ---------- Sound. All made in the browser, no files ---------- */
 let AC, master, snd = null;
+// iPhones mute web games when the phone is on silent, unless the page says it plays media. The Sound slider still turns it down to nothing.
+function loudSpeaker() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older phones keep following the silent switch */ } }
+// A phone call, another app or a locked screen can stop the sound, and iPhones only let a touch start it again. So any touch that ends checks it.
+// Now and then the sound says it is running when its clock has stopped. Stopping and starting it fixes that.
+let clockAt = -1, clockT = 0; const wakeSound = () => {
+  if (!AC || document.hidden || mode !== 'drive') return; const n = performance.now(), again = () => AC.resume().catch(() => {}); if (AC.state !== 'running') { clockAt = -1; return again(); }
+  if (AC.currentTime !== clockAt) { clockAt = AC.currentTime; clockT = n; } else if (n - clockT > 400) { clockAt = -1; AC.suspend().then(again, again); }
+};
+for (const e of ['touchend', 'pointerup', 'click']) addEventListener(e, wakeSound, { capture: true, passive: true });
 function initSound() {
-  if (AC) { AC.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; AC = new X(); AC.onstatechange = () => { if (AC.state === 'interrupted') document.addEventListener('pointerup', () => { if (mode === 'drive' && AC.state !== 'running') AC.resume(); }, { once: true }); }; /* a phone call can stop the sound: the next touch brings it back */ master = AC.createGain(); master.gain.value = S.vol / 100; const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+  if (AC) { AC.resume(); return; } const X = window.AudioContext || window.webkitAudioContext; if (!X) return; loudSpeaker(); AC = new X(); master = AC.createGain(); master.gain.value = S.vol / 100; const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
   const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const N = (type, f, q) => { const s = AC.createBufferSource(); s.buffer = nb; s.loop = true; s.start(0, Math.random()); const b = AC.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = AC.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); return { g: g.gain, f: b.frequency }; };
   const O = (type, dest) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = type; g.gain.value = 0; o.connect(g); g.connect(dest); o.start(); return { f: o.frequency, g: g.gain }; };
@@ -3621,7 +3630,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 raceSetup(); quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
