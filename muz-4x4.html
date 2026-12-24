@@ -417,6 +417,7 @@
   <ol>
     <li>Stop / MENU, at the top, goes to the main menu. Keep driving takes you back to where you were.</li>
     <li>The Auto camera looks down the track. If a wheel spins or lifts, it shows in a small picture. It fills the screen only if you are stuck.</li>
+    <li>The Drone camera, the usual one in Crazy mode, films you like a TV crew. It drifts from side to side, swings wide for bends, drops back when a car comes up behind, comes in beside you when you are slow or in water, and goes round to the front when you stop. Tap Camera for the other views.</li>
     <li>Every track is a loop, so you can keep driving. The bar at the top shows your lap time and your best lap for that track, difficulty and car. A lap with a missed gate doesn't count as a best.</li>
     <li>Track shape: Loop is the short track. Big loop is twice as long, with new bends in the second half. Snake is as long as Big loop and hardly ever goes straight. Best laps are kept for each shape. The map in the top right shows where you are, and your dot leaves the line when you leave the track.</li>
     <li>Race the computer: one to three computer cars, with Easy, Medium or Hard drivers. No race server or internet needed. You pick the track, laps and how crazy, as in a race with friends. Pausing stops the race for everyone. When you finish, any car still going is given the time it was heading for. The computer cars steer around you and each other when there is room.</li>
@@ -470,7 +471,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.13.0';
+const VERSION = '1.14.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 const LIFT = d => ['lift', 'Suspension lift', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n ? n + ' inch' : 'Standard']), d], YES = [[1, 'Yes'], [0, 'No']];
@@ -3298,9 +3299,48 @@ function audio(dt) {
 }
 
 /* ---------- Camera: looks down the track. A struggling wheel gets its own small picture ---------- */
-const CAMS = ['Auto', 'Chase', 'Driver', 'Side', 'Front'];
+const CAMS = ['Auto', 'Chase', 'Driver', 'Side', 'Front', 'Drone'], DRONE = 5;   // Drone is the usual view in Crazy mode, and only there
 const view = { mode: 0, az: 25, el: 2.4, dist: 8.5, tx: 0, ty: .5, tz: 0, focus: -1, credit: [0, 0, 0, 0], dwell: 0, slip: [0, 0, 0, 0], drag: 0, daz: 0, del: 0, dd: 1, yaw: 0, p: V(0, 5, -8), t: V(0, 0, 0), snap: true, look: 0, stuck: 0, wheel: -1, ahead: 0, lead: 0 };
 const FOC = [[-128, 0], [128, 0], [-52, 0], [52, 0]];   // angle round the car for FL, FR, RL, RR
+// The drone: flies the race like a TV crew. It drifts from side to side behind the car, swings wide to show a bend, drops back and up for a car
+// coming from behind, comes down beside the car when it is slow or in water, and round to the front when it stops. The road ahead always stays in view.
+const fly = { t: 0, side: 1, az: 0, va: 0, dist: 9, el: 3, w: .8, stop: 0, wet: 0, look: 0, max: 60, L: 14, tail: 0, front: false };
+function drone(dt) {
+  const v = view, q = fly, R = C.R, sp = C.speed, f = facing(carG.quaternion), hold = RACE.on && rtime() < -2600 && !RACE.fin, go = inp.thr > .05 || inp.rev > .05, still = hold || sp < 1 && !go && !(RACE.on && rtime() < 0);
+  if (v.snap) Object.assign(q, { az: 0, va: 0, dist: 9, el: 3, w: .8, stop: 0, wet: 0, look: 0, tail: 0 }); q.t += dt; q.stop = still ? q.stop + dt : 0; q.front = q.stop > (hold ? .2 : .8);
+  const fast = sstep(8, 30, sp), slow = 1 - sstep(2, 10, sp), back = C.fwd < -1, over = R[4] < .5, straight = f[1] > .3;
+  if (Math.abs(q.az) > 8) q.side = Math.sign(q.az);
+  // Drifting from side to side, leaning towards whichever side is damaged
+  const hurt = clamp(((DMG.worn['side-1'] || 0) - (DMG.worn.side1 || 0)) * 14, -9, 9); let az = (Math.sin(q.t * .33) * .85 + Math.sin(q.t * .81 + 1) * .25) * lerp(30, 17, fast) + hurt, dist = lerp(7.7, 8.6, fast), el = 2.75, urgent = 0;
+  az = lerp(az, q.side * 56, slow * .9); el = lerp(el, 2.1, slow);
+  // Down beside the car for a splash, and a moment before it
+  const zw = C.p[2] + f[1] * sp * .7, pool = sp > 3 && water(C.p[0] + f[0] * sp * .7, zw); if (C.wh.some(w => w.wet > .06) && sp > 2.5 || pool && !pool.sea && soil(pathX(zw), zw) < pool.level - .1) q.wet = 1.5; q.wet = Math.max(0, q.wet - dt); const wet = Math.min(1, q.wet / .5); az = lerp(az, q.side * 54, wet); el = lerp(el, 1.9, wet); dist = lerp(dist, 7.8, wet);
+  // Swing wide so the road round the bend can be seen
+  const zf = C.p[2] + f[1] * (10 + sp * 1.1), bend = straight ? clamp(Math.atan2(pathX(zf) - C.p[0], zf - C.p[2]) - Math.atan2(f[0], f[1]), -.5, .5) : 0; az += bend * 48 * (1 - slow);
+  // A car coming up behind: drop back past it and climb, so both are in the picture
+  let gap = 99, across = 0; for (const o of RACE.cars.values()) { if (!o.P || !o.g.visible) continue; const dx = o.L[0] - C.p[0], dz = o.L[2] - C.p[2], b = -(dx * f[0] + dz * f[1]), a = dx * f[1] - dz * f[0]; if (b > 2.5 && b < gap && Math.abs(a) < 9) { gap = b; across = a; } }
+  q.tail = damp(q.tail, gap < 13 && sp > 3 ? 1 : 0, 1.4, dt); if (gap < 40) q.gap = damp(q.gap || gap, Math.min(gap, 13), 3, dt); if (q.tail > .01) { const k = q.tail * (1 - .75 * wet); dist = lerp(dist, (q.gap || 8) + 6, k); el = lerp(el, 3.4 + (q.gap || 8) * .16, k); az = lerp(az, az * .45 + (across > 0 ? 9 : -9), k); }
+  if (RACE.on && !hold && rtime() < 1500) { az = q.side * 8; el = 3.6; dist = 9.5; urgent = 1; }   // off the start line, straight behind
+  let w = lerp(.86, .28, clamp(Math.abs(q.az) / 58, 0, 1)); if (back) { az = q.side * 14; el = 4.6; dist = 9.5; w = .15; } if (over) { az = q.side * 42; dist = 10; el = 3; w = .2; }
+  if (q.front) { az = q.side * 146; dist = 8.2; el = 1.9; w = 0; urgent = 1; } else if (Math.abs(q.az) > 75) urgent = 1;
+  // Trees and walls: take the widest view that has nothing between it and the car, on this side or the other
+  const place = (a, d) => { const A = (a + v.daz) * Math.PI / 180, bx = -Math.cos(A), sx = -Math.sin(A), cy = Math.cos(v.yaw), sy = Math.sin(v.yaw); return [(sy * bx + cy * sx) * d, (cy * bx - sy * sx) * d]; };
+  const free = (a, near) => { const [ex, ez] = place(a, dist * near * v.dd), l = ex * ex + ez * ez; for (const t of T.near) { if (t.fallen) continue; for (const s of sp > 3 ? [0, .35, .7] : [0]) { const px = t.x - C.p[0] - C.v[0] * s, pz = t.z - C.p[2] - C.v[2] * s, k = clamp((px * ex + pz * ez) / l, .12, 1.1); if (Math.hypot(ex * k - px, ez * k - pz) < t.r + .75) return false; } } return true; };
+  if ((q.look -= dt) < 0) { q.look = .2; q.ok = null; const s = az < 0 ? -1 : 1, m = Math.abs(az); for (const a of q.front ? [az, -az, s * 125, -s * 125, s * 165] : [az, -az, s * m * .7, -s * m * .7, s * m * .4, -s * m * .4, s * m * .15]) { q.near = free(a, 1) ? 1 : m > 25 && free(a, .74) ? .74 : 0; if (q.near) { q.ok = a / (az || 1); break; } } q.ok ??= q.front ? 1 : .1; q.near ||= 1; } az *= q.ok; dist *= q.near;
+  // Fly there smoothly: a spring with a top speed, quicker when it has to be back behind the car
+  const stiff = v.snap ? 0 : urgent ? 3.4 : lerp(1.5, 2.3, Math.max(wet, slow)), top = urgent ? 200 : 60; q.va += ((az - q.az) * stiff * stiff - q.va * 2 * stiff) * dt; q.va = clamp(q.va, -top, top); q.az += q.va * dt; if (!straight && !q.front) q.az = damp(q.az, 0, 2, dt);
+  const r = 1 - Math.exp(-dt * (v.snap ? 1e3 : urgent ? 3 : 1.6)); q.dist = lerp(q.dist, dist, r); q.el = lerp(q.el, el, r); q.w = lerp(q.w, w, r); q.L = lerp(q.L, 11 + sp * .6, r);
+  const wideS = innerWidth / innerHeight, D = q.dist * v.dd * clamp(1.9 / wideS, .92, 1.25), e = place(q.az, D), X = C.p[0] + e[0], Z = C.p[2] + e[1]; let y = C.p[1] - .5 + q.el + v.del * 4; const wp = water(X, Z);
+  for (let k = .25; k <= 1; k += .25) { const g = Math.max(height(C.p[0] + e[0] * k, C.p[2] + e[1] * k), wp ? wp.level : -99) + .45; y = Math.max(y, C.p[1] + (g - C.p[1]) / k * (k < 1 ? .9 : 1)); }
+  for (const o of RACE.cars.values()) if (o.g.visible) { const d = Math.hypot(o.L[0] - X, o.L[2] - Z); if (d < 4.5) y = Math.max(y, o.L[1] + 1 + 2.2 * (1 - sstep(2.6, 4.5, d))); }
+  v.p.set(X, v.snap ? y : damp(v.p.y, y, 5, dt), Z);
+  // Look between the car and the road ahead: mostly the road from behind, half each from the side, all car from the front
+  const u = C.p[0] - pathX(C.p[2]), zz = C.p[2] + f[1] * q.L, ax = straight ? pathX(zz) + clamp(u, -4, 4) * .5 : C.p[0] + f[0] * q.L, az2 = straight ? zz : C.p[2] + f[1] * q.L, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * wideS) * .46, off = k => { const a = Math.atan2(e[0], e[1]) - Math.atan2(X - lerp(C.p[0], ax, k), Z - lerp(C.p[2], az2, k)); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+  let k = q.w * clamp(1 - Math.abs(v.daz) / 60, 0, 1); for (let i = 0; i < 12 && off(k) > half; i++) k *= .85;   // the car never slips off the edge of the picture
+  const tx = lerp(C.p[0], ax, k), tz = lerp(C.p[2], az2, k), ty = lerp(C.p[1] + .1, clamp(soil(ax, az2) - .3, C.p[1] - 4, C.p[1] + 4), k * .8);
+  const s = v.snap ? 1 : 1 - Math.exp(-dt * 7); q.ox = lerp(q.ox || 0, tx - C.p[0], s); q.oz = lerp(q.oz || 0, tz - C.p[2], s); v.lift = v.snap ? ty : damp(v.lift, ty, 3, dt); v.t.set(C.p[0] + q.ox, v.lift, C.p[2] + q.oz);
+  v.snap = false; cam.position.copy(v.p); cam.lookAt(v.t); setFov(lerp(48, 56, clamp(q.w * 1.3, 0, 1)) + 6 * q.tail * (1 - .75 * wet) + Math.min(18, sp * .25));
+}
 function camera(dt) {
   const W = C.wh, v = view; let sum = 0;
   W.forEach((w, i) => { const s = Math.max(Math.abs(w.slip) - .45, 0) * (Math.abs(w.om) > .3 ? 1 : .3); v.slip[i] = damp(v.slip[i], Math.min(s, 6), 3, dt); sum += v.slip[i]; });
@@ -3317,7 +3357,7 @@ function camera(dt) {
   if (CAMS[v.mode] === 'Driver') {
     const e = toW(...CAR.eye), k = v.daz * Math.PI / 180, l = toW(CAR.eye[0] - Math.sin(inp.steer * .25 + k) * 5, CAR.eye[1] - .35 - v.del, Math.cos(k) * 5); cam.position.set(...e); cam.up.set(R[1], R[4], R[7]); cam.lookAt(l[0], l[1], l[2]); setFov(68); v.snap = true; return;
   }
-  cam.up.set(0, 1, 0);
+  cam.up.set(0, 1, 0); if (v.mode === DRONE) { if (S.crazy) return drone(dt); v.mode = 0; }
   let az = 0, el = 4.2, dist = 8.8, tx = 0, ty = .85, tz = .3, ahead = 1, near = CAMS[v.mode];
   if (near === 'Auto') {
     if (C.winch.on || v.anchor) { ahead = 0; az = 58; el = 3.4; dist = 11.5; tz = phone ? 3.2 : 1.7; if (C.winch.on && !phone) { const a = C.winch.side || 0; az = a > 0 ? -58 : 58; } if (C.winch.on && v.focus >= 0 && !C.winch.moving) { az = FOC[v.focus][0]; dist = 6; tz = 1; } }
@@ -3723,7 +3763,7 @@ addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || mode !== 
 addEventListener('keyup', e => { keys[e.code] = false; });
 const hold = (id, k) => { const e = $(id), off = () => { inp[k] = false; e.classList.remove('held'); }; e.addEventListener('pointerdown', q => { if (!C.winch.on) return; inp[k] = true; e.classList.add('held'); e.setPointerCapture(q.pointerId); sound('click'); if (C.winch.burnt) wrong('wb', 'The winch motor is burnt out.', 3); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) e.addEventListener(n, off); };
 hold('wIn', 'wIn'); hold('wOut', 'wOut');
-function nextCam() { view.mode = (view.mode + 1) % CAMS.length; view.daz = view.del = 0; view.snap = true; }
+function nextCam() { view.mode = (view.mode + 1) % (S.crazy ? CAMS.length : DRONE); view.daz = view.del = 0; view.snap = true; }
 const click = (id, f) => $(id).addEventListener('click', f);
 // Browsers only send a click for a finger that is alone on the screen, so a held pedal would switch every other button off.
 // In the driving view, buttons work when the finger lands. Elsewhere, they still work if another finger is down.
@@ -3825,7 +3865,7 @@ function syncRows(msg) {
   $('menuNote').textContent = msg || (store.bad ? 'Some saved data could not be read. It has been left alone, and nothing will be written over it.' : S.parts.length > 1 ? `You will drive ${S.parts.map(k => TERRAINS[k].name).join(', then ')}.` : brief(TERRAINS[S.parts[0]])) + ' Version ' + VERSION + '.';
 }
 $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $('diff').onchange = () => loadTrack();
-$('crazyOn').onchange = e => { S.crazy = e.target.checked; save(); newCar(); if (trackKey() !== built) loadTrack(); layout(); syncRows(S.crazy ? `Crazy mode is on. Thumb on green to go and on red to brake, then reverse. Steer with the arrows, or turn on Tilt to steer. For an easy drive, set How crazy to Easy. Nothing here is how a real car drives${S.trailer ? ', and the trailer stays home' : ''}.` : ''); }; $('towOn').onchange = e => { S.trailer = e.target.checked; save(); touch(); newCar(); syncRows(); }; for (const id of ['tiltOn', 'tiltOn2', 'rcTilt']) $(id).onchange = e => { const on = e.target.checked; S[S.crazy ? 'crazyTilt' : 'tilt'] = on; save(); tiltLive = true; if (on) startTilt().then(centreTilt); layout(); syncRows(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
+$('crazyOn').onchange = e => { S.crazy = e.target.checked; view.mode = S.crazy ? DRONE : 0; save(); newCar(); if (trackKey() !== built) loadTrack(); layout(); syncRows(S.crazy ? `Crazy mode is on. Thumb on green to go and on red to brake, then reverse. Steer with the arrows, or turn on Tilt to steer. For an easy drive, set How crazy to Easy. Nothing here is how a real car drives${S.trailer ? ', and the trailer stays home' : ''}.` : ''); }; $('towOn').onchange = e => { S.trailer = e.target.checked; save(); touch(); newCar(); syncRows(); }; for (const id of ['tiltOn', 'tiltOn2', 'rcTilt']) $(id).onchange = e => { const on = e.target.checked; S[S.crazy ? 'crazyTilt' : 'tilt'] = on; save(); tiltLive = true; if (on) startTilt().then(centreTilt); layout(); syncRows(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
 $('gfx').oninput = () => { $('gfxTxt').textContent = GFX[+$('gfx').value]; }; $('gfx').onchange = () => { S.gfx = +$('gfx').value; save(); quality(); for (const t of T.trees) t.fall = 0; drawWorld(); poseCar(); syncRows(); }; $('fpsOn').onchange = e => { S.fps = e.target.checked; save(); syncRows(); };
 $('steerSens').oninput = () => { S.steerSens = +$('steerSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
 click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { $('keepBtn').hidden = true; newCar(); open('menu'); });
@@ -3839,7 +3879,7 @@ let built = ''; const trackKey = () => S.parts.join() + S.level + S.shape + (eas
 function loadTrack(force) {
   $('keepBtn').hidden = true; repair(true); slowMo = fire = blown = tipT = rebuild = 0; wreckUI();
   const k = trackKey(); if (k !== built || force) { buildScene(S.parts, S.level, S.shape, easy()); drawWorld(); built = k; }
-  enter(T.segs[0]); C.winch = null; C.knocks = 0; time = 0; resetCar(pathX(0) + lane(), 0); near(); for (const w of C.wh) w.om = 0; cleanCar(); dirtCol.value.setRGB(...T.def.dirt, THREE.SRGBColorSpace); P.life.fill(0); wip.on = 0; wip.t = 0; view.snap = true; view.focus = -1; view.credit.fill(0); view.yaw = 0; view.mode = 0;
+  enter(T.segs[0]); C.winch = null; C.knocks = 0; time = 0; resetCar(pathX(0) + lane(), 0); near(); for (const w of C.wh) w.om = 0; cleanCar(); dirtCol.value.setRGB(...T.def.dirt, THREE.SRGBColorSpace); P.life.fill(0); wip.on = 0; wip.t = 0; view.snap = true; view.focus = -1; view.credit.fill(0); view.yaw = 0; view.mode = S.crazy ? DRONE : 0;
   Object.assign(stats, { lap: 0, lapT: 0, lapE: 0, lapM: 0, t: 0, tips: 0, spin: 0, resets: 0, missed: 0, next: 0, last: -1 }); for (const q in cool) delete cool[q]; for (const q in held) delete held[q]; gateMeshes.forEach((g, i) => { if (i < T.gates.length - 1) g.userData.mat.color.set('#ffb02e'); });
 }
 /* Backup, restore and updates. A restore replaces everything, and warns when this device holds newer data. */
@@ -3961,7 +4001,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 raceSetup(); quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { fly, layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
