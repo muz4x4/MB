@@ -488,7 +488,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.17.0';
+const VERSION = '1.18.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -611,7 +611,7 @@ for (const m in CARS) { const c = CARS[m]; c.std = { track: c.track, rim: c.rim,
 function fitTyres() { const c = CAR, b = c.std, t = c.spec[1], g = FIT.tyre / t[3], k = Math.max(1, FIT.tyre / t.big); c.size = g; c.tyreWidth = b.tyreWidth * (g > 1 ? g : Math.sqrt(g)); c.rim = g > 1 ? b.rim * (1 + (g - 1) * .55) : Math.min(b.rim, FIT.tyre * .0127 * .68); c.track = b.track + (k > 1 ? (c.tyreWidth - b.tyreWidth * t.big / t[3]) * 2.4 : 0); c.diff = b.diff * k; c.brakes = b.brakes.map(q => q * k); c.wi = 4.5 * k * k; c.box = [Math.max(b.box[0], c.track / 2 + c.tyreWidth * .3), b.box[1], b.box[2]]; }
 function useCar() { CAR = CARS[S.model]; FIT = fitOf(S, S.model); fitTyres(); Object.assign(CG, CAR.cg); Object.assign(FAIR, CAR.fair); }
 useCar();
-const tows = () => S.trailer && !S.crazy && !CAR.road;   // the camper is far over what the two road cars may tow
+const tows = () => S.trailer && !CAR.road;   // the camper is far over what the two road cars may tow. It also stays out of races
 let keepS = null, paintCol = null;   // in a race: this device's own settings, kept safe, and the colour chosen for the car
 const save = () => store.write(KEY, keepS ? { ...S, ...keepS } : S);
 // Best lap times, for each track, difficulty, mode and car
@@ -1176,7 +1176,8 @@ function crazyStep(dt) {
   const spin = boost > .5 && on > .2 && vf > -3 ? clamp((boost - .5) / .4, 0, 1) * clamp(1.25 - vf / ((sealed ? 15 : 19) * (.5 + .5 * power) * (.6 + .4 / grips)), 0, 1) * (ez ? .45 : 1) : 0; if (C.spin < .05) { C.kick = (Math.random() < .5 ? -1 : 1) * (.5 + .5 * Math.random()); C.kickT = 0; } C.kickT += dt; C.spin = lerp(C.spin, spin, 1 - Math.exp(-dt * (spin > C.spin ? 9 : 3.5)));
   const loose = C.spin, rear = CAR.frontShare === 1 ? .4 : 1; C.slick = slide ? .25 : 1 - .7 * loose; if (loose > .05) C.wh.forEach(q => { if (q.contact && (q.front ? CAR.frontShare > .4 && !CAR.part : CAR.frontShare < 1)) q.ang += loose * 34 * dt; });
   const swing = rear * (1 - sstep(.45, .9, Math.abs(C.beta || 0))) * (clamp(tilt * 4, -1, 1) + C.kick * .8 * Math.cos(C.kickT * 2.4));   // which way the nose swings
-  let a = 0; if (boost) a += (1 - .45 * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
+  const tow = C.tl && !C.tl.free ? 1 + C.tl.kg / CAR.mass : 1;   // in Crazy mode the trailer's weight doesn't cost speed
+  let a = 0; if (boost) a += tow * (1 - .45 * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
   const dz = Math.min(1, C.daze = Math.max(0, (C.daze || 0) - dt)), roll = S.damage && lesson < 0, over = R[4] < .35; if (over && roll) a = 0;
   // Sideways grip: sealed road holds best, dirt lets the car drift, and sand and mud let it slide
   const soft = (C.wh[0].soft + C.wh[1].soft + C.wh[2].soft + C.wh[3].soft) / 4, wet = C.wh.some(q => q.wet > .05) ? .7 : 0, road = sealed, bite = Math.min(9, (road ? 4.4 : 3.3 - 2.4 * Math.min(soft, .7) - (T.key === 'mud' ? .7 : wet)) * hold) * (1 - .3 * Math.abs(inp.steer)) * grips * (slide ? .06 : 1 - .78 * loose), was = C.bite || bite; C.bite = lerp(was, bite, 1 - Math.exp(-dt * 5)); C.skid = on > .4 ? Math.abs(vs) : 0; C.sealed = road; if (C.skid > trip * (hb ? 2 : 1) && dz < .1 && !over) slideOver(dt, vs, s, trip, bite - was);
@@ -1262,7 +1263,7 @@ let time = 0;
 const TOW = {
   ball: [0, .52, 2.65], track: 1.60, r: .395, wheel: 48, rest: .395, spring: 62000, damper: 5200, bump: .13, droop: .13, brake: 2600,
   hitch: { sahara: [0, .52, -2.80], patrol: [0, .52, -2.72], ranger: [0, .52, -2.98] },
-  hull: [[.5, .52, .9], [-.5, .52, .9], [0, .46, 1.9], [0, .48, 0], [.8, .60, -.85], [-.8, .60, -.85], [.9, .78, 1.7], [-.9, .78, 1.7], [.9, 1.3, -.85], [-.9, 1.3, -.85], [.72, 2.2, -.7], [-.72, 2.2, -.7], [.72, 2.2, 1.9], [-.72, 2.2, 1.9]],
+  hull: [[.5, .52, .9], [-.5, .52, .9], [0, .46, 1.9], [0, .48, 0], [.8, .60, -.85], [-.8, .60, -.85], [.9, .78, 1.7], [-.9, .78, 1.7], [.9, 1.3, -.85], [-.9, 1.3, -.85], [.72, 2.2, -.7], [-.72, 2.2, -.7], [.72, 2.2, 1.2], [-.72, 2.2, 1.2]],
   nose: [[.9, .62, 1.72], [-.9, .62, 1.72], [.5, .62, 2.15], [-.5, .62, 2.15]],   // corners that meet the back of the car in a jackknife
   half: .92, front: 2.15, back: .98,
 };
@@ -1286,17 +1287,34 @@ function rotB(B) {
 function toB(B, x, y, z) { const R = B.R; x -= B.cg[0]; y -= B.cg[1]; z -= B.cg[2]; return [B.p[0] + R[0] * x + R[1] * y + R[2] * z, B.p[1] + R[3] * x + R[4] * y + R[5] * z, B.p[2] + R[6] * x + R[7] * y + R[8] * z]; }
 function pushB(B, fx, fy, fz, P) { const a = P[0] - B.p[0], b = P[1] - B.p[1], c = P[2] - B.p[2], F = B.F, M = B.M; F[0] += fx; F[1] += fy; F[2] += fz; M[0] += b * fz - c * fy; M[1] += c * fx - a * fz; M[2] += a * fy - b * fx; }
 function velB(B, P) { const a = P[0] - B.p[0], b = P[1] - B.p[1], c = P[2] - B.p[2], w = B.w, v = B.v; return [v[0] + w[1] * c - w[2] * b, v[1] + w[2] * a - w[0] * c, v[2] + w[0] * b - w[1] * a]; }
+function unhitch() { const B = C.tl; if (!B || B.free || !S.crazy) return; B.free = true; ev.push('hit', 1); ev.push('say', 'tlOff'); }
+// The car meeting a trailer that has broken off: both are treated as a row of balls, and the lighter one moves more
+function meetLoose(B, dt) {
+  B.bump = Math.max(0, (B.bump || 0) - dt); if (Math.hypot(B.p[0] - C.p[0], B.p[2] - C.p[2]) > 6) return;
+  for (const a of [1.5, 0, -1.5]) for (const b of [-.1, 1.3]) {
+    const P = toW(0, .1, a), T2 = toB(B, 0, 1, b), dx = T2[0] - P[0], dz = T2[2] - P[2], l = Math.hypot(dx, dz) || 1, pen = 1.85 - l; if (pen <= 0 || Math.abs(T2[1] - P[1]) > 1.8) continue;
+    const n = [dx / l, dz / l], v = velAt(P), w = velB(B, T2), rel = (v[0] - w[0]) * n[0] + (v[2] - w[2]) * n[1], N = clamp(160000 * Math.min(pen, .5) + 9000 * rel, 0, 120000); pushB(B, n[0] * N, 0, n[1] * N, T2); push(-n[0] * N, 0, -n[1] * N, P);
+    if (rel > 3 && !B.bump) { B.bump = 1; const lx = C.R[0] * n[0] + C.R[6] * n[1], lz = C.R[2] * n[0] + C.R[8] * n[1]; ev.push('crash', Math.abs(lz) > Math.abs(lx) ? { p: [0, .1, Math.sign(lz) * 2.2], n: [0, 0, -Math.sign(lz)], v: rel, r: .5 } : { p: [Math.sign(lx) * .9, .1, a], n: [-Math.sign(lx), 0, 0], v: rel, r: .5 }); }
+  }
+}
 function trailerStep(dt) {
   const B = C.tl; rotB(B); const R = B.R, U = [R[1], R[4], R[7]], Fw = [R[2], R[5], R[8]], Lf = [R[0], R[3], R[6]];
   B.F[0] = 0; B.F[1] = -B.m * G; B.F[2] = 0; B.M[0] = B.M[1] = B.M[2] = 0; B.belly = 0;
 
   // The ball: a stiff joint that is free to turn. What it does to the trailer, it does to the car in reverse.
-  const h = toW(0, TOW.ball[1] - ballDrop(), TOW.hitch[S.model][2]), b = toB(B, ...TOW.ball), vh = velAt(h), vb = velB(B, b), J = [0, 0, 0];
+  if (S.crazy) {
+    // In Crazy mode it gets some help to stay up, more on Easy, and the hitch breaks when it has rolled and is being dragged along
+    if (R[4] > .35) { const k = easy() ? 90000 : inp.hb ? 9000 : 45000, d = easy() ? 14000 : inp.hb ? 1500 : 6000, r = B.w[0] * Fw[0] + B.w[1] * Fw[1] + B.w[2] * Fw[2]; B.M[0] += -U[2] * k - Fw[0] * r * d; B.M[2] += U[0] * k - Fw[2] * r * d; B.over = 0; } else if (!B.free && (B.over = (B.over || 0) + dt) > .9 && C.speed > 1.5) unhitch();
+    if (B.free) { const n = B.p[2] - C.p[2] > LP / 2 ? -1 : C.p[2] - B.p[2] > LP / 2 ? 1 : 0; if (n) { const m = [n * DX, n * DY, n * LP]; for (const P of [B.p, ...B.wh.flatMap(w => [w.P, w.hub])]) for (let i = 0; i < 3; i++) P[i] += m[i]; } meetLoose(B, dt); }   // left behind, it waits for the car to come round again
+  }
+  if (!B.free) { const h = toW(0, TOW.ball[1] - ballDrop(), TOW.hitch[S.model][2]), b = toB(B, ...TOW.ball), vh = velAt(h), vb = velB(B, b), J = [0, 0, 0];
   for (let i = 0; i < 3; i++) J[i] = (h[i] - b[i]) * 520000 + (vh[i] - vb[i]) * 11000;
-  pushB(B, ...J, b); push(-J[0], -J[1], -J[2], h);
+  pushB(B, ...J, b); if (S.crazy && !inp.hb) { const s = .5 * (J[0] * C.R[0] + J[1] * C.R[3] + J[2] * C.R[6]); push(-J[0] + s * C.R[0], -J[1] + s * C.R[3], -J[2] + s * C.R[6], h); } else push(-J[0], -J[1], -J[2], h);   // the sideways pull on the car is halved in Crazy mode, or it could not be held at 200 km/h
   B.pushing = damp(B.pushing, -(J[0] * C.R[2] + J[1] * C.R[5] + J[2] * C.R[8]), 4, dt);   // + when the trailer shoves the car forward
   const old = B.angle, ya = Math.atan2(R[2], R[8]) - Math.atan2(C.R[2], C.R[8]); B.angle = Math.atan2(Math.sin(ya), Math.cos(ya)); B.rate = (B.angle - old) / dt;
-  B.sway = damp(B.sway, C.speed > 14 ? Math.abs(B.rate) : 0, .8, dt);
+  // Crazy mode takes the edge off the sway, so it can be towed fast, and straightens it out of a jackknife. Not with the handbrake on
+  if (S.crazy && !inp.hb && C.fwd > 2) B.M[1] -= clamp(B.angle, -1, 1) * (easy() ? 60000 : 30000) * clamp((C.speed - 2) / 18, 0, 3) + (B.w[1] - C.w[1]) * (easy() ? 18000 : 14000) * Math.max(1, C.speed / 20);
+  B.sway = damp(B.sway, C.speed > 14 ? Math.abs(B.rate) : 0, .8, dt); } else B.pushing = B.angle = B.rate = B.sway = 0;
 
   for (const w of B.wh) {
     const c = toB(B, w.x, w.ext, w.z), air = clamp((ROADPSI - C.psi) / 22, -.4, 1.35); w.hub = c; let best = 0, bd = null, bp = null, Fu = 0;
@@ -1313,18 +1331,18 @@ function trailerStep(dt) {
       const N = clamp((95000 + 6000 * C.psi) * Math.min(best, .16) - 2400 * (v[0] * nx + v[1] * ny + v[2] * nz), 0, 60000), k = Fw[0] * nx + Fw[1] * ny + Fw[2] * nz;
       let tx = Fw[0] - nx * k, ty = Fw[1] - ny * k, tz = Fw[2] - nz * k; l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx;
       const vt = v[0] * tx + v[1] * ty + v[2] * tz, vs = v[0] * sx + v[1] * sy + v[2] * sz, sl = w.om * TOW.r - vt, as = Math.abs(sl), pool = water(P[0], P[2]); w.wet = pool ? Math.max(0, waveY(pool, P[0], P[2], time) - P[1]) : 0;
-      const mu = surfaceGrip(as, rock, w.wet) * (1 + .20 * air), base = soft * (.185 - .130 * Math.min(air, 1)) * clamp(N / 7200, .3, 1.8);
+      w.side = Math.abs(vs); const mu = surfaceGrip(as, rock, w.wet) * (1 + .20 * air) * (S.crazy ? easy() ? .95 : .75 : 1), base = soft * (.185 - .130 * Math.min(air, 1)) * clamp(N / 7200, .3, 1.8);
       w.sink = clamp(w.sink - (w.sink - base) * (Math.abs(vt) / .55 + .02) * dt, 0, .34 * Math.min(1, soft * 2));
-      const res = N * (.014 + .003 * air + 1.75 * w.sink), kb = 190000, roll = Math.max(Math.abs(w.om * TOW.r), Math.abs(vt));
+      const res = N * (.014 + .003 * air + 1.75 * w.sink) * (S.crazy ? .35 : 1), kb = 190000, roll = Math.max(Math.abs(w.om * TOW.r), Math.abs(vt));
       w.zx += (sl - roll * w.zx / .26) * dt; w.zy += (-vs - roll * w.zy / .26) * dt; let X = kb * w.zx + 1300 * sl, Y = kb * w.zy - 1300 * vs; const cap = mu * N, mag = Math.hypot(X, Y);
       if (mag > cap) { const q = cap / mag, zc = cap / kb; X *= q; Y *= q; w.zx = clamp(w.zx * q, -zc, zc); w.zy = clamp(w.zy * q, -zc, zc); }
       const D = -Math.tanh(vt / .12) * res, ax = N * nx + (X + D) * tx + Y * sx, ay = N * ny + (X + D) * ty + Y * sy, az = N * nz + (X + D) * tz + Y * sz; fx = X; w.N = N; w.slip = sl; w.soft = soft; w.rock = rock; w.P = P;
       Fu = ax * U[0] + ay * U[1] + az * U[2]; pushB(B, ax - Fu * U[0], ay - Fu * U[1], az - Fu * U[2], P);
-    } else { w.N = 0; w.zx = w.zy = 0; w.slip = 0; w.wet = 0; w.sink = damp(w.sink, 0, 1, dt); }
+    } else { w.N = 0; w.side = 0; w.zx = w.zy = 0; w.slip = 0; w.wet = 0; w.sink = damp(w.sink, 0, 1, dt); }
     // Independent suspension, and electric brakes that work with the car's pedal
     const z = w.ext - TOW.rest, N0 = B.m * G * (1 - B.cg[2] / TOW.ball[2]) / 2; let Fs = N0 + TOW.spring * z + TOW.damper * w.ev; if (z > TOW.bump) Fs += (z - TOW.bump) * 380000; Fs = Math.max(Fs, 0); pushB(B, Fs * U[0], Fs * U[1], Fs * U[2], c);
     w.ev = clamp(w.ev + (Fu - Fs - TOW.wheel * G * U[1]) / TOW.wheel * dt, -4, 4); w.ext += w.ev * dt; if (w.ext < TOW.rest - TOW.droop) { w.ext = TOW.rest - TOW.droop; w.ev = Math.max(0, w.ev); }
-    w.om -= fx * TOW.r / 2.4 * dt; const br = C.bat > 5 ? inp.brk * TOW.brake : 0, mb = br / 2.4 * dt; w.om = Math.abs(w.om) <= mb ? 0 : w.om - Math.sign(w.om) * mb; w.ang += w.om * dt;
+    w.om -= fx * TOW.r / 2.4 * dt; const br = B.free ? TOW.brake : S.crazy && inp.hb ? TOW.brake * 2.5 : C.bat > 5 ? inp.brk * TOW.brake : 0, mb = br / 2.4 * dt; w.om = Math.abs(w.om) <= mb ? 0 : w.om - Math.sign(w.om) * mb; w.ang += w.om * dt;
   }
 
   // Trailer body on the ground, against trees, and against the back of the car
@@ -1339,7 +1357,7 @@ function trailerStep(dt) {
     pushB(B, wx * N - v[0] * 700, 0, wz * N - v[2] * 700, P); B.tree = .4; if (vn < -.5) { knock(-vn); ev.push('say', 'tlTree'); }
   }
   B.tree = Math.max(0, (B.tree || 0) - dt); B.touch = false;
-  for (const q of TOW.nose) {
+  if (!B.free) for (const q of TOW.nose) {
     const P = toB(B, ...q), dx = P[0] - C.p[0], dy = P[1] - C.p[1], dz = P[2] - C.p[2], lx = C.R[0] * dx + C.R[3] * dy + C.R[6] * dz, lz = C.R[2] * dx + C.R[5] * dy + C.R[8] * dz + CG[2], pen = lz - (TOW.hitch[S.model][2] + .10); if (pen <= 0 || Math.abs(lx) > 1.05) continue;
     B.touch = true; const va = velAt(P), v = velB(B, P), rel = (v[0] - va[0]) * C.R[2] + (v[2] - va[2]) * C.R[8], N = clamp(260000 * Math.min(pen, .3) + 9000 * rel, 0, 90000), nx = -C.R[2] * N, ny = -C.R[5] * N, nz = -C.R[8] * N;
     pushB(B, nx, ny, nz, P); push(-nx, -ny, -nz, P); if (B.jack <= 0 && N > 2500) { knock(1.2); ev.push('say', 'jack'); B.jack = 6; }
@@ -1735,7 +1753,7 @@ const MAT = {
   paint: dirty(new THREE.MeshPhysicalMaterial({ color: '#f1f2ef', roughness: .34, metalness: .0, clearcoat: .8, clearcoatRoughness: .08, side: THREE.DoubleSide })),
   hurt: dirty(new THREE.MeshPhysicalMaterial({ color: '#f1f2ef', clearcoatRoughness: .08, side: THREE.DoubleSide, vertexColors: true })),   // paint that has been scraped
   glass: dirty(std({ color: '#0b0f11', roughness: .06, metalness: .1, transparent: true, opacity: .86, envMapIntensity: 1.8 })),
-  black: dirty(std({ color: '#17191a', roughness: .62 })), steel: dirty(std({ color: '#1d1f21', roughness: .42, metalness: .35 })), chrome: dirty(std({ color: '#d5d9da', roughness: .16, metalness: 1 })),
+  black: dirty(std({ color: '#17191a', roughness: .62 })), steel: dirty(std({ color: '#1d1f21', roughness: .42, metalness: .35 })), chrome: dirty(std({ color: '#d5d9da', roughness: .16, metalness: 1 })), bright: dirty(std({ color: '#cdd2d5', roughness: .24, metalness: .45 })), milky: std({ color: '#f2f3f2', roughness: .35, metalness: .1 }),
   lens: dirty(std({ color: '#59646a', roughness: .10, metalness: .55, envMapIntensity: 1.6 })), head: dirty(std({ color: '#eef4f6', roughness: .08, metalness: .25, emissive: '#cfe0ea', emissiveIntensity: .35 })), tail: dirty(std({ color: '#a3120e', roughness: .22, emissive: '#ff0803', emissiveIntensity: .12 })),
   yellow: dirty(std({ color: '#e0b400', roughness: .5 })), orange: std({ color: '#d9541e', roughness: .8 }), swag: std({ color: '#3f4a44', roughness: .95 }), strap: std({ color: '#2f62b8', roughness: .8 }), oval: std({ color: '#14315f', roughness: .3, metalness: .3 }),
   canvas: dirty(std({ color: '#26282a', roughness: .93 })), rubber: dirty(std({ color: '#141516', roughness: .78 })), bag: dirty(std({ color: '#3b3a38', roughness: .95 })), badge: std({ color: '#c9cdcf', roughness: .2, metalness: 1 }),
@@ -1749,7 +1767,9 @@ let parts = {}, wipers = [], steerWheel, rope, plateMats = [];
 // FIX, when set, moves and scales a shared part to suit the car being built.
 let PART = ''; const as = (name, f) => { PART = name; f(); PART = ''; };   // pieces added inside as() can come off in a crash
 let FIX = null; const fixed = (sx, dy, dz, f) => { FIX = new THREE.Matrix4().makeScale(sx, 1, 1).setPosition(0, dy, dz); f(); FIX = null; };
-const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); if (FIX) g.applyMatrix4(FIX); const k = PART ? PART + ' ' + m : m; (parts[k] = parts[k] || []).push(g); };
+// Turn a panel to face out from the car. A panel facing in shades itself, so one side of the car would look dull in full sun
+const outward = g => { const p = g.attributes.position, n = g.attributes.normal, x = g.index.array; let s = 0; for (let i = 0; i < p.count; i++) s += n.getX(i) * p.getX(i) + n.getY(i) * (p.getY(i) - .95) + n.getZ(i) * (p.getZ(i) - clamp(p.getZ(i), -1.9, 1.6)); if (s >= 0) return; for (let i = 0; i < n.array.length; i++) n.array[i] *= -1; for (let i = 0; i < x.length; i += 3) { const t = x[i]; x[i] = x[i + 1]; x[i + 1] = t; } };
+const add = (m, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); if (FIX) g.applyMatrix4(FIX); if ((m === 'paint' || m === 'body') && g.isSheet && !CAR.road) outward(g); const k = PART ? PART + ' ' + m : m; (parts[k] = parts[k] || []).push(g); };
 const both = (m, f, x, y, z, rx = 0, ry = 0, rz = 0) => { add(m, f(), x, y, z, rx, ry, rz); add(m, f(), -x, y, z, rx, -ry, -rz); };
 const twin = (m, pts, ...o) => { add(m, pipe(pts, ...o)); add(m, pipe(pts.map(p => [-p[0], p[1], p[2]]), ...o)); };   // a tube and its mirror image
 const box = (w, h, d, r = .02) => { const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; r = Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001); s.moveTo(-w / 2 + r, -h / 2 + r); s.lineTo(w / 2 - r, -h / 2 + r); s.lineTo(w / 2 - r, h / 2 - r); s.lineTo(-w / 2 + r, h / 2 - r); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelEnabled: r > 0, bevelSize: r, bevelThickness: r, bevelSegments: 2 }); g.translate(0, 0, -d / 2 + r); return g; };
@@ -1760,13 +1780,16 @@ function sheet(nu, nv, fn, keep) {
   if (COARSE < 1) { if (nu > 3) nu = Math.max(3, Math.round(nu * COARSE)); if (nv > 3) nv = Math.max(3, Math.round(nv * COARSE)); }
   const p = [], uv = [], ix = []; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { p.push(...fn(i / nu, j / nv)); uv.push(i / nu, j / nv); }
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; if (keep && !keep(i / nu, j / nv, 1 / nu, 1 / nv)) continue; ix.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); g.isSheet = true; return g;
 }
 const p2 = (v, e) => Math.pow(clamp(v, 0, 1), e);
 // The lines of each body: nose, tail, cowl and belt positions, wheel arches, windscreen, and its width and height along the car.
+const turnIn = (d, k = 1) => { const [z, x] = SHAPES.sahara.round, t = clamp(d / z, 0, 1); return x * k * (1 - Math.sqrt(1 - (1 - t) ** 2)); };   // how far a rounded corner has come in, d along the car from the back
 const SHAPES = {
-  sahara: { ZN: 2.30, ZT: -2.60, doors: [.80, -.24, -1.10], COWL: .98, BELT: 1.235, ARCH: .50, AX: [1.425, -1.425], AY: .43, flare: .022, tuck: .945, rz: [-2.3, .22], WS: { w0: .80, w1: .675, y0: 1.255, y1: 1.79, z0: 1.0, z1: .27 }, plates: [[.495, 2.548], [.80, -2.645]],
-    plan: z => .975 - .15 * p2((z - 1.55) / .75, 2.4) - .09 * p2((-z - 2.0) / .6, 2.5), nose: [1.235, 1.09, 1.5], roofW: z => .765 - .05 * p2((z + .1) / .4, 2) - .02 * clamp((-z - 1.6) / .8, 0, 1), roofY: z => 1.80 + .055 * (1 - Math.pow((z + .95) / 1.35, 2) * .75) },
+  // The 2016 shape. tail(y) is where the back slopes to at each height, and round is how the corners turn: how far along the car, and how far in
+  sahara: { ZN: 2.30, ZT: -2.60, doors: [.76, -.32, -1.31], COWL: .98, BELT: 1.285, ARCH: .50, AX: [1.425, -1.425], AY: .43, flare: .022, tuck: .950, lean: 1.45, rz: [-2.3, .22], WS: { w0: .80, w1: .675, y0: 1.292, y1: 1.79, z0: 1.0, z1: .27 }, plates: [[.495, 2.548], [.895, -2.652]],
+    round: [.26, .20], tail: y => -2.60 + .24 * Math.pow(clamp((y - 1.285) / .53, 0, 1), 1.15),
+    plan: z => .975 - .15 * p2((z - 1.55) / .75, 2.4) - .02 * p2((-z - 1.5) / 1.1, 2) - turnIn(z + 2.60), nose: [1.275, 1.10, 1.5], roofW: z => .755 - .05 * p2((z + .1) / .4, 2) - .035 * clamp((-z - 1.2) / 1.2, 0, 1), roofY: z => 1.80 + .055 * (1 - Math.pow((z + .95) / 1.35, 2) * .75) },
   patrol: { ZN: 2.14, ZT: -2.44, doors: [.80, -.235, -1.16], COWL: .92, BELT: 1.225, ARCH: .475, AX: [1.485, -1.485], AY: .42, flare: .050, tuck: .965, rz: [-2.38, .32], WS: { w0: .765, w1: .69, y0: 1.245, y1: 1.785, z0: .94, z1: .36 }, plates: [[.655, 2.422], [.60, -2.604]],
     plan: z => .905 - .055 * p2((z - 1.7) / .44, 2.6) - .03 * p2((-z - 2.1) / .34, 2.5), nose: [1.225, 1.135, 1.3], roofW: z => .755 - .03 * p2((z + .1) / .5, 2), roofY: z => 1.80 + .040 * (1 - Math.pow((z + 1.0) / 1.4, 2) * .7) },
   ranger: { ZN: 2.32, ZT: -2.74, doors: [.87, -.20, -1.04], COWL: 1.04, BELT: 1.235, ARCH: .485, AX: [1.61, -1.61], AY: .42, flare: .040, tuck: .95, rz: [-1.10, .30], WS: { w0: .765, w1: .655, y0: 1.255, y1: 1.755, z0: 1.06, z1: .32 }, plates: [[.505, 2.578], [.745, -2.768]],
@@ -1778,7 +1801,7 @@ let ZN, ZT, COWL, BELT, ARCH, AX, AY, WS, SH, plan, roofW, roofY;
 function setShape() { SH = SHAPES[S.model]; ({ ZN, ZT, COWL, BELT, ARCH, AX, AY, WS, plan, roofW, roofY } = SH); }
 const top = z => z > COWL ? lerp(SH.nose[0], SH.nose[1], Math.pow((z - COWL) / (ZN - COWL), SH.nose[2])) : BELT;
 const sideX = (z, y) => { const t = clamp((y - .42) / (top(z) - .42), 0, 1), fl = AX.reduce((m, a) => Math.max(m, Math.exp(-(((Math.hypot(z - a, y - AY) - ARCH - .03) / .10) ** 2))), 0); return plan(z) * (.955 + .055 * Math.sin(Math.min(t * 1.25, 1) * Math.PI * .5) - .055 * Math.pow(Math.max(0, (t - .82) / .18), 2)) + .012 * Math.exp(-(((t - .70) / .05) ** 2)) + SH.flare * fl; };
-const cabX = (z, y) => { const t = clamp((y - BELT) / (roofY(clamp(z, ...SH.rz)) - .03 - BELT), 0, 1); return lerp(plan(clamp(z, ZT, .9)) * SH.tuck, roofW(clamp(z, ...SH.rz)), Math.pow(t, 1.15)); };
+const cabX = (z, y) => { if (SH.tail) { const t = clamp((y - BELT) / (roofY(clamp(z, ...SH.rz)) - .03 - BELT), 0, 1), q = Math.max(z, -2.2); return lerp(plan(Math.min(q, .9)) * SH.tuck, roofW(clamp(z, ...SH.rz)), Math.pow(t, SH.lean)) - turnIn(z - SH.tail(y), 1 - .25 * t); } const t = clamp((y - BELT) / (roofY(clamp(z, ...SH.rz)) - .03 - BELT), 0, 1); return lerp(plan(clamp(z, ZT, .9)) * SH.tuck, roofW(clamp(z, ...SH.rz)), Math.pow(t, 1.15)); };
 // A folded steel bar: a rounded box section carried round a path given from the centre to one end, then mirrored.
 function bar(half, y0, y1, depth) {
   const pts = [...half.slice(1).reverse().map(p => [-p[0], p[1]]), ...half].map(p => V(p[0], 0, p[1])), c = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', .42), f = Math.sign(half[0][1]), h = y1 - y0, sec = [[0, .12], [0, .84], [.10, 1], [.9, 1], [1, .9], [1, .1], [.9, 0], [.16, 0], [0, .12]], t = new THREE.Vector3(), g = [];
@@ -1791,7 +1814,7 @@ function plateTexture() {
 // Shared parts, placed for the Sahara. fixed() moves them to suit the others.
 function lowerBody() {
   // Lower body sides, with arches trimmed to a clean circle
-  const cuts = [ZT, ZT + .06, SH.doors[2], SH.doors[1], SH.doors[0], ZN - .16, ZN], grid = []; cuts.slice(1).forEach((z, i) => { const n = Math.max(1, Math.round((z - cuts[i]) * 24.5 * COARSE)); for (let k = 0; k < n; k++) grid.push(lerp(cuts[i], z, k / n)); }); grid.push(ZN); const nz = grid.length - 1, gz = a => { const i = Math.min(nz - 1, a * nz | 0); return lerp(grid[i], grid[i + 1], a * nz - i); }, coarse = COARSE; COARSE = 1;
+  const cuts = [ZT, ...(SH.tail ? [.004, .014, .032, .06, .10, .15, .21].map(d => ZT + d) : [ZT + .06]), SH.doors[2], SH.doors[1], SH.doors[0], ZN - .16, ZN], grid = []; cuts.slice(1).forEach((z, i) => { const n = Math.max(1, Math.round((z - cuts[i]) * 24.5 * COARSE)); for (let k = 0; k < n; k++) grid.push(lerp(cuts[i], z, k / n)); }); grid.push(ZN); const nz = grid.length - 1, gz = a => { const i = Math.min(nz - 1, a * nz | 0); return lerp(grid[i], grid[i + 1], a * nz - i); }, coarse = COARSE; COARSE = 1;
   for (const sd of [1, -1]) add('paint', sheet(nz, Math.max(8, Math.round(26 * coarse)), (a, b) => {
     let z = gz(a), y0 = .47 + .20 * Math.pow(clamp((-z - 1.95) / .65, 0, 1), 1.3) + .13 * clamp((z - 1.95) / .35, 0, 1), y = lerp(y0, top(z), b);
     for (const ax of AX) { const dz = z - ax, dy = y - AY, r = Math.hypot(dz, dy); if (r < ARCH + .055 && r > .28) { const k = (ARCH + Math.max(0, r - ARCH) * .6) / r; z = ax + dz * k; y = AY + dy * k; } }
@@ -1961,45 +1984,82 @@ function bodySahara(o) {
   PART = ''; // Nose
   add('paint', sheet(8, 28, (a, b) => { const w = sideX(ZN, 1.0), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, lerp(.62, 1.09 + .045 * (1 - t * t), a), ZN - .10 * t * t * t + .03 * Math.sin(a * 3.1)]; }));
   // Roof, rounded into the gutters
-  roofBows(-2.36, .26); as('roof', () => add('paint', sheet(30, 30, (a, b) => { const z = lerp(-2.36, .26, a), w = roofW(z) + .035, t = b * 2 - 1, e = Math.pow(Math.abs(t), 6); return [w * t, roofY(z) - .10 * e + .012 * (1 - t * t), z]; })));
+  roofBows(-2.36, .26); as('roof', () => add('paint', sheet(30, 30, (a, b) => { const z = lerp(-2.36, .26, a), w = roofW(z) + .035 - turnIn(z + 2.36, .8), t = b * 2 - 1, e = Math.pow(Math.abs(t), 6); return [w * t, roofY(z) - .10 * e + .012 * (1 - t * t), z]; })));
   // Glasshouse: tinted side glass then painted pillars standing slightly proud
-  const post = (z) => { return .95 - (z - BELT) / (roofY(.22) - BELT) * .72; };
+  const post = y => .95 - (y - BELT) / (roofY(.22) - BELT) * .72, up = y => clamp((y - BELT) / .50, 0, 1), hi = z => roofY(clamp(z, ...SH.rz)) - .105;
+  // The back edge of the last window: it leans forward and its corners are rounded
+  const rnd = (d, r) => d < r ? r * (1 - Math.sqrt(1 - (1 - Math.max(d, 0) / r) ** 2)) : 0, last = y => -1.975 + .115 * up(y) + rnd(y - BELT - .022, .13) + rnd(hi(-1.9) - .012 - y, .075);
   for (const sd of [1, -1]) {
-    const G2 = (off, z0f, z1f, y0, y1, m, nu = 10) => add(m, sheet(nu, 8, (a, b) => { const y = lerp(y0, y1, b), z = lerp(z0f(y), z1f(y), a); return [sd * (cabX(z, y) + off), y, z]; }));
-    const tl = y => -2.60 + (y - BELT) / .56 * .22, hi = 1.785;
-    G2(0, tl, post, BELT - .01, hi, 'glass', 40);
-    G2(.008, y => post(y) - .085, post, BELT, hi, 'paint', 3);
-    G2(.006, () => -.30, () => -.17, BELT, hi, 'black', 3); G2(.006, () => -1.28, () => -1.13, BELT, hi, 'black', 3);
-    G2(.010, tl, y => tl(y) + .33 + .07 * p2((y - 1.62) / .16, 2) + .05 * p2((1.30 - y) / .07, 2), BELT, hi, 'paint', 8); G2(.012, tl, post, hi - .035, hi + .03, 'paint', 30);
-    G2(.014, tl, post, BELT - .012, BELT + .014, 'chrome', 40);
-    // Door shut lines, handles, moulding
-    const line = (z, y0, y1) => add('under', sheet(1, 10, (a, b) => { const y = lerp(y0, y1, b), zz = z + (a - .5) * .009; return [sd * (sideX(zz, y) + .003), y, zz]; }));
-    line(.80, .52, 1.22); line(-.24, .50, 1.22); line(-1.10, .98, 1.22); line(-1.02, .52, .72);
-    for (const z of [.02, -.86]) add('paint', box(.028, .034, .20, .012), sd * (sideX(z, 1.08) + .022), 1.085, z);
-    add('paint', sheet(50, 4, (a, b) => { const z = lerp(-.90, .88, a), y = .60 + b * .055; return [sd * (sideX(z, y) + .003 + .012 * Math.sin(b * 3.14)), y, z]; }));
-    for (const [f, g] of [[.80, -.225], [-.255, -.86]]) add('chrome', sheet(30, 4, (a, b) => { const z = lerp(f, g, a), y = .607 + b * .042; return [sd * (sideX(z, y) + .012 + .009 * Math.sin(b * 3.14)), y, z]; }));
+    // b runs from the bottom of the glass to the top, and f and g give the front and back of a piece at each height
+    const G2 = (off, f, g, y0, y1, m, nu = 10, nv = 10) => add(m, sheet(nu, nv, (a, b) => { const yy = lerp(y0, y1, b), z = lerp(f(yy), g(yy), a), y = yy > 1.5 ? yy + (hi(z) - hi(-.95)) * (yy - 1.5) / .25 : yy; return [sd * (cabX(z, y) + off), y, z]; })), H = hi(-.95);
+    G2(0, () => -2.1, post, BELT - .01, H + .01, 'glass', 44);
+    G2(.008, y => post(y) - .085, post, BELT, H + .02, 'paint', 3);
+    G2(.006, y => post(y) - .085 - .17 * (1 - up(y)) ** 2.2 - .018, y => post(y) - .084, BELT, H, 'black', 3);   // the black corner behind the mirror
+    G2(.007, y => -.405 + .02 * up(y), y => -.245 + .02 * up(y), BELT, H, 'black', 4); G2(.006, y => -1.10 + .03 * up(y), y => -1.06 + .03 * up(y), BELT, H, 'black', 2); G2(.007, y => -1.40 + .085 * up(y), y => -1.325 + .085 * up(y), BELT, H, 'black', 3);
+    // The thick painted rear pillar, carried round the corner to the back glass
+    add('paint', sheet(26, 22, (a, b) => { const y = lerp(BELT, H + .055, b), z0 = last(Math.min(y, H - .012)), z1 = SH.tail(y), z = lerp(z0, z1, 1 - (1 - a) ** 1.0 ), q = a > .55 ? lerp(lerp(z0, z1, .55), z1, Math.sin((a - .55) / .45 * Math.PI / 2)) : z; return [sd * (cabX(q, y) + .010), y, q]; }));
+    add('paint', sheet(44, 4, (a, b) => { const z = lerp(-2.05, post(H) + .02, a), y = lerp(hi(z) - .012, hi(z) + .055, b); return [sd * (cabX(z, y) + .012), y, z]; }));
+    G2(.013, () => -1.845, y => post(y) - .06, BELT - .012, BELT + .020, 'bright', 44, 2); add('paint', sheet(8, 2, (a, b) => { const z = lerp(-2.0, -1.86, a), y = lerp(BELT - .012, BELT + .024, b); return [sd * (cabX(z, y) + .012), y, z]; }));
+    // Door shut lines, handles, moulding. The back door's edge follows the wheel arch
+    const seam = (P, w = .009, m = 'under', off = .003, nu = 40) => { const cz = curve(P.map((p, i) => [i, p[0]])), cy = curve(P.map((p, i) => [i, p[1]])), n = P.length - 1; add(m, sheet(nu, 1, (a, b) => { const v = a * n, dz = cz(Math.min(n, v + .02)) - cz(Math.max(0, v - .02)), dy = cy(Math.min(n, v + .02)) - cy(Math.max(0, v - .02)), l = Math.hypot(dz, dy) || 1, z = cz(v) - dy / l * (b - .5) * w, y = cy(v) + dz / l * (b - .5) * w; return [sd * (sideX(z, y) + off), y, z]; })); };
+    seam([[.74, 1.27], [.76, .95], [.77, .53]]); seam([[-.325, 1.27], [-.32, .95], [-.32, .50]]); seam([[-1.335, 1.27], [-1.325, 1.10], [-1.27, 1.015], [-1.08, .925], [-.93, .78], [-.875, .62], [-.87, .50]]);
+    for (const z of [-.10, -1.03]) { add('paint', box(.028, .036, .215, .013), sd * (sideX(z, 1.12) + .026), 1.125, z); add('under', box(.012, .008, .17, .003), sd * (sideX(z, 1.10) + .008), 1.100, z); }
+    for (const [f, g] of [[.72, -.30], [-.34, -.80]]) { add('paint', sheet(30, 4, (a, b) => { const z = lerp(f, g, a), y = .585 + b * .070; return [sd * (sideX(z, y) + .003 + .014 * Math.sin(b * 3.14)), y, z]; })); add('bright', sheet(30, 4, (a, b) => { const z = lerp(f - .01, g + .01, a), y = .600 + b * .040; return [sd * (sideX(z, y) + .015 + .008 * Math.sin(b * 3.14)), y, z]; })); }
+    // The fuel flap on the driver's side
+    if (sd < 0) seam(Array.from({ length: 17 }, (_, i) => { const t = i / 16 * 6.2832, k = v => Math.sign(v) * Math.pow(Math.abs(v), .38); return [-1.93 + .088 * k(Math.cos(t)), 1.075 + .082 * k(Math.sin(t))]; }), .006, 'under', .003, 80);
     // Bonnet shut line and fuel flap
     add('under', sheet(30, 1, (a, b) => { const z = lerp(COWL + .02, ZN - .04, a), w = sideX(z, top(z)), t = .885, x = w * t + (b - .5) * .009; return [sd * x, top(z) + .055 * (1 - t * t) - .05 * Math.pow((z - COWL) / (ZN - COWL), 9) + .003, z]; }));
     // Mirrors
-PART = 'mirror' + sd;     { const g = new THREE.SphereGeometry(1, 36, 24), p = g.attributes.position, q = v => Math.sign(v) * Math.pow(Math.abs(v), .48); for (let i = 0; i < p.count; i++) p.setXYZ(i, q(p.getX(i)) * .118, q(p.getY(i)) * .094, Math.max(q(p.getZ(i)) * .078, -.030)); g.computeVertexNormals(); add('paint', g, sd * 1.085, 1.325, .665); } add('chrome', box(.185, .150, .010, .004), sd * 1.085, 1.325, .630); add('amber', box(.10, .014, .02, .005), sd * 1.12, 1.325, .742); add('black', box(.14, .05, .06, .015), sd * .95, 1.25, .68); PART = '';
+PART = 'mirror' + sd;     { const g = new THREE.SphereGeometry(1, 36, 24), p = g.attributes.position, q = v => Math.sign(v) * Math.pow(Math.abs(v), .48); for (let i = 0; i < p.count; i++) p.setXYZ(i, q(p.getX(i)) * .118, q(p.getY(i)) * .094, Math.max(q(p.getZ(i)) * .078, -.030)); g.computeVertexNormals(); add('paint', g, sd * 1.085, 1.375, .645); } add('chrome', box(.185, .150, .010, .004), sd * 1.085, 1.375, .610); add('amber', box(.10, .014, .02, .005), sd * 1.12, 1.375, .722); add('black', box(.14, .05, .06, .015), sd * .95, 1.30, .66); PART = '';
     // Headlights that run back along the guard, and tail lights round the corner
     const L = .74, face = (a, b, o) => { if (a < L) { const t = lerp(.49, .99, a / L), w = sideX(ZN, 1); return [t * w + o * .3, lerp(.885 + .035 * t, 1.075 - .025 * t, b), ZN - .10 * t ** 3 + .034 + o - Math.pow(a / L, 5) * .05]; } const k = (a - L) / (1 - L), z = lerp(ZN - .135, 1.99, k), y = lerp(.92 + .055 * k, 1.05 + .010 * k, b); return [sideX(z, y) + .004 + o * .6, y, z]; };
     headlamp(sd, face, [[.20, .52, .052], [.42, .52, .052], [.60, .55, .034]], [.06, .70, .10, .20]);
     as('lamp' + sd, () => add('amber', sheet(8, 2, (a, b) => { const p = face(lerp(.84, .97, a), lerp(.30, .55, b), .012); return [sd * p[0], p[1], p[2]]; })));
-    tailLamp(sd, .985, 1.20, .25, .24, [.36, .62]);
-    add('black', box(.30, .07, .05, .015), sd * .74, .60, 2.31);
+    add('black', box(.30, .07, .05, .015), sd * .74, .60, 2.31); saharaTail(sd);
   }
   // Grille: three heavy bars in a chrome frame
   add('black', box(.98, .25, .04, .015), 0, .955, ZN + .028); for (let i = 0; i < 3; i++) add('chrome', box(.92, .042, .05, .016), 0, .875 + i * .078, ZN + .05); add('chrome', box(1.02, .03, .05, .01), 0, 1.085, ZN + .035);
   { const e = new THREE.CylinderGeometry(.115, .115, .03, 36); e.scale(1, 1, .70); add('black', e, 0, .955, ZN + .080, Math.PI / 2); const t = new THREE.TorusGeometry(.108, .010, 8, 40); t.scale(1, .70, 1); add('chrome', t, 0, .955, ZN + .097); const k = new THREE.TorusGeometry(.045, .006, 8, 30); k.scale(1.5, .75, 1); add('chrome', k, 0, .955, ZN + .098); }
-  // Tailgate
-  add('paint', sheet(12, 22, (a, b) => { const y = lerp(.62, 1.24, a), w = sideX(ZT, y), t = b * 2 - 1; return [w * t, y, ZT - .035 * (1 - t ** 4) ]; }));
-  add('paint', sheet(3, 20, (a, b) => { const y = lerp(1.70, 1.80, a), z = -2.41 + .03 * a, t = b * 2 - 1; return [(cabX(z, y) + .01) * t, y, z - .05 * (1 - t * t)]; }));
-  add('glass', sheet(10, 20, (a, b) => { const y = lerp(1.23, 1.71, a), z = -2.60 + a * .19, t = b * 2 - 1; return [(cabX(z, y) - .01) * t, y, z - .04 * (1 - t * t)]; }));
-  add('chrome', box(.86, .05, .03, .01), 0, .985, ZT - .045); add('black', box(1.0, .05, .16, .015), 0, 1.83, -2.42);
-  PART = 'rear'; add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.90, ZT - .08], [1.0, ZT + .10], [1.005, ZT + .42]], .50, .70, .16)); add('under', box(.10, .08, .12, .01), 0, .50, ZT - .16); both('tail', () => box(.14, .04, .02, .005), .58, .60, ZT - .152); PART = '';
+  // Tailgate: a bowed panel, the big back glass, and a body-coloured spoiler over it
+  const bow = t => .030 * (1 - t ** 4);
+  add('paint', sheet(14, 26, (a, b) => { const y = lerp(.66, 1.295, a), w = sideX(ZT, y) + .004, t = b * 2 - 1; return [w * t, y, ZT - bow(t) - .012 * Math.exp(-(((y - 1.06) / .10) ** 2)) * (1 - t ** 6)]; }));
+  const back = (t, y, o = 0) => { const w = cabX(SH.tail(y), y) + .012; return [w * t, y, SH.tail(y) - bow(t) - o]; };
+  add('glass', sheet(12, 26, (a, b) => back(b * 2 - 1, lerp(1.285, 1.765, a)))); add('black', sheet(2, 26, (a, b) => back(b * 2 - 1, lerp(1.278, 1.310, a), .004))); for (const sd of [1, -1]) add('black', sheet(1, 10, (a, b) => back(sd * lerp(.955, 1, a), lerp(1.29, 1.76, b), .003)));
+  add('paint', sheet(4, 26, (a, b) => back(b * 2 - 1, lerp(1.755, 1.80, a), .004)));
+  as('roof', () => {   // the spoiler
+    const sp = (a, t, y) => [lerp(.60, .640, Math.sqrt(a)) * t, y, -2.26 - .285 * a * (1 - .30 * t ** 6)];
+    add('paint', sheet(10, 30, (a, b) => { const t = b * 2 - 1; return sp(a, t, 1.822 - .012 * a - .030 * t ** 6 + .010 * Math.sin(a * 3.14)); })); add('paint', sheet(2, 30, (a, b) => { const t = b * 2 - 1; return sp(1, t, 1.810 - .030 * t ** 6 - .028 * a); })); add('paint', sheet(4, 30, (a, b) => { const t = b * 2 - 1; return sp(1 - .85 * a, t, 1.782 - .030 * t ** 6 - .012 * a); }));
+    for (const sd of [1, -1]) add('paint', sheet(8, 2, (a, b) => { const p = sp(a, sd, lerp(1.780, 1.792, b)); return [p[0], lerp(lerp(1.785, 1.752, a), 1.792 - .012 * a, b), p[2]]; })); add('tail', box(.30, .014, .01, .003), 0, 1.795, -2.552);
+  });
+  { const p = back(0, 1.335, .022), l = box(.46, .016, .016, .005); add('black', l, -.13, p[1], p[2], .3, 0, .035); add('black', box(.09, .045, .035, .012), .08, p[1] - .015, p[2] + .004, .3); }
+  // Badge, name strip, recess round the plate, and the gate's shut lines
+  { const z = ZT - .046, t = new THREE.TorusGeometry(.052, .0065, 8, 34); t.scale(1.12, .78, 1); add('chrome', t, 0, 1.165, z); const k = new THREE.TorusGeometry(.022, .0045, 8, 26); k.scale(1.9, .62, 1); add('chrome', k, 0, 1.178, z); const v = new THREE.TorusGeometry(.030, .0045, 8, 26); v.scale(.55, 1.15, 1); add('chrome', v, 0, 1.162, z); }
+  add('bright', sheet(3, 30, (a, b) => { const t = b * 2 - 1, y = 1.012 + lerp(-.024, .024, a) * (1 - .25 * Math.abs(t)) - .012 * t ** 4; return [.47 * t, y, ZT - bow(.47 * t / .77) - .016 - .010 * Math.sin(a * 3.14)]; }));
+  { const L = [[-.36, .975], [-.30, .845], [-.24, .822], [.24, .822], [.30, .845], [.36, .975]]; for (let i = 0; i < 5; i++) { const [x0, y0] = L[i], [x1, y1] = L[i + 1], h = Math.hypot(x1 - x0, y1 - y0); add('under', box(h, .006, .004, .001), (x0 + x1) / 2, (y0 + y1) / 2, ZT - .031, 0, 0, Math.atan2(y1 - y0, x1 - x0)); } }
+  decal(.40, .036, words('L A N D   C R U I S E R', '700', '#34383a'), 0, 1.012, ZT - .058, 0, Math.PI, 'gate'); decal(.19, .034, words('SAHARA', '700'), .56, .945, ZT - .034, 0, Math.PI, 'gate'); decal(.075, .040, words('V8', '700'), -.58, .945, ZT - .034, 0, Math.PI, 'gate');
+  // The white bumper with its black step, tow hitch, reflectors and sensors
+  PART = 'rear';
+  // Its corners rise to meet the guards, and it drops between them for the step
+  const bump = (u, y, o = 0) => { const top = lerp(.722, .852, sstep(-.075, -.045, u)), out = u < 0 ? lerp(.080, .130, sstep(0, -.34, u)) : lerp(.080, .012, sstep(0, .62, u)), k = clamp((top - y) / lerp(.02, .15, sstep(-.09, -.04, u)), 0, 1), q = out * (k * k * (3 - 2 * k)) - .075 * p2((.545 - y) / .085, 2) + .003; return corner(u, Math.max(y, .60), q + o, y); };
+  for (const sd of [1, -1]) {
+    const w = sideX(ZT, .6); add('paint', sheet(64, 16, (a, b) => { const u = a < .30 ? lerp(-w - .06, -.10, a / .30) : a < .55 ? lerp(-.10, .02, (a - .30) / .25) : lerp(.02, .72, (a - .55) / .45), top = lerp(.722, .852, sstep(-.075, -.045, u)), p = bump(u, lerp(.462, top, b)); return [sd * p[0], p[1], p[2]]; }));
+    add('under', sheet(40, 1, (a, b) => { const p = bump(lerp(-.04, .70, a), .849 + b * .009, .003); return [sd * p[0], p[1], p[2]]; }));
+    const lamp = (m, a0, a1, y0, y1, o) => add(m, sheet(14, 3, (a, b) => { const p = bump(lerp(a0, a1, a), lerp(y0, y1, b), o); return [sd * p[0], p[1], p[2]]; })); lamp('void', -.050, .150, .655, .757, .003); lamp('tail', -.043, .143, .661, .751, .006);
+  }
+  add('black', box(1.36, .016, .13, .005), 0, .718, ZT - .065); for (let i = 0; i < 3; i++) add('under', box(1.28, .006, .008, .002), 0, .728, ZT - .03 - i * .032);
+  add('black', box(.27, .17, .07, .02), 0, .60, ZT - .140); add('steel', box(.10, .08, .14, .01), 0, .565, ZT - .14); add('void', box(.055, .05, .01, .002), 0, .565, ZT - .212); for (const x of [.24, .52]) both('trim', () => new THREE.CylinderGeometry(.011, .011, .012, 12), x, .60, ZT - (x < .5 ? .152 : .128), Math.PI / 2); PART = '';
 
   as('bar', saharaBar); as('snorkel', () => snorkel(o)); sideSteps(o); as('rack', () => roofRack(o)); underneath(); cabin(false);
+}
+// A point on the skin at the back of the LandCruiser, o out from it. u is 0 at the corner, less towards the middle and more along the side
+const corner = (u, y, o, h = y) => { const [rz] = SHAPES.sahara.round, w = sideX(ZT, y); if (u <= 0) return [w + u, h, ZT - .030 * (1 - ((w + u) / w) ** 4) - o]; const L = .33, t = Math.min(u / L, 1) * Math.PI / 2, z = ZT + rz * (1 - Math.cos(t)) + Math.max(0, u - L); return [sideX(z, y) + o * Math.sin(t), h, z - o * Math.cos(t)]; };
+// The LandCruiser's tail light: half on the tailgate, half wrapped round the corner. Red over a clear strip, with a chrome line along the bottom
+function saharaTail(sd) {
+  const at = corner;
+  const Y0 = .985, Y1 = 1.222, pos = (a, b) => [lerp(-.325 + .03 * (1 - b), .375 - .055 * b, a), lerp(Y0 + .012 * a, Y1 - .012 * a * a, b)], f = (m, a0, a1, b0, b1, o, nu = 30, nv = 6) => add(m, sheet(nu, nv, (a, b) => { const [u, y] = pos(lerp(a0, a1, a), lerp(b0, b1, b)), p = at(u, y, o); return [sd * p[0], p[1], p[2]]; }));
+  const seam = .325 / .70; PART = 'quarter' + sd; f('void', 0, 1, 0, 1, .002); PART = 'tail' + sd;
+  for (const [a0, a1] of [[0, seam - .008], [seam + .008, 1]]) { f('clearTail', a0, a1, .30, 1, .016); f('milky', a0, a1, .06, .30, .012); f('cover', a0, a1, .06, .30, .016); f('tail', a0 + .02, a1 - .02, .84, .95, .019, 30, 2); f('tail', a0 + .02, a1 - .02, .36, .56, .019, 30, 2); }
+  f('tail', .02, .07, .56, .86, .019, 3, 4); f('void', .16, seam - .03, .64, .74, .019, 12, 1); f('void', seam + .03, .86, .64, .74, .019, 14, 1); f('bright', 0, 1, -.05, .07, .020, 34, 2); PART = '';
 }
 // Pieces the two squarer bodies share
 function bonnet(crown, crease) {
@@ -2020,7 +2080,7 @@ function rail(m, pts, w, h, ref = [1, 0, 0], seg = 10) {
 // so a car that has lost its doors, guards and roof skin is still a car.
 function innards() {
   PART = 'core'; const road = !!CAR.road, D = SH.doors, F = 'frame', y0 = road ? CAR.hull.pts[7][1] + .19 : .57, low = (z, y) => road ? RD.at(RD.sz(z, y), y)[0] : sideX(z, y), belt = z => road ? RD.D.belt(z) - .02 : BELT - .01, zb = SH.rz[0] + .07, zEnd = ZT + (road ? .13 : .10), ute = S.model === 'ranger', nose = ZN - (road ? .30 : .19);
-  const lid = z => road ? RD.D.belt(z) - .13 : top(z) - .12, roofAt = (z, dx = 0) => road ? [RD.D.roofW(z) - .035 + dx, RD.D.gutter(z) - .035, z] : [roofW(z) - .025 + dx, roofY(z) - .095, z], screenAt = b => [lerp(WS.w0, WS.w1, b) - .025, lerp(WS.y0, WS.y1, b) - .03, lerp(WS.z0, WS.z1, b) - .115], over = z => AX.reduce((m, a) => Math.max(m, Math.abs(z - a) < ARCH + .03 ? AY + Math.sqrt((ARCH + .03) ** 2 - (z - a) ** 2) : 0), 0);
+  const lid = z => road ? RD.D.belt(z) - .13 : top(z) - .12, roofAt = (z, dx = 0) => road ? [RD.D.roofW(z) - .035 + dx, RD.D.gutter(z) - .035, z] : [roofW(z) - .025 - (SH.tail ? .05 * sstep(-1.85, -2.15, z) : 0) + dx, roofY(z) - .095, z], screenAt = b => [lerp(WS.w0, WS.w1, b) - .025, lerp(WS.y0, WS.y1, b) - .03, lerp(WS.z0, WS.z1, b) - .115], over = z => AX.reduce((m, a) => Math.max(m, Math.abs(z - a) < ARCH + .03 ? AY + Math.sqrt((ARCH + .03) ** 2 - (z - a) ** 2) : 0), 0);
   // Height at which a pillar at z meets the roof rail, leaning in the way the glass does
   const post = (sd, z, zt, w, h) => { const yb = belt(z), foot = Math.max(y0, over(z) + .01), t = roofAt(zt); rail(F, [[sd * (low(z, foot + .02) - .075), foot, z], [sd * (low(z, lerp(foot, yb, .5)) - .075), lerp(foot, yb, .5), z], [sd * (low(z, yb) - .085), yb, z]], w, h, [1, 0, 0], 8); if (zt !== null) rail(F, [[sd * (low(z, yb) - .085), yb - .03, z], [sd * lerp(low(z, yb) - .085, t[0], .45), lerp(yb, t[1], .5), lerp(z, zt, .5)], [sd * t[0], t[1], zt]], w * .65, h * .8, [1, 0, 0], 8); };
   for (const sd of [1, -1]) {
@@ -2464,10 +2524,13 @@ function comeOff(name, kick) {
   for (const m of ms) { bodyG.remove(m); m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.computeBoundingSphere(); g.add(m); }
   const v = velAt([at.x, at.y, at.z]), s = [size.x, size.y, size.z], thin = s.indexOf(Math.min(...s)), r = () => Math.random() - .5; finish(name, g, c, s, thin); wrap2(g, s, thin, .05 + Math.min(.22, Math.hypot(...C.v) * .010));
   g.position.copy(at); bodyG.getWorldQuaternion(g.quaternion); scene.add(g);
-  debris.push({ g, size: Math.max(...s), v: V(v[0] * .62 + kick[0] + r() * 3 + C.R[0] * Math.sign(c.x) * 2.2, Math.max(0, v[1]) + 2.4 + Math.random() * 2.6, v[2] * .62 + kick[2] + r() * 3 + C.R[6] * Math.sign(c.x) * 2.2), w: V(r() * 9, r() * 9, r() * 9), thin: V(+(thin === 0), +(thin === 1), +(thin === 2)), h: s[thin] / 2, rest: false }); trimDebris();
+  debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g, part: name, size: Math.max(...s), v: V(v[0] * .62 + kick[0] + r() * 3 + C.R[0] * Math.sign(c.x) * 2.2, Math.max(0, v[1]) + 2.4 + Math.random() * 2.6, v[2] * .62 + kick[2] + r() * 3 + C.R[6] * Math.sign(c.x) * 2.2), w: V(r() * 9, r() * 9, r() * 9), thin: V(+(thin === 0), +(thin === 1), +(thin === 2)), h: s[thin] / 2, rest: false }); trimDebris();
   return true;
 }
-const MAXBITS = 90; const trimDebris = () => { while (debris.length > (RACE.on ? 60 : MAXBITS)) { const i = Math.max(0, debris.findIndex(d => !d.fixed)), d = debris.splice(i, 1)[0]; scene.remove(d.g); for (const m of d.g.children) m.geometry.dispose(); } };   // the oldest goes first
+const MAXBITS = 90; const trimDebris = () => { while (debris.length > (RACE.on ? 60 : MAXBITS)) { const i = debris.findIndex(d => !d.fixed && !d.mine), j = i < 0 ? debris.findIndex(d => !d.mine) : i; if (j < 0) return; const d = debris.splice(j, 1)[0]; scene.remove(d.g); for (const m of d.g.children) m.geometry.dispose(); } };   // the oldest goes first, but what has come off your own car stays until it is rebuilt
+function clearMine() { for (let i = debris.length - 1; i >= 0; i--) if (debris[i].mine) { const d = debris.splice(i, 1)[0]; scene.remove(d.g); if (!d.shared) for (const m of d.g.children) m.geometry.dispose(); } }
+// Lower a part that has come to rest until it touches the ground
+function layDown(d) { let gap = 1; d.g.updateMatrixWorld(true); d.g.traverse(m => { const q = m.geometry && m.geometry.attributes.position; if (!q) return; const st = Math.max(1, q.count / 250 | 0); for (let i = 0; i < q.count; i += st) { _up.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld); gap = Math.min(gap, _up.y - height(_up.x, _up.z)); } }); if (gap < 1) d.g.position.y -= clamp(gap + .015, -.3, .6); }
 const clearDebris = () => { for (const d of debris) { scene.remove(d.g); for (const m of d.g.children) m.geometry.dispose(); } debris.length = 0; };
 // A panel that is hit, but not hard enough to come off, springs open and hangs from its hinges.
 function hang(name, deg) {
@@ -2481,7 +2544,7 @@ function swing(ms, name, deg) {
 // The tail shaft drops out from under a four-wheel drive
 function loseProp(kick) {
   const m = halfShafts.find(q => q.name === 'prop'); if (CAR.road || !m || DMG.off.prop) return false; DMG.off.prop = true; const g = new THREE.Group(), c = m.clone(); scene.add(g); m.getWorldPosition(g.position); m.getWorldQuaternion(g.quaternion); c.position.set(0, 0, 0); c.quaternion.identity(); g.add(c); for (const s of [-1, 1]) { const y = new THREE.Mesh(box(.10, .10, .10, .02), MAT.steel); y.position.z = s * c.scale.z / 2; g.add(y); }
-  debris.push({ g, shared: true, size: 1.3, v: V(C.v[0] * .5 + rs(), 1.2, C.v[2] * .5 + rs()), w: V(rs() * 4, rs() * 6, rs() * 4), thin: V(0, 1, 0), h: .05, rest: false }); void kick; trimDebris(); return true;
+  debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g, shared: true, size: 1.3, v: V(C.v[0] * .5 + rs(), 1.2, C.v[2] * .5 + rs()), w: V(rs() * 4, rs() * 6, rs() * 4), thin: V(0, 1, 0), h: .05, rest: false }); void kick; trimDebris(); return true;
 }
 // Damaged tyres. 1: flat, with a piece torn out of the tread and shoulder. 2: blown apart, with part of the tread still wrapped round the rim.
 const ragMat = new THREE.MeshStandardMaterial({ color: '#1b1b1c', roughness: .95, side: THREE.DoubleSide, vertexColors: true });
@@ -2518,13 +2581,13 @@ function tear(i, k) {
   if ((DMG.tyres[i] || 0) >= k || C.wh[i].lost) return false; const w = C.wh[i], u = wheelG[i].userData, fl = u.sp.children[0], t = fl.children.find(m => m.name === 'tyre'), l = fl.children.find(m => m.name === 'letters'); if (!t) return false; DMG.tyres[i] = k; const src = (t.userData.whole = t.userData.whole || t.geometry), fit = t.userData.fit, f = Math.random() * 6;
   if (t.geometry !== src) t.geometry.dispose(); t.geometry = k > 1 ? blownTyre(src, fit, f) : flatTyre(src, fit, f); t.userData.good = t.userData.good || t.material; if (t.material === t.userData.good) t.material = squash(ragMat, u.sq, u.sr); if (l) l.visible = k < 2;
   // Strips of tread fly off and stay on the track
-  for (let q = 0; q < (k > 1 ? 4 : 1); q++) { const m = new THREE.Mesh(treadStrip(src, fit), ragMat), G2 = new THREE.Group(); m.castShadow = true; G2.add(m); G2.position.set(w.P[0], w.P[1] + C.r, w.P[2]); G2.rotation.set(rnd() * 6, rnd() * 6, 0); scene.add(G2); debris.push({ g: G2, size: .81, v: V(C.v[0] * .5 + rs() * 6, 3 + rnd() * 4, C.v[2] * .5 + rs() * 6), w: V(rs() * 14, rs() * 14, rs() * 14), thin: V(0, 1, 0), h: .03, rest: false }); }
+  for (let q = 0; q < (k > 1 ? 4 : 1); q++) { const m = new THREE.Mesh(treadStrip(src, fit), ragMat), G2 = new THREE.Group(); m.castShadow = true; G2.add(m); G2.position.set(w.P[0], w.P[1] + C.r, w.P[2]); G2.rotation.set(rnd() * 6, rnd() * 6, 0); scene.add(G2); debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g: G2, size: .81, v: V(C.v[0] * .5 + rs() * 6, 3 + rnd() * 4, C.v[2] * .5 + rs() * 6), w: V(rs() * 14, rs() * 14, rs() * 14), thin: V(0, 1, 0), h: .03, rest: false }); }
   for (let q = 0; q < 16; q++) emit(1, w.P[0], w.P[1] + .2, w.P[2], C.v[0] * .4 + rs() * 2, .6 + rnd(), C.v[2] * .4 + rs() * 2, .2 + rnd() * .3, 1, [.35, .35, .35], .3); trimDebris(); sound('burst'); return true;
 }
 // A tyre that has come off its bead: it leaves the rim and rolls away, and the car carries on with that rim on the ground
 const linerMat = new THREE.MeshStandardMaterial({ color: '#1a1a1b', roughness: .95, side: THREE.BackSide });
 function rollAway(n, { r, rr, W }, v, out) {
-  const e = r * .95, m = new THREE.Mesh(new THREE.LatheGeometry([[rr, -W * .78], [rr + .03, -W * .90], [e * .85, -W * .97], [e, -W * .8], [e, W * .8], [e * .85, W * .97], [rr + .03, W * .90], [rr, W * .78]].map(p => new THREE.Vector2(...p)), 40).rotateZ(-Math.PI / 2), linerMat); n.add(m); scene.add(n); debris.push({ g: n, shared: true, size: 9, r, roll: 15, turn: rs() * .10, v: V(v[0] * 1.06 + out[0], 2.6, v[2] * 1.06 + out[1]), w: V(0, 0, 0), thin: V(1, 0, 0), h: .13, rest: false }); trimDebris();
+  const e = r * .95, m = new THREE.Mesh(new THREE.LatheGeometry([[rr, -W * .78], [rr + .03, -W * .90], [e * .85, -W * .97], [e, -W * .8], [e, W * .8], [e * .85, W * .97], [rr + .03, W * .90], [rr, W * .78]].map(p => new THREE.Vector2(...p)), 40).rotateZ(-Math.PI / 2), linerMat); n.add(m); scene.add(n); debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g: n, shared: true, size: 9, r, roll: 15, turn: rs() * .10, v: V(v[0] * 1.06 + out[0], 2.6, v[2] * 1.06 + out[1]), w: V(0, 0, 0), thin: V(1, 0, 0), h: .13, rest: false }); trimDebris();
 }
 function popTyre(i) {
   const w = C.wh[i], g = wheelG[i], fl = g.userData.sp.children[0], t = fl.children.find(m => m.name === 'tyre'), l = fl.children.find(m => m.name === 'letters'), had = DMG.tyres[i] || 0; if (had > 1 || w.lost || !t) return false;
@@ -2539,7 +2602,7 @@ const DROP = .24;
 function loseWheel(i) {
   if (DMG.wheels.includes(i) || DMG.wheels.length > 1) return false; DMG.wheels.push(i); const w = C.wh[i], g = wheelG[i], at = g.getWorldPosition(new THREE.Vector3()), n = new THREE.Group(), out = w.left ? 1 : -1; w.lost = true; w.rest += DROP;
   const fl = g.userData.sp.children[0]; for (const m of fl.children) { const c = m.clone(); n.add(c); } fl.visible = false; n.position.copy(at); g.getWorldQuaternion(n.quaternion); if (out < 0) n.quaternion.multiply(new THREE.Quaternion(0, 1, 0, 0)); scene.add(n);
-  debris.push({ g: n, shared: true, size: 9, roll: 5 + Math.random() * 3, v: V(C.v[0] * 1.05 + C.R[0] * out * 2.2, 2.2, C.v[2] * 1.05 + C.R[6] * out * 2.2), w: V(0, 0, 0), thin: V(1, 0, 0), h: .13, rest: false }); return true;
+  debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g: n, shared: true, size: 9, roll: 5 + Math.random() * 3, v: V(C.v[0] * 1.05 + C.R[0] * out * 2.2, 2.2, C.v[2] * 1.05 + C.R[6] * out * 2.2), w: V(0, 0, 0), thin: V(1, 0, 0), h: .13, rest: false }); return true;
 }
 // Trees that are hit hard fall away from the car. A tree on the next lap is the same tree, so mark the original.
 function fell(t, dx, dz) { const b = t.ghost ? Object.getPrototypeOf(t) : t; if (!b.meshes) return; b.fallen = true; const l = Math.hypot(dx, dz) || 1; b.dir = [dx / l, dz / l]; }
@@ -2560,19 +2623,20 @@ function moveDebris(dt) {
     const far = Math.abs(p.z - C.p[2]); d.g.visible = far < (d.size > .8 ? 240 : 80); if (d.fixed) continue;
     // Drive into something lying there and it gets knocked along
     if (far < 4 && C.speed > 1.5 && (d.age = (d.age || 0) + dt) > 1.2) { const dx = p.x - C.p[0], dz = p.z - C.p[2], lx = C.R[0] * dx + C.R[6] * dz, lz = C.R[2] * dx + C.R[8] * dz; if (Math.abs(lx) < 1.05 && Math.abs(lz) < 2.7) { d.rest = false; d.age = .6; d.v.set(C.v[0] * .9 + C.R[0] * Math.sign(lx) * 2.5, 1.4 + Math.min(4, C.speed * .12), C.v[2] * .9 + C.R[6] * Math.sign(lx) * 2.5); d.w.set(rs() * 7, rs() * 7, rs() * 7); if (d.size > .8) sound('clunk'); } }
-    if (d.rest) continue; if ((d.air = (d.air || 0) + dt) > 12 && d.v.lengthSq() < 9) { d.rest = true; d.air = 0; continue; }   // don't creep down a slope for ever
+    if (d.rest) continue; if ((d.air = (d.air || 0) + dt) > 12 && d.v.lengthSq() < 9) { d.rest = true; d.air = 0; if (d.mine) layDown(d); continue; }   // don't creep down a slope for ever
     if (d.roll > 0) {   // a loose wheel keeps rolling upright until it slows
       d.roll -= dt; d.v.y -= G * dt; p.addScaledVector(d.v, dt); const sp = Math.hypot(d.v.x, d.v.z), R = d.r || C.r, gy = height(p.x, p.z) + R; if (p.y < gy) { p.y = gy; d.v.y = Math.abs(d.v.y) > 1 ? Math.abs(d.v.y) * .5 : 0; if (d.r) { d.v.x -= (height(p.x + .4, p.z) - height(p.x - .4, p.z)) * 7 * dt; d.v.z -= (height(p.x, p.z + .4) - height(p.x, p.z - .4)) * 7 * dt; // Down the road at first, then it wanders off in a curve
         const wide = T.def.road || 3, to = d.roll > 6 && d.v.z > 2 ? Math.atan2(pathX(p.z + 9) + clamp(p.x - pathX(p.z), -wide, wide) - p.x, 9) - Math.atan2(d.v.x, d.v.z) : 0, q = to ? clamp(to * 2.5, -1.2, 1.2) * dt : d.turn * dt * 6 / (1 + sp * .3), x = d.v.x; d.v.x += d.v.z * q; d.v.z -= x * q; } } const k = Math.exp(-dt * (d.r ? .13 : .35)); d.v.x *= k; d.v.z *= k;
       if (sp > .3) { _ax.set(d.v.z / sp, 0, -d.v.x / sp); _up.set(1, 0, 0).applyQuaternion(d.g.quaternion); if (_up.dot(_ax) < 0) _ax.negate(); _dq.setFromUnitVectors(_up, _ax); d.g.quaternion.premultiply(new THREE.Quaternion().slerp(_dq, 1 - Math.exp(-dt * 12))); _ax.set(d.v.z / sp, 0, -d.v.x / sp); d.g.quaternion.premultiply(_dq.setFromAxisAngle(_ax, sp / R * dt)).normalize(); }
       if (sp < 1.2) d.roll = 0; if (d.roll <= 0) d.w.set(rs() * 2, 0, rs() * 2); continue;
     }
+    if (d.mine) { const u = p.x - pathX(p.z); if (u * d.v.x > 0 && Math.abs(u) > Math.max(d.u0, (T.def.road || 3) + 2)) d.v.x *= Math.exp(-dt * 6); }   // the scrub beside the track stops it, so it can be found
     d.v.y -= G * dt; p.addScaledVector(d.v, dt); const a = d.w.length(); if (a > .01) d.g.quaternion.premultiply(_dq.setFromAxisAngle(_ax.copy(d.w).divideScalar(a), a * dt));
     const gy = height(p.x, p.z) + d.h; if (p.y > gy) continue;
     p.y = gy; if (d.v.y < 0) d.v.y *= -.25; const k = Math.exp(-dt * 5); d.v.x *= k; d.v.z *= k; d.w.multiplyScalar(Math.exp(-dt * 6));
     // settle on its flattest side
     const sl = .3, gn = _up.set(height(p.x - sl, p.z) - height(p.x + sl, p.z), 2 * sl, height(p.x, p.z - sl) - height(p.x, p.z + sl)).normalize(); _ax.copy(d.thin).applyQuaternion(d.g.quaternion); if (_ax.dot(gn) < 0) _ax.negate(); _dq.setFromUnitVectors(_ax, gn);
-    d.g.quaternion.premultiply(new THREE.Quaternion().slerp(_dq, 1 - Math.exp(-dt * 9))).normalize(); if (d.v.length() < .12 && _ax.dot(gn) > .999) d.rest = true;
+    d.g.quaternion.premultiply(new THREE.Quaternion().slerp(_dq, 1 - Math.exp(-dt * 9))).normalize(); if (d.v.length() < .12 && _ax.dot(gn) > .999) { d.rest = true; if (d.mine) layDown(d); }
   }
 }
 // One hit, in body space: p where, n the way the panel is pushed, v the speed in m/s, t the tree.
@@ -2580,7 +2644,7 @@ const LIMIT = { front: .95, back: .85, roof: .58, under: .14 };
 function crash(hit) {
   if (!S.damage || hit.v < 1.2) return; if (hit.under) hit.p = [hit.at[0] - CG[0], hit.at[1] - CG[1], hit.at[2] - CG[2]]; if (hit.t) { if (hit.t.o) hitThing(hit.t.o, hit.v); else hitTree(hit.t, hit.v); }
   // In races and Crazy mode a knock at low speed still hurts, and a car that is already hurt gives way sooner
-  if (S.crazy || RACE.on) hit.v = hit.v * (1 + .5 * Math.min(1, wreckage() / FIRE)) + 1.8 * clamp(1 - hit.v / 15, 0, 1);
+  if (hit.v > 15) unhitch(); if (S.crazy || RACE.on) hit.v = hit.v * (1 + .5 * Math.min(1, wreckage() / FIRE)) + 1.8 * clamp(1 - hit.v / 15, 0, 1);
   const { v, n } = hit, p = [hit.p[0] + CG[0], hit.p[1] + CG[1], hit.p[2] + CG[2]], sd = p[0] >= 0 ? 1 : -1, w = DMG.worn, out = [];
   const zone = n[2] < 0 ? 'front' : n[2] > 0 ? 'back' : n[1] > 0 ? 'under' : n[1] ? 'roof' : 'side' + sd, had = w[zone] || 0, d = Math.min(clamp((v - .8) * (zone === 'under' ? .03 : zone === 'roof' || zone[0] === 's' ? .085 : .062), .03, .9), (LIMIT[zone] || .64) - had); w[zone] = had + Math.max(0, d); if ((S.crazy || RACE.on) && zone !== 'under') w.core = (w.core || 0) + .02 + clamp((v - .8) * .05 - Math.max(0, d), 0, .32);   // nothing left to crush there, so the rest of the car takes it
   if (d > 0) { const h = { p, n, d, w: n[1] ? (n[1] > 0 ? .8 : 1.25) : .5 + v * .02 + (hit.r || .2), deep: zone === 'front' ? 1.35 : zone === 'back' ? 1.25 : zone === 'under' ? .30 : 1, s: Math.random() * 6 }; dent(h); if (RACE.on) RACE.dents.push(h); DMG.hits++; }
@@ -2596,7 +2660,7 @@ function crash(hit) {
   if (!RACE.on && out.length > 2 && slowWait <= 0) { slowMo = 1.5; slowWait = 9; }   // slow motion, so the parts can be seen breaking off
   if (out.length) { ev.push('snap'); if (v > 9) sound('smash', Math.min(1.6, v / 12)); say('bad', `${out.length > 3 ? out.length + ' parts have come off, including the ' + out[0] : out.length > 1 ? 'The ' + out.slice(0, -1).join(', ') + ' and ' + out.at(-1) + ' have come off' : 'The ' + out[0] + ' has come off'}. The car still drives. To fix it, tap Pause, then Repair.`, 6); }
 }
-function repair(clear) { if (clear) clearDebris(); if (DMG.hits || DMG.wheels.length || Object.keys(DMG.tyres).length || Object.keys(DMG.off).length) { for (const i of DMG.wheels) if (C.wh[i].lost) { C.wh[i].lost = false; C.wh[i].rest -= DROP; } for (const w of C.wh) w.flat = 0; buildCar(true); poseCar(); } }   // the old parts stay on the track
+function repair(clear) { if (clear) clearDebris(); if (DMG.hits || DMG.wheels.length || Object.keys(DMG.tyres).length || Object.keys(DMG.off).length) { for (const i of DMG.wheels) if (C.wh[i].lost) { C.wh[i].lost = false; C.wh[i].rest -= DROP; } for (const w of C.wh) w.flat = 0; buildCar(true); poseCar(); } clearMine(); }
 
 /* ---------- Scenery that breaks: trees, logs, rocks, parked cars, road works, posts and poles ---------- */
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -3012,6 +3076,7 @@ function raceMap() {
   const m = $('racemap'), on = mode === 'drive' && lesson < 0 && $('inset').hidden && $('winch').hidden && $('air').hidden; if (m.hidden === on) m.hidden = $('lookBtn').hidden = !on; if (!on) return; if (ringFor !== RACE.id + ' ' + S.parts + S.level + S.shape) drawRing(); const g = m.getContext('2d'); g.clearRect(0, 0, 264, 264); g.drawImage(ring, 0, 0);
   const dot = (p, col, r, line, w) => { const [x, y] = ringAt(p[2], p[0] - pathX(p[2]));   // off the track, a dot leaves the line on the same side
     g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = w; g.strokeStyle = line; g.stroke(); };
+  g.fillStyle = '#e9edf0'; g.strokeStyle = '#111'; g.lineWidth = 2; for (const d of debris) if (d.mine && d.rest && d.size > .9) { const q = d.g.position, [x, y] = ringAt(q.z, q.x - pathX(q.z)); g.beginPath(); g.rect(x - 4, y - 4, 8, 8); g.fill(); g.stroke(); }   // where the big parts of your car are lying
   for (const o of RACE.cars.values()) { const w = RACE.who.get(o.n); if (o.P && w && !w.gone) dot(o.L, PAINTS[w.col][1], 12, '#111', 4); } dot(C.p, RACE.on ? PAINTS[me.col][1] : '#fff', 14, '#ffb02e', 6);
   if (!RACE.on) return; const L = raceOrder(), i = L.findIndex(q => q.n === RACE.n); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '800 44px system-ui, sans-serif'; g.fillText(nth(i + 1), 132, 126); g.font = '600 22px system-ui, sans-serif'; g.fillText('of ' + L.length, 132, 160);
 }
@@ -3186,30 +3251,31 @@ function buildTrailer() {
     add('body', quad([s * .90, .62, Z1], [s * .90, .72, 1.72], [s * .90, 1.12, 1.62], [s * .90, 1.12, Z1])); add('body', quad([s * .90, .72, 1.72], [s * .52, .72, 1.72], [s * .52, 1.12, 1.62], [s * .90, 1.12, 1.62])); add('steel', box(.38, .02, .80, .005), s * .71, .74, 1.32);
     add(s > 0 ? 'yellow' : 'blue', box(.17, .42, .32, .04), s * .70, .98, 1.12); add('yellow', box(.17, .40, .30, .04), s * .70, .97, 1.46); for (const z of [1.12, 1.46]) add('under', box(.05, .05, .07, .01), s * .70, 1.20, z + .06);
     // Handrails up to the tent
-    add('steel', pipe([[s * .50, 1.12, 1.95], [s * .50, 1.52, 1.80], [s * .50, 1.62, 1.72], [s * .50, 1.95, 1.28]], .020, 26, 8)); add('steel', pipe([[s * .50, 1.58, 1.76], [s * .50, 1.22, 1.55]], .018, 6, 8)); add('steel', pipe([[s * .50, 1.95, 1.28], [s * .50, 1.45, 1.28]], .018, 6, 8));
+    add('railT', pipe([[s * .50, .98, 2.08], [s * .50, 1.40, 1.90], [s * .50, 1.52, 1.82], [s * .50, 1.94, 1.36]], .021, 26, 8)); add('railT', pipe([[s * .50, 1.50, 1.84], [s * .50, 1.20, 1.62]], .018, 6, 8)); add('railT', pipe([[s * .50, 1.94, 1.36], [s * .50, 1.45, 1.36]], .018, 6, 8));
     add('steel', box(.035, .06, 1.95, .008), s * .66, 1.885, .05); for (const z of [-.7, 0, .75]) add('steel', box(.05, .06, .06, .01), s * .66, 1.86, z);
     // Tail lights, rear bar and recovery points
     add('tail', box(.20, .07, .02, .006), s * .74, .73, Z0 - .035); add('amber', box(.09, .07, .021, .006), s * .60, .73, Z0 - .035); { const r = new THREE.TorusGeometry(.036, .012, 6, 16); add('red', r, s * .80, .63, Z0 - .08, 0, Math.PI / 2); }
-    add('chrome', pipe([[s * .46, .56, .75], [s * .40, .56, 1.1], [s * .05, .555, 2.30]], .045, 14, 6));   // galvanised drawbar
+    add('bright', pipe([[s * .46, .56, .75], [s * .40, .56, 1.1], [s * .05, .555, 2.30]], .045, 14, 6));   // galvanised drawbar
   }
   // Ends, floor and the narrower cabin behind the steps
   add('body', quad([-wb, yb, Z0], [wb, yb, Z0], [wb, yc, Z0], [-wb, yc, Z0])); add('body', quad([-wb, yc, Z0], [wb, yc, Z0], [wt, yt, Z0 + .08], [-wt, yt, Z0 + .08])); add('body', quad([-wb, .62, Z1], [wb, .62, Z1], [wb, yc, Z1], [-wb, yc, Z1])); add('body', quad([-wb, yc, Z1], [wb, yc, Z1], [wt, yt, Z1 - .10], [-wt, yt, Z1 - .10]));
   add('body', box(wt * 2, .03, 1.62, .008), 0, yt, .0); add('under', box(1.55, .10, 2.5, .02), 0, .66, .35); add('steel', box(1.80, .16, .06, .01), 0, .70, Z0 - .005); add('steel', box(1.18, .62, .34, .02), 0, 1.50, 1.05);
-  for (const [z, y, d] of [[1.36, 1.44, .30], [1.66, 1.20, .34], [1.98, .95, .34]]) { add('body', box(.98, y - .66, d, .015), 0, (y + .66) / 2, z); add('steel', box(1.0, .018, d + .03, .004), 0, y + .006, z); }
+  for (const [z, y, d] of [[1.36, 1.44, .30], [1.66, 1.20, .34], [1.98, .95, .34]]) { add('body', box(.98, y - .66, d, .015), 0, (y + .66) / 2, z); add('tread2', box(1.0, .020, d + .03, .004), 0, y + .008, z); for (let i = 0; i < 4; i++) add('under', box(.92, .004, .012, .001), 0, y + .020, z - d * .32 + i * d * .21); add('tread2', box(1.0, .05, .014, .003), 0, y - .018, z + d / 2 + .012); }
   // Drawbar head, coupling, chains and jockey wheel
-  add('chrome', box(.13, .10, .55, .02), 0, .56, 2.28); add('chrome', box(.10, .13, .16, .02), 0, .565, 2.52); add('under', box(.09, .08, .14, .02), 0, .56, 2.64); add('blue', box(.12, .035, .12, .01), 0, .640, 2.40); for (const x of [-.09, .09]) add('steel', pipe([[x, .52, 2.42], [x * 1.3, .40, 2.56], [x, .49, 2.72]], .010, 10, 5));
+  add('bright', box(.13, .10, .55, .02), 0, .56, 2.28); add('bright', box(.10, .13, .16, .02), 0, .565, 2.52); add('under', box(.09, .08, .14, .02), 0, .56, 2.64); add('blue', box(.12, .035, .12, .01), 0, .640, 2.40); for (const x of [-.09, .09]) add('steel', pipe([[x, .52, 2.42], [x * 1.3, .40, 2.56], [x, .49, 2.72]], .010, 10, 5));
   add('chrome', new THREE.CylinderGeometry(.025, .025, .34, 12), -.17, .68, 2.12); { const g = new THREE.CylinderGeometry(.105, .105, .055, 26); add('rubber', g, -.24, .70, 2.12, 0, 0, Math.PI / 2); const r = new THREE.CylinderGeometry(.065, .065, .060, 20); add('head2', r, -.24, .70, 2.12, 0, 0, Math.PI / 2); }
   // Rear: spare wheel, ladder and a jerry can
   { const r = TOW.r, L = new THREE.LatheGeometry([[.20, -.11], [r * .80, -.135], [r * .96, -.12], [r, -.08], [r, .08], [r * .96, .12], [r * .80, .135], [.20, .11]].map(p => new THREE.Vector2(...p)), 40); add('tread', L, .30, 1.32, Z0 - .17, Math.PI / 2); add('steel', new THREE.CylinderGeometry(.20, .20, .10, 26), .30, 1.32, Z0 - .20, Math.PI / 2); }
   for (const x of [-.56, -.24]) add('steel', box(.03, .98, .03, .006), x, 1.32, Z0 - .06); for (let i = 0; i < 4; i++) add('steel', box(.32, .025, .03, .006), -.40, .95 + i * .24, Z0 - .065); add('yellow', box(.30, .40, .15, .03), -.72, 1.02, Z0 - .10);
-  // Roof tent, folded flat, with its cover bag and awning
-  add('steel', box(1.42, .05, 2.75, .01), 0, 1.945, .58); add('body', box(1.40, .12, 2.70, .02), 0, 2.03, .58); add('body', box(1.36, .10, 2.62, .02), 0, 2.145, .56); add('under', box(1.38, .012, 2.66, .004), 0, 2.093, .57); add('steel', box(1.30, .02, 2.5, .005), 0, 2.205, .55);
-  for (const x of [-.45, 0, .45]) add('under', box(.05, .02, 2.45, .005), x, 2.222, .55); { const g = new THREE.CylinderGeometry(.115, .115, 1.15, 22); g.scale(1, 1, .9); add('bagB', g, -.80, 2.05, -.05, Math.PI / 2); } add('bagB', box(.13, .13, 2.1, .04), .78, 2.05, .30);
+  // Roof tent, folded flat over the body so the steps are clear, with a solar panel on top of it, and its cover bag and awning on the sides
+  add('steel', box(1.42, .05, 2.24, .01), 0, 1.945, .13); add('body', box(1.42, .13, 2.24, .02), 0, 2.035, .13); add('under', box(1.40, .014, 2.22, .004), 0, 2.106, .13); add('body', box(1.38, .10, 2.18, .03), 0, 2.160, .13); for (const x of [1, -1]) for (const z of [-.55, .15, .80]) add('bright', box(.012, .10, .035, .004), x * .714, 2.095, z);
+  add('bright', box(1.16, .028, 1.76, .006), 0, 2.226, .10); add('solar', box(1.12, .012, 1.72, .003), 0, 2.238, .10); for (let i = 1; i < 6; i++) add('cell', box(.004, .003, 1.70, .001), -.56 + i * 1.12 / 6, 2.246, .10); for (let i = 1; i < 10; i++) add('cell', box(1.10, .003, .004, .001), 0, 2.246, .10 - .86 + i * .172); add('black', box(.12, .022, .09, .006), 0, 2.250, -.70);
+  { const g = new THREE.CylinderGeometry(.115, .115, 1.15, 22); g.scale(1, 1, .9); add('bagB', g, -.80, 2.05, -.25, Math.PI / 2); } add('bagB', box(.13, .13, 2.1, .04), .78, 2.05, .13);
   add('under', box(1.10, .80, 1.70, .02), 0, 1.10, .02);
-  const EX = { body: '#1d1f21', red: '#a11412', blue: '#2f6fc0', head2: '#e9ebea', bagB: '#0c0d0e' };
-  for (const m in parts) { const me = new THREE.Mesh(merge(parts[m]), MAT[m] || (MAT[m] = dirty(std({ color: EX[m], roughness: m === 'bagB' ? .55 : .5 })))); me.castShadow = me.receiveShadow = true; tlBody.add(me); }
+  const EX = { body: '#2c2f32', red: '#a11412', blue: '#2f6fc0', head2: '#e9ebea', bagB: '#141618', solar: '#0f1a33', cell: '#8d98a5', tread2: '#5a5e61', railT: '#3b3e41' };
+  for (const m in parts) { const me = new THREE.Mesh(merge(parts[m]), MAT[m] || (MAT[m] = dirty(std({ color: EX[m], roughness: m === 'solar' ? .18 : m === 'bagB' ? .55 : .5 })))); me.castShadow = me.receiveShadow = true; tlBody.add(me); }
   for (const s of [1, -1]) for (const [t, w, h, z, y] of [['HKC', .42, .15, 1.20, .70], ['XPLORER', .30, .10, -.75, .70]]) { const l = label(t, w, h); l.position.set(s * .933, y, z); l.rotation.y = s * Math.PI / 2; tlBody.add(l); }
-  { const l = label('HARDKORR', .52, .10, '800'); l.position.set(-.918, 2.05, -.05); l.rotation.y = -Math.PI / 2; tlBody.add(l); }
+  { const l = label('HARDKORR', .52, .10, '800'); l.position.set(-.918, 2.05, -.25); l.rotation.y = -Math.PI / 2; tlBody.add(l); }
   parts = {}; add('steel', box(.075, .06, .42, .01), 0, .485 - ballDrop(), TOW.hitch[S.model][2] + .20); if (ballDrop() > .02) add('steel', box(.09, ballDrop() + .08, .07, .01), 0, .50 - ballDrop() / 2, TOW.hitch[S.model][2] + .38); add('chrome', new THREE.SphereGeometry(.026, 14, 10), 0, .535 - ballDrop(), TOW.hitch[S.model][2]); for (const m in parts) bodyG.add(new THREE.Mesh(merge(parts[m]), MAT[m])); parts = {};
   // Its wheels are the car's pattern in black, at the trailer's own size
   const k = TOW.r / (FIT.tyre * .0254 / 2 * .985); for (const i of [2, 3]) { const g = wheelG[i].clone(true), spin = g.children[0]; g.scale.setScalar(k); spin.traverse(o => { if (o.material === rimMat) o.material = tlRim; }); spin.children[0].children[2].visible = false; tlG.add(g); g.userData = { sp: spin }; tlWheels.push(g); }
@@ -3319,16 +3385,18 @@ const WATERC = [.62, .70, .70]; let acc4 = [0, 0, 0, 0];
 const MARKS = 700, marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#14110e', transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), MARKS), markAt = []; let markN = 0;
 marks.count = 0; marks.frustumCulled = false; marks.renderOrder = 1; scene.add(marks); const _mm = new THREE.Matrix4(), _mx = new THREE.Vector3(), _my = new THREE.Vector3(), _mz = new THREE.Vector3();
 function clearMarks() { marks.count = markN = 0; markAt.length = 0; }
+function skidMark(w, i, on, wide) {
+  const a = markAt[i]; if (!on) { markAt[i] = null; return; }
+  if (!a) { markAt[i] = [...w.P]; return; } const dx = w.P[0] - a[0], dz = w.P[2] - a[2], d = Math.hypot(dx, dz); if (d < .3) return; markAt[i] = [...w.P]; if (d > 3) return;
+  const h0 = height(a[0], a[2]), h1 = height(w.P[0], w.P[2]); _mz.set(dx, h1 - h0, dz).multiplyScalar(1.0); _mx.set(dz, 0, -dx).multiplyScalar(wide / d); _mx.y = (height(w.P[0] + _mx.x, w.P[2] + _mx.z) - height(w.P[0] - _mx.x, w.P[2] - _mx.z)) / 2; _my.crossVectors(_mz, _mx).normalize();
+  _mm.makeBasis(_mx, _my, _mz).setPosition((a[0] + w.P[0]) / 2, (h0 + h1) / 2 + .02, (a[2] + w.P[2]) / 2); marks.setMatrixAt(markN % MARKS, _mm); markN++; marks.count = Math.min(markN, MARKS); marks.instanceMatrix.needsUpdate = true;
+}
 function skidMarks() {
-  C.wh.forEach((w, i) => {
-    const on = w.contact && !w.lost && w.wet < .05 && (C.skid > 2.5 || inp.hb && C.speed > 2 || C.spin > .25 && (w.front ? CAR.frontShare > .4 && !CAR.part : CAR.frontShare < 1)), a = markAt[i]; if (!on) { markAt[i] = null; return; }
-    if (!a) { markAt[i] = [...w.P]; return; } const dx = w.P[0] - a[0], dz = w.P[2] - a[2], d = Math.hypot(dx, dz); if (d < .3) return; markAt[i] = [...w.P]; if (d > 3) return;
-    const h0 = height(a[0], a[2]), h1 = height(w.P[0], w.P[2]), W = CAR.tyreWidth * (DMG.tyres[i] === 3 ? .3 : .9); _mz.set(dx, h1 - h0, dz).multiplyScalar(1.0); _mx.set(dz, 0, -dx).multiplyScalar(W / d); _mx.y = (height(w.P[0] + _mx.x, w.P[2] + _mx.z) - height(w.P[0] - _mx.x, w.P[2] - _mx.z)) / 2; _my.crossVectors(_mz, _mx).normalize();
-    _mm.makeBasis(_mx, _my, _mz).setPosition((a[0] + w.P[0]) / 2, (h0 + h1) / 2 + .02, (a[2] + w.P[2]) / 2); marks.setMatrixAt(markN % MARKS, _mm); markN++; marks.count = Math.min(markN, MARKS); marks.instanceMatrix.needsUpdate = true;
-  });
+  C.wh.forEach((w, i) => skidMark(w, i, w.contact && !w.lost && w.wet < .05 && (C.skid > 2.5 || inp.hb && C.speed > 2 || C.spin > .25 && (w.front ? CAR.frontShare > .4 && !CAR.part : CAR.frontShare < 1)), CAR.tyreWidth * (DMG.tyres[i] === 3 ? .3 : .9)));
+  if (C.tl) C.tl.wh.forEach((w, i) => skidMark(w, 4 + i, w.contact && w.wet < .05 && (w.side > 1.8 || Math.abs(w.vt) > 2 && Math.abs(w.om) < .5), .24));
 }
 function spray(dt) {
-  const smoke = Math.max(C.skid > 3.5 ? C.skid : 0, C.spin * 9, inp.hb && C.speed > 3 ? 8 : 0); if (S.crazy) skidMarks(); if (S.crazy && smoke > 1) for (const i of CAR.frontShare === 1 && C.spin > .2 ? [0, 1] : [2, 3]) { const w = C.wh[i]; if (w.contact && rnd() < dt * Math.min(24, smoke * 2.6)) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.v[0] * .35 + rs(), .6 + rnd(), C.v[2] * .35 + rs(), .35 + rnd() * .45, .7 + rnd() * .5, q, C.sealed ? .14 : .22); } }   // smoke or dust from a slide
+  const smoke = Math.max(C.skid > 3.5 ? C.skid : 0, C.spin * 9, inp.hb && C.speed > 3 ? 8 : 0); if (S.crazy) { skidMarks(); if (C.tl) for (const w of C.tl.wh) if (w.contact && w.side > 2.2 && rnd() < dt * 14) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.tl.v[0] * .35 + rs(), .6 + rnd(), C.tl.v[2] * .35 + rs(), .4 + rnd() * .4, .8, q, .2); } } if (S.crazy && smoke > 1) for (const i of CAR.frontShare === 1 && C.spin > .2 ? [0, 1] : [2, 3]) { const w = C.wh[i]; if (w.contact && rnd() < dt * Math.min(24, smoke * 2.6)) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.v[0] * .35 + rs(), .6 + rnd(), C.v[2] * .35 + rs(), .35 + rnd() * .45, .7 + rnd() * .5, q, C.sealed ? .14 : .22); } }   // smoke or dust from a slide
   const d = T.def.dirt.map(v => v ** 2.1), R = C.R;
   C.wh.forEach((w, i) => {
     if (!w.contact) return; const slip = Math.abs(w.slip), roll = Math.abs(w.om * C.r), loose = clamp(w.soft * 1.5 + (T.key === 'river' || T.key === 'beach' ? .25 : .18), .1, 1) * (1 - w.rock * .75), wet = w.wet > .03;
@@ -3465,6 +3533,7 @@ function drone(dt) {
   q.tail = damp(q.tail, gap < 13 && sp > 3 ? 1 : 0, 1.4, dt); if (gap < 40) q.gap = damp(q.gap || gap, Math.min(gap, 13), 3, dt); if (q.tail > .01) { const k = q.tail * (1 - .75 * wet); dist = lerp(dist, (q.gap || 8) + 6, k); el = lerp(el, 3.4 + (q.gap || 8) * .16, k); az = lerp(az, az * .45 + (across > 0 ? 9 : -9), k); }
   if (RACE.on && !hold && rtime() < 1500) { az = q.side * 8; el = 3.6; dist = 9.5; urgent = 1; }   // off the start line, straight behind
   let w = lerp(.86, .28, clamp(Math.abs(q.az) / 58, 0, 1)); if (back) { az = q.side * 14; el = 4.6; dist = 9.5; w = .15; } if (over) { az = q.side * 42; dist = 10; el = 3; w = .2; }
+  if (C.tl && !C.tl.free && !q.front) { dist += 3.4; el += 1.5; if (sp > 6 && !back) az += q.side * 5; }   // room for the camper, and a view of the road over it
   if (q.front) { az = q.side * 146; dist = 8.2; el = 1.9; w = 0; urgent = 1; } else if (Math.abs(q.az) > 75) urgent = 1;
   // Trees and walls: take the widest view that has nothing between it and the car, on this side or the other
   const place = (a, d) => { const A = (a + v.daz) * Math.PI / 180, bx = -Math.cos(A), sx = -Math.sin(A), cy = Math.cos(v.yaw), sy = Math.sin(v.yaw); return [(sy * bx + cy * sx) * d, (cy * bx - sy * sx) * d]; };
@@ -3510,7 +3579,7 @@ function camera(dt) {
     else if (T.def.road) { el = 3.5; dist = 8.6; }
   } else if (near === 'Chase') { el = 2.5; dist = 7.4; } else if (near === 'Side') { ahead = 0; az = 90; el = 1.1; dist = 7.4; } else if (near === 'Front') { ahead = 0; az = 152; el = 1.5; dist = 7.6; }
   if (S.crazy) { if (near === 'Auto') { ahead = 1; az = 0; el = 3.0; dist = 8.4; tx = 0; ty = .85; tz = .3; } }
-  if (C.tl && !(near === 'Auto' && (big || C.lever === 'R' || C.winch.on))) { dist += near === 'Front' ? 1 : 3; tz -= near === 'Front' ? 0 : 1.9; el += .5; }
+  if (C.tl && !C.tl.free && !(near === 'Auto' && (big || C.lever === 'R' || C.winch.on))) { dist += near === 'Front' ? 1 : 3; tz -= near === 'Front' ? 0 : 1.9; el += .5; }
   const r = 1 - Math.exp(-dt * (v.snap ? 1e3 : 1.9)); if (innerWidth / innerHeight > 2) dist *= .92;
   v.az = lerp(v.az, az, r); v.el = lerp(v.el, el, r); v.dist = lerp(v.dist, dist, r); v.tx = lerp(v.tx, tx, r); v.ty = lerp(v.ty, ty, r); v.tz = lerp(v.tz, tz, r);
   // Lean the view into the bend that is coming, so the way ahead stays in the middle of the screen
@@ -3572,6 +3641,7 @@ const SAY = {
   bead: ['bad', 'A tyre has rolled off its rim. That is the risk of very low pressure with hard steering. Stop, open Tyres and reseat it. Below about 13 psi, steer gently and stay slow.'],
   blow: ['bad', 'A tyre has overheated and blown out. Soft tyres flex and cook at road speed. Stop, open Tyres and fit the spare, then pump up.'],
   jack: ['bad', 'Jackknife. The trailer has folded into the back of the car, and that bends metal. Stop, then pull forward until it is straight.'],
+  tlOff: ['bad', 'The trailer has broken off. It stays where it lands. To hook it up again, tap Pause, then Repair.'],
   tlTree: ['bad', 'The trailer has caught a tree. It cuts inside your line in every turn, so swing wider. Back up a little, then go around.'],
   hoses: ['bad', 'You drove off with the air hoses on. Stop to finish setting the tyres.'],
   burnt: ['bad', 'The winch motor has burnt out. It needed a rest. You now have to drive out, or restart the track.'],
@@ -4043,11 +4113,11 @@ function syncRows(msg) {
   $('menuNote').textContent = msg || (store.bad ? 'Some saved data could not be read. It has been left alone, and nothing will be written over it.' : S.parts.length > 1 ? `You will drive ${S.parts.map(k => TERRAINS[k].name).join(', then ')}.` : brief(TERRAINS[S.parts[0]])) + ' Version ' + VERSION + '.';
 }
 $('diff').oninput = () => { S.level = +$('diff').value; save(); syncRows(); }; $('diff').onchange = () => loadTrack();
-$('crazyOn').onchange = e => { S.crazy = e.target.checked; view.mode = S.crazy ? DRONE : 0; save(); newCar(); if (trackKey() !== built) loadTrack(); layout(); syncRows(S.crazy ? `Crazy mode is on. Thumb on green to go and on red to brake, then reverse. Steer with the arrows, or turn on Tilt to steer. For an easy drive, set How crazy to Easy. Nothing here is how a real car drives${S.trailer ? ', and the trailer stays home' : ''}.` : ''); }; $('towOn').onchange = e => { S.trailer = e.target.checked; save(); touch(); newCar(); syncRows(); }; for (const id of ['tiltOn', 'tiltOn2', 'rcTilt']) $(id).onchange = e => { const on = e.target.checked; S[S.crazy ? 'crazyTilt' : 'tilt'] = on; save(); tiltLive = true; if (on) startTilt().then(centreTilt); layout(); syncRows(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
+$('crazyOn').onchange = e => { S.crazy = e.target.checked; view.mode = S.crazy ? DRONE : 0; save(); newCar(); if (trackKey() !== built) loadTrack(); layout(); syncRows(S.crazy ? `Crazy mode is on. Thumb on green to go and on red to brake, then reverse. Steer with the arrows, or turn on Tilt to steer. For an easy drive, set How crazy to Easy. Nothing here is how a real car drives${S.trailer && !CAR.road ? '. The camper trailer comes too, and it breaks off if it rolls' : ''}.` : ''); }; $('towOn').onchange = e => { S.trailer = e.target.checked; save(); touch(); newCar(); syncRows(); }; for (const id of ['tiltOn', 'tiltOn2', 'rcTilt']) $(id).onchange = e => { const on = e.target.checked; S[S.crazy ? 'crazyTilt' : 'tilt'] = on; save(); tiltLive = true; if (on) startTilt().then(centreTilt); layout(); syncRows(); }; for (const id of ['coachOn', 'coachOn2']) $(id).onchange = e => { S.coach = e.target.checked; save(); syncRows(); };
 $('gfx').oninput = () => { $('gfxTxt').textContent = GFX[+$('gfx').value]; }; $('gfx').onchange = () => { S.gfx = +$('gfx').value; save(); quality(); for (const t of T.trees) t.fall = 0; drawWorld(); poseCar(); syncRows(); }; $('fpsOn').onchange = e => { S.fps = e.target.checked; save(); syncRows(); };
 $('steerSens').oninput = () => { S.steerSens = +$('steerSens').value; save(); syncRows(); }; $('tiltRev').onchange = e => { S.tiltRev = e.target.checked; save(); }; $('vol').oninput = () => { S.vol = +$('vol').value; save(); syncRows(); if (master) master.gain.value = S.vol / 100; };
 click('goBtn', () => begin(false)); click('learnBtn', () => begin(true)); click('carBtn', () => open('mycar')); click('helpBtn', () => open('help')); click('helpOk', () => open('menu')); click('carOk', () => { $('keepBtn').hidden = true; newCar(); if (RACE.joined) raceMe(); open('menu'); });
-click('resBtn', resume); click('fixBtn', () => { if (blown || rebuild) return resume(); repair(); fire = 0; resume(); say('must', 'The car is repaired. The old parts are still on the track.', 3); }); $('dmgOn').onchange = e => { S.damage = e.target.checked; save(); }; $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); for (const id of ['midBtn', 'midBtn2']) click(id, () => { centreTilt(); if (id === 'midBtn2') tiltShow(true); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', () => RACE.on ? raceLeave() : toMenu()); 
+click('resBtn', resume); click('fixBtn', () => { if (blown || rebuild) return resume(); repair(); if (C.tl?.free) { C.tl = newTrailer(Math.atan2(C.R[2], C.R[8])); } fire = 0; resume(); say('must', 'The car is repaired, and the old parts are cleared away.', 3); }); $('dmgOn').onchange = e => { S.damage = e.target.checked; save(); }; $('gaugeOn').onchange = e => { S.gauges = e.target.checked; save(); layout(); }; click('zeroBtn', () => { centreTilt(); resume(); }); for (const id of ['midBtn', 'midBtn2']) click(id, () => { centreTilt(); if (id === 'midBtn2') tiltShow(true); say('must', 'This is now straight ahead.', 1.6); }); click('recBtn', () => { recover(); resume(); }); click('restBtn', () => begin(false)); click('quitBtn', () => RACE.on ? raceLeave() : toMenu()); 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!RACE.on) pause(); else if (RACE.local && mode === 'drive') raceMenu(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
 // Straight to the main menu. The drive is kept, so it can be picked up again until something else is chosen.
 function stopGame() { mode = 'menu'; recheck(); $('hud').hidden = true; if (AC) AC.suspend(); view.snap = true; syncRows(); open('menu'); $('keepBtn').hidden = false; $('menu').scrollTop = 0; }
@@ -4144,7 +4214,7 @@ function places(dt) {
 function gates() {
   if (RACE.on) return;   // a race counts its own laps
   if (stats.next >= T.gates.length) return; const z = T.gates[stats.next].z, f = toW(0, 0, 2.4); if (f[2] < z) return;
-  if (C.tl && C.tl.R[4] < .5 && stats.next === T.gates.length - 1) { if (!C.tl.told) { C.tl.told = true; say('must', 'The lap does not count with the trailer on its side. Use Game, Back to last gate.', 12); } return; }
+  if (C.tl && !S.crazy && C.tl.R[4] < .5 && stats.next === T.gates.length - 1) { if (!C.tl.told) { C.tl.told = true; say('must', 'The lap does not count with the trailer on its side. Use Game, Back to last gate.', 12); } return; }
   const ok = Math.abs(f[0] - pathX(z)) < T.gates[stats.next].half + .6, i = stats.next++; if (ok) { stats.last = i; gateMeshes[i].userData.mat.color.set('#5fd38a'); sound('gate'); } else { stats.missed++; stats.lapM++; say('bad', 'You missed that gate. The marked line runs between the flags.'); }
   if (i === T.gates.length - 1) {
     const t = stats.t - stats.lapT, e = stats.tips - stats.lapE; stats.lapT = stats.t; stats.lapE = stats.tips; stats.lap++; const k = bestKey(), was = best[k], top2 = !stats.lapM && lesson < 0 && (!was || t < was); if (top2) { best[k] = Math.round(t * 1000) / 1000; store.write(BEST_KEY, best); } const missed = stats.lapM; stats.lapM = 0;
