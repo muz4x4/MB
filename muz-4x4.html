@@ -500,7 +500,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.20.0';
+const VERSION = '1.21.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -1299,7 +1299,7 @@ const ballDrop = () => Math.max(0, (FIT.lift - 4) * .0254 + (FIT.tyre - 33) * .0
 function newTrailer(yaw) {
   const kg = S.tow.kg, tail = S.tow.load, m = kg - 2 * TOW.wheel, cz = tail ? .04 : .26, cy = .92 + .10 * (kg - 1350) / 850;
   const B = { kg, m, cg: [0, cy, cz], I: [m * 1.12 * (tail ? 1.15 : 1), m * 1.18 * (tail ? 1.15 : 1), m * .52], p: [0, 0, 0], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], v: [0, 0, 0], w: [0, 0, 0], R: new Float64Array(9), F: [0, 0, 0], M: [0, 0, 0], angle: 0, rate: 0, sway: 0, pushing: 0, jack: 0, hit: 0, belly: 0,
-    wh: [1, -1].map(l => ({ x: l * TOW.track / 2, z: 0, left: l > 0, ext: TOW.rest, ev: 0, om: 0, ang: 0, zx: 0, zy: 0, sink: 0, N: 0, slip: 0, vt: 0, contact: false, wet: 0, soft: 0, rock: 0, P: [0, 0, 0], hub: [0, 0, 0] })) };
+    wh: [1, -1].map((l, i) => ({ lost: TDM.wheels.includes(i), x: l * TOW.track / 2, z: 0, left: l > 0, ext: TOW.rest, ev: 0, om: 0, ang: 0, zx: 0, zy: 0, sink: 0, N: 0, slip: 0, vt: 0, contact: false, wet: 0, soft: 0, rock: 0, P: [0, 0, 0], hub: [0, 0, 0] })) };
   // Hang it from the ball, then lift it until the wheels sit on the ground
   rotB(B); rot(); const h = toW(0, TOW.ball[1] - ballDrop(), TOW.hitch[S.model][2]), b = toB(B, ...TOW.ball); for (let i = 0; i < 3; i++) B.p[i] += h[i] - b[i];
   let gap = 0; for (const w of B.wh) { const a = toB(B, w.x, w.ext, 0); gap += (height(a[0], a[2]) + TOW.r - a[1]) / 2; }
@@ -1321,8 +1321,14 @@ function meetLoose(B, dt) {
   for (const a of [1.5, 0, -1.5]) for (const b of [-.1, 1.3]) {
     const P = toW(0, .1, a), T2 = toB(B, 0, 1, b), dx = T2[0] - P[0], dz = T2[2] - P[2], l = Math.hypot(dx, dz) || 1, pen = 1.85 - l; if (pen <= 0 || Math.abs(T2[1] - P[1]) > 1.8) continue;
     const n = [dx / l, dz / l], v = velAt(P), w = velB(B, T2), rel = (v[0] - w[0]) * n[0] + (v[2] - w[2]) * n[1], N = clamp(160000 * Math.min(pen, .5) + 9000 * rel, 0, 120000); pushB(B, n[0] * N, 0, n[1] * N, T2); push(-n[0] * N, 0, -n[1] * N, P);
-    if (rel > 3 && !B.bump) { B.bump = 1; const lx = C.R[0] * n[0] + C.R[6] * n[1], lz = C.R[2] * n[0] + C.R[8] * n[1]; ev.push('crash', Math.abs(lz) > Math.abs(lx) ? { p: [0, .1, Math.sign(lz) * 2.2], n: [0, 0, -Math.sign(lz)], v: rel, r: .5 } : { p: [Math.sign(lx) * .9, .1, a], n: [-Math.sign(lx), 0, 0], v: rel, r: .5 }); }
+    if (rel > 3 && !B.bump) { B.bump = 1; tlHit(B, T2, n[0], 0, n[1], rel); const lx = C.R[0] * n[0] + C.R[6] * n[1], lz = C.R[2] * n[0] + C.R[8] * n[1]; ev.push('crash', Math.abs(lz) > Math.abs(lx) ? { p: [0, .1, Math.sign(lz) * 2.2], n: [0, 0, -Math.sign(lz)], v: rel, r: .5 } : { p: [Math.sign(lx) * .9, .1, a], n: [-Math.sign(lx), 0, 0], v: rel, r: .5 }); }
   }
+}
+// Something hit the trailer at P, pushing it along x, y, z. Tells the damage code which face it was, as seen from the trailer
+function tlHit(B, P, x, y, z, v, at) {
+  if ((B.sore || 0) > time) return false; B.sore = time + .3; const R = B.R, n = [R[0] * x + R[3] * y + R[6] * z, R[1] * x + R[4] * y + R[7] * z, R[2] * x + R[5] * y + R[8] * z], m = n.reduce((a, q, i) => Math.abs(q) > Math.abs(n[a]) ? i : a, 0), o = [0, 0, 0]; o[m] = Math.sign(n[m]);
+  if (!at) { const d = [P[0] - B.p[0], P[1] - B.p[1], P[2] - B.p[2]]; at = [0, 1, 2].map(i => R[i] * d[0] + R[3 + i] * d[1] + R[6 + i] * d[2] + B.cg[i]); }
+  at = [...at]; at[m] = m === 0 ? -o[0] * .9 : m === 1 ? o[1] > 0 ? .6 : 2.22 : o[2] > 0 ? -.88 : 1.7; ev.push('tlcrash', { p: at, n: o, v }); return true;
 }
 function trailerStep(dt) {
   const B = C.tl; rotB(B); const R = B.R, U = [R[1], R[4], R[7]], Fw = [R[2], R[5], R[8]], Lf = [R[0], R[3], R[6]];
@@ -1336,7 +1342,7 @@ function trailerStep(dt) {
   }
   if (!B.free) { const h = toW(0, TOW.ball[1] - ballDrop(), TOW.hitch[S.model][2]), b = toB(B, ...TOW.ball), vh = velAt(h), vb = velB(B, b), J = [0, 0, 0];
   for (let i = 0; i < 3; i++) J[i] = (h[i] - b[i]) * 520000 + (vh[i] - vb[i]) * 11000;
-  pushB(B, ...J, b); if (S.crazy && !inp.hb) { const s = .5 * (J[0] * C.R[0] + J[1] * C.R[3] + J[2] * C.R[6]); push(-J[0] + s * C.R[0], -J[1] + s * C.R[3], -J[2] + s * C.R[6], h); } else push(-J[0], -J[1], -J[2], h);   // the sideways pull on the car is halved in Crazy mode, or it could not be held at 200 km/h
+  pushB(B, ...J, b); if (S.crazy && !inp.hb) { const s = lerp(.15, .5, sstep(14, 30, C.speed)) * (J[0] * C.R[0] + J[1] * C.R[3] + J[2] * C.R[6]); push(-J[0] + s * C.R[0], -J[1] + s * C.R[3], -J[2] + s * C.R[6], h); } else push(-J[0], -J[1], -J[2], h);   // in Crazy mode the sideways pull on the car eases to half at speed, or it could not be held at 200 km/h
   B.pushing = damp(B.pushing, -(J[0] * C.R[2] + J[1] * C.R[5] + J[2] * C.R[8]), 4, dt);   // + when the trailer shoves the car forward
   const old = B.angle, ya = Math.atan2(R[2], R[8]) - Math.atan2(C.R[2], C.R[8]); B.angle = Math.atan2(Math.sin(ya), Math.cos(ya)); B.rate = (B.angle - old) / dt;
   // Crazy mode takes the edge off the sway, so it can be towed fast, and straightens it out of a jackknife. Not with the handbrake on
@@ -1344,10 +1350,11 @@ function trailerStep(dt) {
   B.sway = damp(B.sway, C.speed > 14 ? Math.abs(B.rate) : 0, .8, dt); } else B.pushing = B.angle = B.rate = B.sway = 0;
 
   for (const w of B.wh) {
+    const TR = w.lost ? .17 : TOW.r;   // on its bare hub once a wheel has gone
     const c = toB(B, w.x, w.ext, w.z), air = clamp((ROADPSI - C.psi) / 22, -.4, 1.35); w.hub = c; let best = 0, bd = null, bp = null, Fu = 0;
     for (const lat of TREAD) for (const [ca, sa] of ANG) {
       const dx = -U[0] * ca + Fw[0] * sa, dy = -U[1] * ca + Fw[1] * sa, dz = -U[2] * ca + Fw[2] * sa; if (dy > -.12) continue;
-      const X = c[0] + dx * TOW.r + Lf[0] * lat, Y = c[1] + dy * TOW.r + Lf[1] * lat, Z = c[2] + dz * TOW.r + Lf[2] * lat, pen = (height(X, Z) - w.sink - Y) * -dy; if (pen > best) { best = pen; bd = [dx, dy, dz]; bp = [X, Y, Z]; }
+      const X = c[0] + dx * TR + Lf[0] * lat, Y = c[1] + dy * TR + Lf[1] * lat, Z = c[2] + dz * TR + Lf[2] * lat, pen = (height(X, Z) - w.sink - Y) * -dy; if (pen > best) { best = pen; bd = [dx, dy, dz]; bp = [X, Y, Z]; }
     }
     w.contact = best > 0; const vc = velB(B, c); w.vt = vc[0] * Fw[0] + vc[1] * Fw[1] + vc[2] * Fw[2]; let fx = 0;
     if (bd) {
@@ -1357,10 +1364,10 @@ function trailerStep(dt) {
       const v = velB(B, P); for (let i = 0; i < 3; i++) v[i] += U[i] * w.ev;
       const N = clamp((95000 + 6000 * C.psi) * Math.min(best, .16) - 2400 * (v[0] * nx + v[1] * ny + v[2] * nz), 0, 60000), k = Fw[0] * nx + Fw[1] * ny + Fw[2] * nz;
       let tx = Fw[0] - nx * k, ty = Fw[1] - ny * k, tz = Fw[2] - nz * k; l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const sx = ny * tz - nz * ty, sy = nz * tx - nx * tz, sz = nx * ty - ny * tx;
-      const vt = v[0] * tx + v[1] * ty + v[2] * tz, vs = v[0] * sx + v[1] * sy + v[2] * sz, sl = w.om * TOW.r - vt, as = Math.abs(sl), pool = water(P[0], P[2]); w.wet = pool ? Math.max(0, waveY(pool, P[0], P[2], time) - P[1]) : 0;
+      const vt = v[0] * tx + v[1] * ty + v[2] * tz, vs = v[0] * sx + v[1] * sy + v[2] * sz, sl = w.om * TR - vt, as = Math.abs(sl), pool = water(P[0], P[2]); w.wet = pool ? Math.max(0, waveY(pool, P[0], P[2], time) - P[1]) : 0;
       w.side = Math.abs(vs); const mu = surfaceGrip(as, rock, w.wet) * (1 + .20 * air) * (S.crazy ? easy() ? .95 : .75 : 1), base = soft * (.185 - .130 * Math.min(air, 1)) * clamp(N / 7200, .3, 1.8);
       w.sink = clamp(w.sink - (w.sink - base) * (Math.abs(vt) / .55 + .02) * dt, 0, .34 * Math.min(1, soft * 2));
-      const res = N * (.014 + .003 * air + 1.75 * w.sink) * (S.crazy ? .35 : 1), kb = 190000, roll = Math.max(Math.abs(w.om * TOW.r), Math.abs(vt));
+      const res = N * (.014 + .003 * air + 1.75 * w.sink) * (S.crazy ? .35 : 1), kb = 190000, roll = Math.max(Math.abs(w.om * TR), Math.abs(vt));
       w.zx += (sl - roll * w.zx / .26) * dt; w.zy += (-vs - roll * w.zy / .26) * dt; let X = kb * w.zx + 1300 * sl, Y = kb * w.zy - 1300 * vs; const cap = mu * N, mag = Math.hypot(X, Y);
       if (mag > cap) { const q = cap / mag, zc = cap / kb; X *= q; Y *= q; w.zx = clamp(w.zx * q, -zc, zc); w.zy = clamp(w.zy * q, -zc, zc); }
       const D = -Math.tanh(vt / .12) * res, ax = N * nx + (X + D) * tx + Y * sx, ay = N * ny + (X + D) * ty + Y * sy, az = N * nz + (X + D) * tz + Y * sz; fx = X; w.N = N; w.slip = sl; w.soft = soft; w.rock = rock; w.P = P;
@@ -1369,25 +1376,25 @@ function trailerStep(dt) {
     // Independent suspension, and electric brakes that work with the car's pedal
     const z = w.ext - TOW.rest, N0 = B.m * G * (1 - B.cg[2] / TOW.ball[2]) / 2; let Fs = N0 + TOW.spring * z + TOW.damper * w.ev; if (z > TOW.bump) Fs += (z - TOW.bump) * 380000; Fs = Math.max(Fs, 0); pushB(B, Fs * U[0], Fs * U[1], Fs * U[2], c);
     w.ev = clamp(w.ev + (Fu - Fs - TOW.wheel * G * U[1]) / TOW.wheel * dt, -4, 4); w.ext += w.ev * dt; if (w.ext < TOW.rest - TOW.droop) { w.ext = TOW.rest - TOW.droop; w.ev = Math.max(0, w.ev); }
-    w.om -= fx * TOW.r / 2.4 * dt; const br = B.free ? TOW.brake : S.crazy && inp.hb ? TOW.brake * 2.5 : C.bat > 5 ? inp.brk * TOW.brake : 0, mb = br / 2.4 * dt; w.om = Math.abs(w.om) <= mb ? 0 : w.om - Math.sign(w.om) * mb; w.ang += w.om * dt;
+    w.om -= fx * TR / 2.4 * dt; const br = B.free ? TOW.brake : S.crazy && inp.hb ? TOW.brake * 2.5 : C.bat > 5 ? inp.brk * TOW.brake : 0, mb = br / 2.4 * dt; w.om = Math.abs(w.om) <= mb ? 0 : w.om - Math.sign(w.om) * mb; if (w.lost) { w.om = 0; if (w.contact && C.speed > 1) { C.scrape = .2; if (rnd() < dt * 40) sparks(w.P[0], w.P[1], w.P[2], 2, 2); } } w.ang += w.om * dt;
   }
 
   // Trailer body on the ground, against trees, and against the back of the car
   B.hit -= dt; const knock = v => { if (B.hit <= 0) { C.knocks++; B.hit = 1.5; ev.push('hit', clamp(v / 3, .25, 1)); } };
   for (const q of TOW.hull) {
     const P = toB(B, ...q), pen = height(P[0], P[2]) - P[1]; if (pen <= 0) continue; const v = velB(B, P), N = clamp(150000 * Math.min(pen, .25) - 8000 * Math.min(v[1], 0) - 3000 * Math.max(v[1], 0), 0, 60000), sp = Math.hypot(v[0], v[2]) + .02, f = N * .42 * Math.min(1, sp / .1) / sp;
-    pushB(B, -v[0] * f, N, -v[2] * f, P); B.belly += N; if (v[1] < -.9) knock(-v[1]); else if (sp > .15 && N > 4000) C.scrape = .2;
+    pushB(B, -v[0] * f, N, -v[2] * f, P); B.belly += N; if (v[1] < -.9) { knock(-v[1]); tlHit(B, P, 0, 1, 0, -v[1], q); } else if (sp > .15 && N > 4000) C.scrape = .2;
   }
   for (const t of T.near) {
     const dx = t.x - B.p[0], dz = t.z - B.p[2]; if (dx * dx + dz * dz > 12 || t.fallen) continue; const lx = Lf[0] * dx + Lf[2] * dz, lz = Fw[0] * dx + Fw[2] * dz + B.cg[2], px = TOW.half + t.r - Math.abs(lx), p1 = TOW.front + t.r - lz, p2 = lz + TOW.back + t.r; if (px <= 0 || p1 <= 0 || p2 <= 0) continue;
     const m = Math.min(px, p1, p2), n = m === px ? [-Math.sign(lx), 0] : [0, m === p1 ? -1 : 1], wx = R[0] * n[0] + R[2] * n[1], wz = R[6] * n[0] + R[8] * n[1], P = [t.x, B.p[1] - .15, t.z], v = velB(B, P), vn = v[0] * wx + v[2] * wz, N = clamp(170000 * Math.min(m, .3) - 11000 * vn, 0, 80000);
-    pushB(B, wx * N - v[0] * 700, 0, wz * N - v[2] * 700, P); B.tree = .4; if (vn < -.5) { knock(-vn); ev.push('say', 'tlTree'); }
+    pushB(B, wx * N - v[0] * 700, 0, wz * N - v[2] * 700, P); B.tree = .4; if (vn < -.5) { knock(-vn); ev.push('say', 'tlTree'); if (vn < -1.4 && tlHit(B, P, wx, 0, wz, -vn, [m === px ? Math.sign(lx) * .9 : clamp(lx, -.9, .9), 1.1, m === px ? clamp(lz, -.85, 1.7) : m === p1 ? 1.75 : -.88]) && -vn > 3.5 && S.crazy) ev.push('tltree', [t, -vn]); }
   }
   B.tree = Math.max(0, (B.tree || 0) - dt); B.touch = false;
   if (!B.free) for (const q of TOW.nose) {
     const P = toB(B, ...q), dx = P[0] - C.p[0], dy = P[1] - C.p[1], dz = P[2] - C.p[2], lx = C.R[0] * dx + C.R[3] * dy + C.R[6] * dz, lz = C.R[2] * dx + C.R[5] * dy + C.R[8] * dz + CG[2], pen = lz - (TOW.hitch[S.model][2] + .10); if (pen <= 0 || Math.abs(lx) > 1.05) continue;
     B.touch = true; const va = velAt(P), v = velB(B, P), rel = (v[0] - va[0]) * C.R[2] + (v[2] - va[2]) * C.R[8], N = clamp(260000 * Math.min(pen, .3) + 9000 * rel, 0, 90000), nx = -C.R[2] * N, ny = -C.R[5] * N, nz = -C.R[8] * N;
-    pushB(B, nx, ny, nz, P); push(-nx, -ny, -nz, P); if (B.jack <= 0 && N > 2500) { knock(1.2); ev.push('say', 'jack'); B.jack = 6; }
+    pushB(B, nx, ny, nz, P); push(-nx, -ny, -nz, P); if (B.jack <= 0 && N > 2500) { knock(1.2); ev.push('say', 'jack'); B.jack = 6; tlHit(B, P, nx, ny, nz, Math.max(2.5, rel + 1.5), q); }
   }
   B.jack -= dt;
 
@@ -2675,7 +2682,7 @@ function dentAt(h, x, y, z) {
 }
 function dent(h, root = bodyG) {
   const e = .004;
-  for (const m of root.children) if (m.isMesh && m.material !== MAT.screen) {
+  for (const m of root.children) if (m.isMesh && m.material !== MAT.screen && !m.userData.whole) {
     const P = m.geometry.attributes.position, N = m.geometry.attributes.normal; let hit = false, col = m.geometry.attributes.color;
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = dentAt(h, x, y, z); if (!f) continue; if (!hit && m.name === 'paint' && !col) { col = new THREE.BufferAttribute(new Float32Array(P.count * 3).fill(1), 3); m.geometry.setAttribute('color', col); m.material = root.userData.hurt || MAT.hurt; } hit = true;
@@ -2856,7 +2863,7 @@ function crash(hit) {
   if (!RACE.on && out.length > 2 && slowWait <= 0) { slowMo = 1.5; slowWait = 9; }   // slow motion, so the parts can be seen breaking off
   if (out.length) { ev.push('snap'); if (v > 9) sound('smash', Math.min(1.6, v / 12)); say('bad', `${out.length > 3 ? out.length + ' parts have come off, including the ' + out[0] : out.length > 1 ? 'The ' + out.slice(0, -1).join(', ') + ' and ' + out.at(-1) + ' have come off' : 'The ' + out[0] + ' has come off'}. The car still drives. To fix it, tap Pause, then Repair.`, 6); }
 }
-function repair(clear) { if (clear) clearDebris(); if (DMG.hits || DMG.wheels.length || Object.keys(DMG.tyres).length || Object.keys(DMG.off).length) { for (const i of DMG.wheels) if (C.wh[i].lost) { C.wh[i].lost = false; C.wh[i].rest -= DROP; } for (const w of C.wh) w.flat = 0; buildCar(true); poseCar(); } clearMine(); }
+function repair(clear) { if (clear) clearDebris(); if (C.tl) for (const w of C.tl.wh) w.lost = false; if (TDM.hits || DMG.hits || DMG.wheels.length || Object.keys(DMG.tyres).length || Object.keys(DMG.off).length) { for (const i of DMG.wheels) if (C.wh[i].lost) { C.wh[i].lost = false; C.wh[i].rest -= DROP; } for (const w of C.wh) w.flat = 0; buildCar(true); poseCar(); } clearMine(); }
 
 /* ---------- Scenery that breaks: trees, logs, rocks, parked cars, road works, posts and poles ---------- */
 const _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -3512,60 +3519,96 @@ const tlG = new THREE.Group(), tlBody = new THREE.Group(); tlG.add(tlBody); scen
 const tlRim = new THREE.MeshStandardMaterial({ color: '#17191a', roughness: .5, metalness: .4 });
 function label(text, w, h, font = 'italic 800') { const t = canvasTex(512, Math.round(512 * h / w), (g, W, H) => { g.clearRect(0, 0, W, H); g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = H * 1.1; do { g.font = `${font} ${s}px Arial, sans-serif`; s -= 3; } while (g.measureText(text).width > W * .96 && s > 12); g.fillText(text, W / 2, H * .54); }); return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .6, polygonOffset: true, polygonOffsetFactor: -2 })); }
 // A flat panel through four corners
-const quad = (a, b, c, d) => sheet(6, 6, (u, v) => [0, 1, 2].map(i => lerp(lerp(a[i], b[i], u), lerp(d[i], c[i], u), v)));
+const quad = (a, b, c, d) => sheet(11, 9, (u, v) => [0, 1, 2].map(i => lerp(lerp(a[i], b[i], u), lerp(d[i], c[i], u), v)));
 function buildTrailer() {
-  tlBody.clear(); for (const w of tlWheels) tlG.remove(w); tlWheels = []; tlG.visible = tows(); if (!tlG.visible) return; parts = {};
+  scrap(tlBody); tlBody.clear(); TDM.off = {}; TDM.worn = {}; TDM.hits = 0; TDM.wheels = []; for (const w of tlWheels) tlG.remove(w); tlWheels = []; tlG.visible = tows(); if (!tlG.visible) return; parts = {};
   const Z0 = -.88, Z1 = .92, yb = .80, yc = 1.36, yt = 1.84, wb = .90, wt = .74, gA = .58;
   // Side doors: upright to the crease, then leaning in to the roof, with the lower edge cut away over the wheel
   for (const s of [1, -1]) {
-    const prof = [[Z0, yb], [-gA, yb], [-.34, 1.07], [.34, 1.07], [gA, yb], [Z1, yb]];
+    PART = 'tDoor' + s; const prof = [[Z0, yb], [-gA, yb], [-.34, 1.07], [.34, 1.07], [gA, yb], [Z1, yb]];
     for (let i = 0; i < 5; i++) { const [a, ya] = prof[i], [b, y2] = prof[i + 1]; add('body', quad([s * wb, ya, a], [s * wb, y2, b], [s * wb, yc, b], [s * wb, yc, a])); }
     add('body', quad([s * wb, yc, Z0], [s * wb, yc, Z1], [s * wt, yt, Z1 - .10], [s * wt, yt, Z0 + .08]));
     for (const z of [.03, Z1 - .01]) { add('under', box(.006, yc - 1.07, .010, .002), s * (wb + .003), (yc + 1.07) / 2, z); add('under', box(.006, .505, .010, .002), s * (wb + wt) / 2 + s * .003, (yc + yt) / 2, z - .02, 0, 0, s * .322); }
     for (const z of [-.72, -.45, .45, .75]) { add('steel', box(.02, .10, .022, .005), s * (wb + .008), .90 + (Math.abs(z) < .5 ? .15 : 0), z); }
     add('steel', box(.05, .10, .16, .01), s * (wt + .10), 1.60, .55, 0, 0, s * .32);   // vent hood
-    // Lower strip in checker plate and the angled guard
+    PART = 'tSkirt' + s; // Lower strip in checker plate and the angled guard
     for (const [a, b] of [[Z0, -gA - .02], [gA + .02, 1.72]]) add('steel', box(.05, .19, b - a, .008), s * .905, .70, (a + b) / 2);
     twin2('steel', s, [[-gA - .08, .56], [-.36, 1.09], [.36, 1.09], [gA + .08, .60]]);
     add('rubber', box(.24, .34, .02, .006), s * .82, .44, -gA - .10); add('amber', box(.012, .025, .08, .004), s * .933, .775, -.80); add('amber', box(.012, .025, .08, .004), s * .933, .775, .72); add('amber', box(.012, .025, .08, .004), s * .933, .775, 1.45);
-    // Front side trays with jerry cans
+    PART = 'tCan' + s; // Front side trays with jerry cans
     add('body', quad([s * .90, .62, Z1], [s * .90, .72, 1.72], [s * .90, 1.12, 1.62], [s * .90, 1.12, Z1])); add('body', quad([s * .90, .72, 1.72], [s * .52, .72, 1.72], [s * .52, 1.12, 1.62], [s * .90, 1.12, 1.62])); add('steel', box(.38, .02, .80, .005), s * .71, .74, 1.32);
     add(s > 0 ? 'yellow' : 'blue', box(.17, .42, .32, .04), s * .70, .98, 1.12); add('yellow', box(.17, .40, .30, .04), s * .70, .97, 1.46); for (const z of [1.12, 1.46]) add('under', box(.05, .05, .07, .01), s * .70, 1.20, z + .06);
-    // Handrails up to the tent
+    PART = 'tRail'; // Handrails up to the tent
     add('railT', pipe([[s * .50, .98, 2.08], [s * .50, 1.40, 1.90], [s * .50, 1.52, 1.82], [s * .50, 1.94, 1.36]], .021, 26, 8)); add('railT', pipe([[s * .50, 1.50, 1.84], [s * .50, 1.20, 1.62]], .018, 6, 8)); add('railT', pipe([[s * .50, 1.94, 1.36], [s * .50, 1.45, 1.36]], .018, 6, 8));
-    add('steel', box(.035, .06, 1.95, .008), s * .66, 1.885, .05); for (const z of [-.7, 0, .75]) add('steel', box(.05, .06, .06, .01), s * .66, 1.86, z);
-    // Tail lights, rear bar and recovery points
+    PART = 'tTent'; add('steel', box(.035, .06, 1.95, .008), s * .66, 1.885, .05); for (const z of [-.7, 0, .75]) add('steel', box(.05, .06, .06, .01), s * .66, 1.86, z);
+    PART = 'tLamp' + s; // Tail lights, rear bar and recovery points
     add('tail', box(.20, .07, .02, .006), s * .74, .73, Z0 - .035); add('amber', box(.09, .07, .021, .006), s * .60, .73, Z0 - .035); { const r = new THREE.TorusGeometry(.036, .012, 6, 16); add('red', r, s * .80, .63, Z0 - .08, 0, Math.PI / 2); }
-    add('bright', pipe([[s * .46, .56, .75], [s * .40, .56, 1.1], [s * .05, .555, 2.30]], .045, 14, 6));   // galvanised drawbar
+    PART = ''; add('bright', pipe([[s * .46, .56, .75], [s * .40, .56, 1.1], [s * .05, .555, 2.30]], .045, 14, 6));   // galvanised drawbar
   }
   // Ends, floor and the narrower cabin behind the steps
-  add('body', quad([-wb, yb, Z0], [wb, yb, Z0], [wb, yc, Z0], [-wb, yc, Z0])); add('body', quad([-wb, yc, Z0], [wb, yc, Z0], [wt, yt, Z0 + .08], [-wt, yt, Z0 + .08])); add('body', quad([-wb, .62, Z1], [wb, .62, Z1], [wb, yc, Z1], [-wb, yc, Z1])); add('body', quad([-wb, yc, Z1], [wb, yc, Z1], [wt, yt, Z1 - .10], [-wt, yt, Z1 - .10]));
-  add('body', box(wt * 2, .03, 1.62, .008), 0, yt, .0); add('under', box(1.55, .10, 2.5, .02), 0, .66, .35); add('steel', box(1.80, .16, .06, .01), 0, .70, Z0 - .005); add('steel', box(1.18, .62, .34, .02), 0, 1.50, 1.05);
-  for (const [z, y, d] of [[1.36, 1.44, .30], [1.66, 1.20, .34], [1.98, .95, .34]]) { add('body', box(.98, y - .66, d, .015), 0, (y + .66) / 2, z); add('tread2', box(1.0, .020, d + .03, .004), 0, y + .008, z); for (let i = 0; i < 4; i++) add('under', box(.92, .004, .012, .001), 0, y + .020, z - d * .32 + i * d * .21); add('tread2', box(1.0, .05, .014, .003), 0, y - .018, z + d / 2 + .012); }
-  // Drawbar head, coupling, chains and jockey wheel
+  PART = 'tBack'; add('body', quad([-wb, yb, Z0], [wb, yb, Z0], [wb, yc, Z0], [-wb, yc, Z0])); add('body', quad([-wb, yc, Z0], [wb, yc, Z0], [wt, yt, Z0 + .08], [-wt, yt, Z0 + .08])); PART = 'tFront'; add('body', quad([-wb, .62, Z1], [wb, .62, Z1], [wb, yc, Z1], [-wb, yc, Z1])); add('body', quad([-wb, yc, Z1], [wb, yc, Z1], [wt, yt, Z1 - .10], [-wt, yt, Z1 - .10]));
+  PART = 'tLid'; add('body', sheet(14, 14, (a, b) => [lerp(-wt, wt, a), yt + .015, lerp(-.81, .81, b)])); add('under', sheet(8, 8, (a, b) => [lerp(-wt, wt, a), yt - .012, lerp(-.81, .81, b)]));
+  // The welded frame inside, with shelves and drawers, seen once the panels have gone
+  PART = ''; for (const s of [1, -1]) { for (const z of [Z0 + .05, .03, Z1 - .06]) { add('steel', box(.045, yc - yb, .045, .005), s * (wb - .05), (yb + yc) / 2, z); add('steel', box(.045, .50, .045, .005), s * ((wb + wt) / 2 - .05), (yc + yt) / 2 - .01, z * .95, 0, 0, s * .322); } for (const [y, x, l] of [[yb + .02, wb - .05, 1.74], [yc, wb - .05, 1.74], [yt - .05, wt - .05, 1.60]]) add('steel', box(.045, .045, l, .005), s * x, y, .01); for (const z of [-.42, .42]) for (const y of [1.16, 1.36]) { add('tread2', box(.014, .17, .74, .006), s * .565, y, z); add('steel', box(.02, .02, .22, .005), s * .578, y + .04, z); } }
+  for (const z of [Z0 + .06, Z1 - .07]) for (const [y, x] of [[yb + .02, wb - .05], [yc, wb - .05], [yt - .05, wt - .05]]) add('steel', box(x * 2, .045, .045, .005), 0, y, z);
+  add('under', box(1.55, .10, 2.5, .02), 0, .66, .35); add('steel', box(1.80, .16, .06, .01), 0, .70, Z0 - .005); add('steel', box(1.18, .62, .34, .02), 0, 1.50, 1.05);
+  PART = 'tStep'; for (const [z, y, d] of [[1.36, 1.44, .30], [1.66, 1.20, .34], [1.98, .95, .34]]) { add('body', box(.98, y - .66, d, .015), 0, (y + .66) / 2, z); add('tread2', box(1.0, .020, d + .03, .004), 0, y + .008, z); for (let i = 0; i < 4; i++) add('under', box(.92, .004, .012, .001), 0, y + .020, z - d * .32 + i * d * .21); add('tread2', box(1.0, .05, .014, .003), 0, y - .018, z + d / 2 + .012); }
+  PART = ''; // Drawbar head, coupling, chains and jockey wheel
   add('bright', box(.13, .10, .55, .02), 0, .56, 2.28); add('bright', box(.10, .13, .16, .02), 0, .565, 2.52); add('under', box(.09, .08, .14, .02), 0, .56, 2.64); add('blue', box(.12, .035, .12, .01), 0, .640, 2.40); for (const x of [-.09, .09]) add('steel', pipe([[x, .52, 2.42], [x * 1.3, .40, 2.56], [x, .49, 2.72]], .010, 10, 5));
-  add('chrome', new THREE.CylinderGeometry(.025, .025, .34, 12), -.17, .68, 2.12); { const g = new THREE.CylinderGeometry(.105, .105, .055, 26); add('rubber', g, -.24, .70, 2.12, 0, 0, Math.PI / 2); const r = new THREE.CylinderGeometry(.065, .065, .060, 20); add('head2', r, -.24, .70, 2.12, 0, 0, Math.PI / 2); }
-  // Rear: spare wheel, ladder and a jerry can
+  PART = 'tJock'; add('chrome', new THREE.CylinderGeometry(.025, .025, .34, 12), -.17, .68, 2.12); { const g = new THREE.CylinderGeometry(.105, .105, .055, 26); add('rubber', g, -.24, .70, 2.12, 0, 0, Math.PI / 2); const r = new THREE.CylinderGeometry(.065, .065, .060, 20); add('head2', r, -.24, .70, 2.12, 0, 0, Math.PI / 2); }
+  PART = 'tSpare'; // Rear: spare wheel, ladder and a jerry can
   { const r = TOW.r, L = new THREE.LatheGeometry([[.20, -.11], [r * .80, -.135], [r * .96, -.12], [r, -.08], [r, .08], [r * .96, .12], [r * .80, .135], [.20, .11]].map(p => new THREE.Vector2(...p)), 40); add('tread', L, .30, 1.32, Z0 - .17, Math.PI / 2); add('steel', new THREE.CylinderGeometry(.20, .20, .10, 26), .30, 1.32, Z0 - .20, Math.PI / 2); }
-  for (const x of [-.56, -.24]) add('steel', box(.03, .98, .03, .006), x, 1.32, Z0 - .06); for (let i = 0; i < 4; i++) add('steel', box(.32, .025, .03, .006), -.40, .95 + i * .24, Z0 - .065); add('yellow', box(.30, .40, .15, .03), -.72, 1.02, Z0 - .10);
-  // Roof tent, folded flat over the body so the steps are clear, with a solar panel on top of it, and its cover bag and awning on the sides
-  add('steel', box(1.42, .05, 2.24, .01), 0, 1.945, .13); add('body', box(1.42, .13, 2.24, .02), 0, 2.035, .13); add('under', box(1.40, .014, 2.22, .004), 0, 2.106, .13); add('body', box(1.38, .10, 2.18, .03), 0, 2.160, .13); for (const x of [1, -1]) for (const z of [-.55, .15, .80]) add('bright', box(.012, .10, .035, .004), x * .714, 2.095, z);
-  add('bright', box(1.16, .028, 1.76, .006), 0, 2.226, .10); add('solar', box(1.12, .012, 1.72, .003), 0, 2.238, .10); for (let i = 1; i < 6; i++) add('cell', box(.004, .003, 1.70, .001), -.56 + i * 1.12 / 6, 2.246, .10); for (let i = 1; i < 10; i++) add('cell', box(1.10, .003, .004, .001), 0, 2.246, .10 - .86 + i * .172); add('black', box(.12, .022, .09, .006), 0, 2.250, -.70);
-  { const g = new THREE.CylinderGeometry(.115, .115, 1.15, 22); g.scale(1, 1, .9); add('bagB', g, -.80, 2.05, -.25, Math.PI / 2); } add('bagB', box(.13, .13, 2.1, .04), .78, 2.05, .13);
-  add('under', box(1.10, .80, 1.70, .02), 0, 1.10, .02);
+  PART = 'tLad'; for (const x of [-.56, -.24]) add('steel', box(.03, .98, .03, .006), x, 1.32, Z0 - .06); for (let i = 0; i < 4; i++) add('steel', box(.32, .025, .03, .006), -.40, .95 + i * .24, Z0 - .065); add('yellow', box(.30, .40, .15, .03), -.72, 1.02, Z0 - .10);
+  PART = 'tTent'; // Roof tent, folded flat over the body so the steps are clear, with a solar panel on top of it, and its cover bag and awning on the sides
+  add('steel', box(1.42, .05, 2.24, .01), 0, 1.945, .13); for (const [w, l, y, h] of [[1.42, 2.24, 2.035, .13]]) { const at = outline(-w / 2, w / 2, .13 - l / 2, .13 + l / 2, .03); add('body', sheet(48, 3, (a, b) => { const q = at(a); return [q[0], y - h / 2 + b * h, q[1]]; })); } add('under', box(1.40, .014, 2.22, .004), 0, 2.106, .13); { const at = outline(-.69, .69, -.96, 1.22, .05); add('body', sheet(48, 3, (a, b) => { const q = at(a), k = 1 - .03 * b * b; return [q[0] * k, 2.110 + b * .10, .13 + (q[1] - .13) * k]; })); add('body', sheet(12, 18, (a, b) => [lerp(-.67, .67, a), 2.209, lerp(-.93, 1.19, b)])); } for (const x of [1, -1]) for (const z of [-.55, .15, .80]) add('bright', box(.012, .10, .035, .004), x * .714, 2.095, z);
+  PART = 'tSolar'; { const e = outline(-.58, .58, -.78, .98, .012), f = outline(-.555, .555, -.755, .955, .006), ring = (A, B, y0, y1) => add('bright', sheet(48, 1, (a, b) => { const p = A(a), q = B(a); return [lerp(p[0], q[0], b), lerp(y0, y1, b), lerp(p[1], q[1], b)]; })), flat = (m, x0, x1, z0, z1, y, nu, nv) => add(m, sheet(nu, nv, (a, b) => [lerp(x0, x1, a), y, lerp(z0, z1, b)]));
+    ring(e, e, 2.212, 2.246); ring(e, f, 2.246, 2.246); flat('solar', -.56, .56, -.76, .96, 2.243, 10, 14); flat('milky', .56, -.56, -.76, .96, 2.214, 10, 14); for (let i = 1; i < 6; i++) { const x = -.56 + i * 1.12 / 6; flat('cell', x - .002, x + .002, -.76, .96, 2.2445, 1, 14); } for (let i = 1; i < 10; i++) { const z = -.76 + i * .172; flat('cell', -.56, .56, z - .002, z + .002, 2.2445, 10, 1); } }
+  add('black', box(.12, .022, .09, .006), 0, 2.250, -.70);
+  PART = 'tBag'; { const g = new THREE.CylinderGeometry(.115, .115, 1.15, 22); g.scale(1, 1, .9); add('bagB', g, -.80, 2.05, -.25, Math.PI / 2); } add('bagB', box(.13, .13, 2.1, .04), .78, 2.05, .13);
+  PART = ''; add('under', box(1.10, .80, 1.70, .02), 0, 1.10, .02);
   const EX = { body: '#2c2f32', red: '#a11412', blue: '#2f6fc0', head2: '#e9ebea', bagB: '#141618', solar: '#0f1a33', cell: '#8d98a5', tread2: '#5a5e61', railT: '#3b3e41' };
-  for (const m in parts) { const me = new THREE.Mesh(merge(parts[m]), MAT[m] || (MAT[m] = dirty(std({ color: EX[m], roughness: m === 'solar' ? .18 : m === 'bagB' ? .55 : .5 })))); me.castShadow = me.receiveShadow = true; tlBody.add(me); }
-  for (const s of [1, -1]) for (const [t, w, h, z, y] of [['HKC', .42, .15, 1.20, .70], ['XPLORER', .30, .10, -.75, .70]]) { const l = label(t, w, h); l.position.set(s * .933, y, z); l.rotation.y = s * Math.PI / 2; tlBody.add(l); }
-  { const l = label('HARDKORR', .52, .10, '800'); l.position.set(-.918, 2.05, -.25); l.rotation.y = -Math.PI / 2; tlBody.add(l); }
+  for (const k in parts) { const [m, tag = ''] = k.split(' ').reverse(), me = new THREE.Mesh(merge(parts[k]), MAT[m] || (MAT[m] = dirty(std({ color: EX[m], roughness: m === 'solar' ? .18 : m === 'bagB' ? .55 : .5 })))); me.castShadow = me.receiveShadow = true; me.name = m; me.userData.part = tag; me.userData.whole = !tag && m !== 'steel'; tlBody.add(me); }
+  for (const s of [1, -1]) for (const [t, w, h, z, y] of [['HKC', .42, .15, 1.20, .70], ['XPLORER', .30, .10, -.75, .70]]) { const l = label(t, w, h); l.geometry.rotateY(s * Math.PI / 2); l.geometry.translate(s * .933, y, z); l.userData.part = 'tSkirt' + s; tlBody.add(l); }
+  { const l = label('HARDKORR', .52, .10, '800'); l.geometry.rotateY(-Math.PI / 2); l.geometry.translate(-.918, 2.05, -.25); l.userData.part = 'tBag'; tlBody.add(l); }
   parts = {}; add('steel', box(.075, .06, .42, .01), 0, .485 - ballDrop(), TOW.hitch[S.model][2] + .20); if (ballDrop() > .02) add('steel', box(.09, ballDrop() + .08, .07, .01), 0, .50 - ballDrop() / 2, TOW.hitch[S.model][2] + .38); add('chrome', new THREE.SphereGeometry(.026, 14, 10), 0, .535 - ballDrop(), TOW.hitch[S.model][2]); for (const m in parts) bodyG.add(new THREE.Mesh(merge(parts[m]), MAT[m])); parts = {};
   // Its wheels are the car's pattern in black, at the trailer's own size
   const k = TOW.r / (FIT.tyre * .0254 / 2 * .985); for (const i of [2, 3]) { const g = wheelG[i].clone(true), spin = g.children[0]; g.scale.setScalar(k); spin.traverse(o => { if (o.material === rimMat) o.material = tlRim; }); spin.children[0].children[2].visible = false; tlG.add(g); g.userData = { sp: spin }; tlWheels.push(g); }
-  const ax = new THREE.Mesh(new THREE.BoxGeometry(1.3, .09, .12), MAT.under); ax.position.y = -.16; tlWheels.ax = ax; tlBody.add(ax);
+  const ax = new THREE.Mesh(new THREE.BoxGeometry(1.3, .09, .12), MAT.under); ax.position.y = -.16; tlWheels.ax = ax; ax.userData.whole = true; tlBody.add(ax);
 }
 const twin2 = (m, s, pts) => { for (let i = 0; i < pts.length - 1; i++) { const [a, ya] = pts[i], [b, yb] = pts[i + 1], L = Math.hypot(b - a, yb - ya); add(m, box(.16, .045, L + .03, .008), s * .87, (ya + yb) / 2, (a + b) / 2, -Math.atan2(yb - ya, b - a)); } };
 function poseTrailer() {
   const B = C.tl; tlG.visible = !!B; if (!B) return; tlG.position.set(...B.p); tlG.quaternion.set(...B.q); tlBody.position.set(-B.cg[0], -B.cg[1], -B.cg[2]);
-  B.wh.forEach((w, i) => { const g = tlWheels[i]; if (!g) return; g.position.set(w.x - B.cg[0], w.ext - B.cg[1], -B.cg[2]); g.rotation.set(0, 0, 0); g.userData.sp.rotation.x = w.ang; }); if (tlWheels.ax) tlWheels.ax.position.set(0, (B.wh[0].ext + B.wh[1].ext) / 2 + .02, 0);
+  B.wh.forEach((w, i) => { const g = tlWheels[i]; if (!g) return; g.position.set(w.x - B.cg[0], w.ext - B.cg[1], -B.cg[2]); g.rotation.set(0, 0, 0); g.userData.sp.rotation.x = w.ang; g.userData.sp.visible = !w.lost; }); if (tlWheels.ax) tlWheels.ax.position.set(0, (B.wh[0].ext + B.wh[1].ext) / 2 + .02, 0);
+}
+// The camper breaks up the same way as the car: panels bend where they are hit, then the bolted-on things go, then the doors, tent and wheels
+const TDM = { off: {}, worn: {}, hits: 0, wheels: [] }, TNAMES = { tDoor1: 'left side', 'tDoor-1': 'right side', tSkirt1: 'left guard', 'tSkirt-1': 'right guard', tCan1: 'jerry cans', 'tCan-1': 'jerry cans', tRail: 'handrails', tTent: 'roof tent', tLamp1: 'left tail light', 'tLamp-1': 'right tail light', tBack: 'back panel', tFront: 'front panel', tLid: 'roof', tStep: 'stairs', tJock: 'jockey wheel', tSpare: 'spare wheel', tLad: 'ladder', tSolar: 'solar panel', tBag: 'awning' };
+function tlThrow(g, name, size, h, thin, kick, extra) {
+  const at = [g.position.x, g.position.y, g.position.z], v = velB(C.tl, at); scene.add(g);
+  debris.push({ mine: true, u0: Math.abs(C.p[0] - pathX(C.p[2])), g, part: name, size, v: V(v[0] * .62 + kick[0] + rs() * 3, Math.max(0, v[1]) + 2.2 + rnd() * 2.4, v[2] * .62 + kick[2] + rs() * 3), w: V(rs() * 9, rs() * 9, rs() * 9), thin, h, rest: false, ...extra }); trimDebris();
+}
+function tlOff(name, kick) {
+  const ms = tlBody.children.filter(m => m.userData.part === name); if (TDM.off[name] || !ms.length) return false; TDM.off[name] = true; if (name === 'tTent') { tlOff('tSolar', kick); tlOff('tBag', kick); } if (name === 'tLid') tlOff('tTent', kick);
+  const bb = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox); } const c = bb.getCenter(new THREE.Vector3()), z = bb.getSize(new THREE.Vector3()), s = [z.x, z.y, z.z], thin = s.indexOf(Math.min(...s)), g = new THREE.Group(); tlBody.updateWorldMatrix(true, false);
+  for (const m of ms) { tlBody.remove(m); m.geometry.translate(-c.x, -c.y, -c.z); m.geometry.computeBoundingSphere(); g.add(m); }
+  if (!/Spare|Jock/.test(name)) wrap2(g, s, thin, .04 + Math.min(.16, C.speed * .007)); g.position.copy(c).applyMatrix4(tlBody.matrixWorld); tlBody.getWorldQuaternion(g.quaternion); tlThrow(g, name, Math.max(...s), s[thin] / 2, V(+(thin === 0), +(thin === 1), +(thin === 2)), kick); return true;
+}
+function tlLoseWheel(i, kick) {
+  const w = C.tl.wh[i], G0 = tlWheels[i]; if (w.lost || !G0) return false; w.lost = true; TDM.wheels.push(i); const g = new THREE.Group(), k = G0.scale.x; for (const m of G0.userData.sp.children[0].children) { const c = m.clone(); c.scale.multiplyScalar(k); g.add(c); }
+  G0.getWorldPosition(g.position); G0.getWorldQuaternion(g.quaternion); if (!w.left) g.quaternion.multiply(new THREE.Quaternion(0, 1, 0, 0)); tlThrow(g, 'tWheel', 9, .13, V(1, 0, 0), kick, { shared: true, roll: 5 + rnd() * 3, w: V(0, 0, 0) }); return true;
+}
+// hit: p where, n which way it is pushed in, both seen from the trailer, and v how fast
+function tlCrash({ p, n, v }) {
+  const B = C.tl; if (!S.damage || !B || v < 1.4) return; const zone = n[1] > .5 ? 'under' : n[1] < -.5 ? 'roof' : n[2] > .5 ? 'back' : n[2] < -.5 ? 'front' : 'side', sd = p[0] >= 0 ? 1 : -1, key = zone + (zone === 'side' ? sd : ''), had = TDM.worn[key] || 0, R = B.R, out = [];
+  if (S.crazy) v = v * (1 + Math.min(.6, TDM.hits * .05)) + 1.2 * clamp(1 - v / 12, 0, 1); const d = Math.min(clamp((v - .8) * (zone === 'under' ? .02 : .055), .02, .5), (zone === 'under' ? .10 : .42) - had); TDM.hits++;
+  if (d > 0) { TDM.worn[key] = had + d; dent({ p, n, d, w: n[1] ? 1.1 : .55 + v * .02, deep: zone === 'under' ? .2 : .55, s: rnd() * 6 }, tlBody); }
+  const f = Math.min(8, v * .25), k = [0, 1, 2].map(i => (R[i * 3] * n[0] + R[i * 3 + 1] * n[1] + R[i * 3 + 2] * n[2]) * f), off = (name, at) => { if (v >= at && tlOff(name, k)) out.push(TNAMES[name]); }, wheel = at => { if (v >= at && tlLoseWheel(sd > 0 ? 0 : 1, k)) out.push('wheel'); };
+  if (zone === 'side') { off('tCan' + sd, 2.4); off('tBag', 3.5); off('tSkirt' + sd, 4); off('tDoor' + sd, 5.5); off('tRail', 7); off('tSolar', 7); off('tSpare', 9); off('tTent', 9.5); if (Math.abs(p[2]) < .9) wheel(8.5); off('tLid', 15); }
+  else if (zone === 'roof') { off('tSolar', 1.8); off('tBag', 2.6); off('tRail', 3.4); off('tTent', 4); off('tDoor' + sd, 6.5); off('tLid', 7.5); off('tDoor' + -sd, 9); }
+  else if (zone === 'front') { off('tJock', 2.4); off('tRail', 3.6); off('tCan' + sd, 4); off('tStep', 5.5); off('tCan' + -sd, 7); off('tFront', 9); off('tSolar', 9); off('tDoor' + sd, 12); off('tTent', 13); wheel(16); }
+  else if (zone === 'back') { off('tLamp' + sd, 1.8); off('tLad', 2.6); off('tSpare', 3.6); off('tLamp' + -sd, 4.5); off('tBack', 6.5); off('tSolar', 8); off('tDoor' + sd, 10); off('tTent', 12); }
+  else { off('tJock', 2.6); off('tSkirt' + sd, 3.6); wheel(6.5); }
+  const at = toB(B, ...p); if (v > 2.5) sparks(at[0], at[1], at[2], Math.min(40, v * 3) | 0, 3); if (d > .08) sound(v > 9 ? 'smash' : 'clunk', Math.min(1.3, .4 + v / 14));
+  if (out.length) say('bad', `The trailer has lost ${out.length > 3 ? out.length + ' parts, including its ' + out[0] : 'its ' + (out.length > 1 ? out.slice(0, -1).join(', ') + ' and ' : '') + out.at(-1)}. To fix it, tap Pause, then Repair.`, 6);
 }
 /* ---------- Engine sound. Each loop is worked out from the firing order: exhaust pulses through pipes, diesel knock, and turbo ---------- */
 const ENGINES = {   // bank: which exhaust side each firing goes to. V8s fire unevenly on each side, which gives the burble.
@@ -4507,7 +4550,7 @@ function gates() {
 }
 
 /* ---------- Main loop ---------- */
-function events() { for (const [k, v] of ev.list) { if (k === 'crash') crash(v); else if (k === 'say') { const s = SAY[v]; if (s) { if (s[0] === 'bad') stats.tips++; say(v === 'drowned' || v === 'flat' ? 'must' : s[0], s[1], 8); } } else sound(k, v); } ev.list.length = 0; }
+function events() { for (const [k, v] of ev.list) { if (k === 'crash') crash(v); else if (k === 'tlcrash') tlCrash(v); else if (k === 'tltree') hitTree(v[0], v[1]); else if (k === 'say') { const s = SAY[v]; if (s) { if (s[0] === 'bad') stats.tips++; say(v === 'drowned' || v === 'flat' ? 'must' : s[0], s[1], 8); } } else sound(k, v); } ev.list.length = 0; }
 function sim(dt) {
   burn(dt); if (RACE.hold) { RACE.at += rnow() - RACE.hold; RACE.hold = 0; } botTick(dt); raceTick(dt); bank = Math.min(bank + dt, .06); while (bank >= DT) { step(DT); if (S.crazy) crazyStep(DT); time += DT; bank -= DT; } raceSync(); if (C.xBlink > 0) C.xBlink -= dt; stats.t += dt;
   for (const w of C.wh) rut(w, dt); if (C.tl) for (const w of C.tl.wh) rut(w, dt); places(dt); events(); if (!S.crazy) { coach(dt); lessonTick(dt); } gates();
@@ -4533,7 +4576,7 @@ function loop(now) {
 function menuShot() { poseCar(); const a = view.az * Math.PI / 180, f = toW(0, .9, C.tl ? -2.2 : 0), s = innerWidth > innerHeight ? C.tl ? 2.4 : 1.6 : 0, far = C.tl ? 10.5 : 7.2, x = f[0] - Math.sin(a) * far, z = f[2] - Math.cos(a) * far; cam.up.set(0, 1, 0); cam.position.set(x, Math.max(f[1] + .9, height(x, z) + .6), z); cam.lookAt(f[0] + Math.cos(a) * s, f[1], f[2] - Math.sin(a) * s); setFov(44); }
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 250));
 raceSetup(); quality(); buildCar(); carUI(); sceneList(); syncRows(); setTimeout(() => checkUpdate(false), 2500); loadTrack(); rot(); poseCar(); layout(); requestAnimationFrame(loop);
-if (location.hash === '#test') window.game = { skidMarks, popTyre, act, debris, marks, height, get myPsi() { return myPsi; }, set myPsi(v) { myPsi = v; }, glassC, wipers: () => wipers, tiltShow, fly, layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
+if (location.hash === '#test') window.game = { tlCrash, TDM, tlBody, skidMarks, popTyre, act, debris, marks, height, get myPsi() { return myPsi; }, set myPsi(v) { myPsi = v; }, glassC, wipers: () => wipers, tiltShow, fly, layoutT: () => layout(), get goAt() { return goAt; }, tiltSteer, startTilt, easy, get tilt() { return [tiltRaw, tiltZero, tiltLive, tiltSeen]; }, raceHurt, P, splashes, get drops() { return drops; }, lookRound, get look() { return look; }, get AC() { return AC; }, get gain() { return master.gain.value; }, jolt, raceHud, raceEnds, wreckage, explode, burn, get fire() { return [fire, blown, tipT, rebuild]; }, startRebuild, raceEngines, otherLoop, RACE, me, best, rtime, raceFar, raceOrder, raceJoin, raceLeave, raceSet, raceUI, raceUnstick, raceMenu, raceTemplates, RCARS, readInput, loop, get paint() { return MAT.paint.color.getHexString(); }, crash, tear, hang, loseProp, DMG, steerTo(v, dt) { touchSteer = v; readInput(dt || 1 / 60); }, get slow() { return slowMo; }, trees: () => T.trees, smashThrough, hitTree, hitThing, initSound, audio, kit: () => engKit, engineLoop, ENGINES, DMG, debris, crash, repair, comeOff, loseWheel, bodyG, lineU, wrap, get loop() { return [LP, DX, DY, IA, IB, NR]; }, C, T, S, CARS, get car() { return CAR; }, get fit() { return FIT; }, pick(m) { S.model = m; newCar(); }, inp, act, view, stats, step, sim, visuals, draw, hud, anchorUI, begin, resume, loadTrack, resetCar, hookTo, anchorsNear, wip, pathX, height, soil, water, toW, cam, scene, get frame() { return frame; }, set frame(v) { frame = v; }, renderer: gl, events, DT, buildCar, get gates() { return T.gates; }, segAt, places, store, get scenes() { return scenes; }, setAuto: v => { auto = v; }, get mode() { return mode; }, set mode(v) { mode = v; }, get lesson() { return lesson; }, setTime: v => { time = v; }, cool, wh: () => C.wh, poseCar };
 </script>
 </body>
 </html>
