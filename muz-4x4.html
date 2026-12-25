@@ -216,7 +216,9 @@
   #rcCols{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}.sw2{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.25)}.sw2.on{border-color:#fff;box-shadow:0 0 0 3px var(--amber)}.sw2:disabled{opacity:.25}
   .who{display:flex;align-items:center;gap:10px;min-height:42px;border-bottom:1px solid var(--line)}.who i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.6);flex:none}.who span{margin-left:auto;color:#c4c3bd;font-size:14px;text-align:right}
   @media (max-width:500px){.grid.cars{grid-template-columns:1fr 1fr}}
-  #rcServer{margin-top:4px}#rcHost .sub{margin:8px 0 0}#rcMsg.good{border-color:#4fbf78;background:#16331f;color:#d8f5e2}#rcServer summary{padding:14px 0;font-weight:600}#rcServer a{color:var(--amber);display:inline-block;padding:6px 0}#rcServer .sub{margin:0 0 8px}#rcRelay{width:100%;max-width:440px;height:44px;padding:0 12px;background:#2a2e30;color:#fff;border:1px solid #777;border-radius:8px;font-size:16px;-webkit-user-select:text;user-select:text}#rcCodeBox{display:flex;align-items:center;gap:18px;margin:4px 0 12px}#rcQR{flex:none;width:clamp(190px,30vw,300px);aspect-ratio:1;border-radius:10px;image-rendering:pixelated}#rcQRt{margin:0 0 12px;max-width:300px}@media(max-width:480px){#rcCodeBox{flex-direction:column;align-items:flex-start}#rcQR{width:230px}}#rcCodeBig{display:block;margin:0 0 14px}#rcCodeBig{font:800 38px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--amber)}#rcInfo{margin:12px 0}
+  #rcServer{margin-top:4px}#rcLeft{border-radius:12px;background:#4a3410;padding:12px;margin:8px 0}#rcLeft .btns{margin-top:10px}
+  .srv{border-bottom:1px solid var(--line);padding:10px 0}.srvTop{display:flex;align-items:center;gap:10px;font-size:17px}.srvTop i{width:12px;height:12px;border-radius:50%;background:#7d868b;flex:none}.srvTop i.on{background:#4fbf78}.srvTop i.off{background:#e0645a}.srvTop span{margin-left:auto;color:#c4c3bd;font-size:14px;text-align:right}.srvBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.srvBtns .sm{height:44px;padding:0 14px;font-size:15px}.srv .sub{margin:8px 0 0;font-size:14px}.srv a{color:var(--amber);display:inline-block;padding:10px 0 0}
+  #rcServer label{display:block;margin:10px 0 4px}#rcServer .go{display:block;margin-top:12px}#rcMsg.good{border-color:#4fbf78;background:#16331f;color:#d8f5e2}#rcServer summary{padding:14px 0;font-weight:600}#rcServer a{color:var(--amber);display:inline-block;padding:6px 0}#rcServer .sub{margin:0 0 8px}#rcRelay,#rcOwner,#rcPass{width:100%;max-width:440px;height:44px;padding:0 12px;background:#2a2e30;color:#fff;border:1px solid #777;border-radius:8px;font-size:16px;-webkit-user-select:text;user-select:text}#rcCodeBox{display:flex;align-items:center;gap:18px;margin:4px 0 12px}#rcQR{flex:none;width:clamp(190px,30vw,300px);aspect-ratio:1;border-radius:10px;image-rendering:pixelated}#rcQRt{margin:0 0 12px;max-width:300px}@media(max-width:480px){#rcCodeBox{flex-direction:column;align-items:flex-start}#rcQR{width:230px}}#rcCodeBig{display:block;margin:0 0 14px}#rcCodeBig{font:800 38px/1 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--amber)}#rcInfo{margin:12px 0}
   .row input#rcName{background:#2a2e30;font:16px/1 inherit;font-family:inherit}.go:disabled,.alt:disabled{opacity:.5}
   .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   ol{padding-left:22px}ol li{margin:5px 0;max-width:66ch}
@@ -340,7 +342,7 @@
   <div class="row"><label for="tiltOn">Tilt to steer</label><input id="tiltOn" type="checkbox"></div>
   <div class="row"><label for="coachOn">Coaching tips</label><input id="coachOn" type="checkbox"></div>
   <div class="btns main"><button class="go" id="keepBtn" hidden>Keep driving</button><button class="go" id="goBtn">Drive</button><button class="alt" id="botBtn">Race the computer</button><button class="alt" id="raceBtn">Race friends</button><button class="alt" id="learnBtn">Learn the controls</button></div>
-  <div class="btns"><button class="alt" id="carBtn">My car</button><button class="alt" id="helpBtn">Help</button><button class="alt" id="bkBtn">Backup</button></div>
+  <div class="btns"><button class="alt" id="carBtn">My car</button><button class="alt" id="helpBtn">Help</button><button class="alt" id="bkBtn">Backup</button><button class="alt" id="gameBtn">Text the game</button></div>
   <p class="note" id="menuNote" role="status"></p>
   <div class="row"><label for="sceneName">Save this scene</label><input id="sceneName" type="text" maxlength="40" autocomplete="off"><button class="alt sm" id="saveScene">Save</button></div>
   <div id="sceneBox"><h3 class="lab">Saved scenes</h3><div id="scenes"></div></div>
@@ -362,10 +364,17 @@
 
 <div id="race" class="sheet" hidden><div class="inner mid">
   <h2 id="rcT">Race your friends</h2>
-  <p class="sub" id="rcSub">Up to six people race on their own phones or iPads. One starts a race, and the others scan a code or open a link to join. The cars crash into each other.</p>
+  <p class="sub" id="rcSub">Up to six people race on their own phones or iPads. Pick whose server to race on, or open an invite. The cars crash into each other.</p>
   <p class="warnbox" id="rcMsg" role="status"></p>
   <div id="rcFull" hidden><b>Want the full screen? Do this before you join.</b>
     <ol><li>Tap Share. If you can't see it, tap the three dots first.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Muz 4x4 from your Home Screen. It remembers this race.</li></ol></div>
+  <div id="rcWhose">
+    <div id="rcLeft" hidden><b id="rcLeftT"></b><div class="btns"><button class="go" id="rcOff">Turn it off</button><button class="alt" id="rcStay">Leave it on</button></div></div>
+    <div class="btns"><button class="go" id="rcBack" hidden></button></div>
+    <h3 class="lab">Whose server?</h3>
+    <div id="rcServers"></div>
+    <p class="sub" id="rcNone">None yet. Open the invite a friend texted you, or set up your own server below.</p>
+  </div>
   <div id="rcPick">
     <div id="rcCodeBox"><canvas id="rcQR" role="img" aria-label="QR code that opens this race"></canvas><div><p id="rcQRt">To join, point your phone's camera at this and tap the link that appears.</p><span id="rcCodeBig"></span><button class="go" id="rcShare">Share the link</button></div></div>
     <div class="row"><label for="rcName">Your name</label><input id="rcName" type="text" maxlength="12" autocomplete="off" spellcheck="false"></div>
@@ -373,19 +382,15 @@
     <h3 class="lab">Its colour</h3><div id="rcCols"></div>
   </div>
   <div id="rcStart">
-    <div class="btns"><button class="go" id="rcBack" hidden></button></div>
-    <div id="rcHost"><h3 class="lab">Start a race</h3>
-    <div class="btns"><button class="go" id="rcNew">Start a new race</button></div>
-    <p class="sub">The game makes a code and a link for you to share. You don't type a code.</p>
-    <details id="rcServer"><summary>Race server, to start races</summary>
-      <p class="sub">Only the person who starts races needs this, and only once. <a href="https://github.com/muz4x4/muz-simple-apps/tree/main/relay" target="_blank" rel="noopener noreferrer">Set up a free one</a> in about ten minutes, then paste its address here.</p>
-      <input id="rcRelay" type="text" maxlength="120" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name.workers.dev" aria-label="Race server address">
-      <p><a id="rcSwitch" target="_blank" rel="noopener noreferrer">Turn racing on or off</a></p>
+    <div class="row"><label for="rcCode">Paste an invite, or type a race code</label><input id="rcCode" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="alt" id="rcGo">Join</button></div>
+    <details id="rcServer"><summary>Set up or connect your own server</summary>
+      <p class="sub">Only for the person who owns a race server, once on each of their devices. <a href="https://github.com/muz4x4/muz-simple-apps/tree/main/relay" target="_blank" rel="noopener noreferrer">Set up a free one</a> in about ten minutes, then fill these in.</p>
+      <label for="rcRelay">Server address</label><input id="rcRelay" type="text" maxlength="120" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name.workers.dev">
+      <label for="rcOwner">Whose server is it? Friends see this name</label><input id="rcOwner" type="text" maxlength="16" autocomplete="off" spellcheck="false">
+      <label for="rcPass">Your server password</label><input id="rcPass" type="password" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="go" id="rcConnect">Connect</button>
     </details>
-    </div>
-    <h3 class="lab">Join someone else's race</h3>
-    <div class="row"><label for="rcCode">The link or code they sent you</label><input id="rcCode" type="text" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="go" id="rcGo">Join</button></div>
-    <div class="btns"><button class="alt" id="rcMenu">Back</button></div>
+    <div class="btns"><button class="alt" id="rcText">Text the game to a friend</button><button class="alt" id="rcMenu">Back</button></div>
   </div>
   <div id="rcLobby" hidden>
     <h3 class="lab">Racers</h3><div id="rcWho"></div><p id="rcInfo"></p>
@@ -436,7 +441,7 @@
     <li>Track shape: Loop is the short track. Big loop is twice as long, with new bends in the second half. Snake is as long as Big loop and hardly ever goes straight. Best laps are kept for each shape. The map in the top right shows where you are, and your dot leaves the line when you leave the track.</li>
     <li>Race the computer: one to three computer cars, with Easy, Medium or Hard drivers. No race server or internet needed. You pick the track, laps and how crazy, as in a race with friends. Pausing stops the race for everyone. When you finish, any car still going is given the time it was heading for. The computer cars steer around you and each other when there is room.</li>
     <li>Damage, beside the map: a three-second look around your car in a small window, with a count of what has come off.</li>
-    <li>Race friends: one person starts a race. The others point a phone camera at the QR code on the screen, or open the shared link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that the person starting sets up once. The steps are under Race friends, Race server. The first person picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
+    <li>Race friends: one person starts a race. The others point a phone camera at the QR code on the screen, or open the shared link. The map in the top right shows everyone in their own colour, with an orange ring around you. Up to six can join, each with their own car and colour. It needs the internet, and a free race server that its owner sets up once. Race friends lists the servers you have been invited to, by name, and whether each one is on. Tap Join on one that is on. The owner can turn theirs on and off there, text invites and make a new race code. A new code takes the server off everyone else's list until they get a new invite. A server turns itself off after an hour with nobody connected. The owner, or the first person there, picks the track, starts, restarts and runs as many races as you like. A race lasts about four minutes, ends half a minute after the winner is home, and then shows every place. If you are stuck in a race, tap Stuck? Reset. If your phone drops out, open Race friends again to get your place back.</li>
     <li>Gear lever: slide it with a finger, or tap a gear. Hold the brake to leave P, as in the real car.</li>
     <li>Crazy mode: rest your right thumb on the accelerator. The green part goes forward and the red part at the bottom brakes, then reverses. The further from the middle, the faster. The amber middle is the handbrake: it locks the wheels for a long skid, and if you steer as well the car slides side on until it stops. To stop in a hurry, use the red part. Go flat out from a standstill and the wheels spin, and the tail can step out or slide down a slope. Ease the accelerator on for a clean start. On a keyboard it is the space bar. Steer with the arrows, or by tilting. A keyboard works too. How crazy sets the speed and power: Easy, Mild, Wild or Crazy. Easy is for new drivers: nothing is on the track to hit, the computer cars are slower, and the car slows for bends and follows the track until you steer. Setting Difficulty to Easy clears the track too, at any How crazy setting. In a race, whoever runs it sets that for everyone. To steer by tilting, turn on Tilt to steer. The left and right arrows then make way for a tilt sensitivity slider. A few seconds after you set it, it shrinks to a small Tilt steering button. Tap that to change it or to centre the tilt again. The car slides in the turns, most on mud and sand and least on sealed road, and a fast sideways slide can roll it, a tall car sooner than a low one. Let go of the arrow to catch it. It drops the real-car physics, so use normal mode to practise.</li>
     <li>Crashes bend the car and knock parts off, down to doors and wheels, and it keeps driving. Trees, logs, rocks, parked cars and road works break too. The wreckage stays on the track until you tap Restart or change track. A badly wrecked car catches fire, then blows up. Tap Rebuild the car, and five seconds later it is back at the nearest part of the track with nothing broken. In a race its paint flashes at first, and cars can't hit it until the flashing stops. A hard hit from the side can roll the car. If it stops on its roof or side, it can be rebuilt too. Outside races you can also repair the car, or turn damage off, under Game / Pause.</li>
@@ -488,7 +493,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.18.0';
+const VERSION = '1.19.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -1931,7 +1936,8 @@ function tailLamp(sd, y0, y1, inner, round, clear) {
 function underneath() {
   wells();
   // Underneath: chassis rails, front diff, gearbox, exhaust, long-range tank
-  both('under', () => box(.09, .15, 4.6, .02), .50, .52, -.1); for (const z of [1.9, .5, -.6, -2.3]) add('under', box(1.0, .09, .10, .02), 0, .52, z); as('guard', () => { const y = CAR.liveFront ? .43 : .325 - Math.max(0, FIT.lift - 3) * .0254 * .92, l = CAR.liveFront ? 1.5 : .95, z = CAR.liveFront ? 1.35 : 1.50; add('steel', box(.60, .02, l, .005), 0, y, z); for (const x of [-.2, 0, .2]) add('under', box(.03, .012, l - .15, .004), x, y - .012, z); }); add('under', box(.34, .22, 1.2, .05), 0, .56, -.05); as('tray', () => add('under', box(.7, .20, .8, .05), 0, .53, -2.0)); as('exhaust', () => { add('bowl', pipe([[.32, .46, .9], [.34, .46, -1.0], [.42, .52, -1.9], [.55, .48, -2.62]], .035)); add('bowl', box(.24, .15, .62, .06), .34, .47, -.62); }); add('under', box(1.5, .04, 3.2, .01), 0, .64, -.5);
+  both('under', () => box(.09, .15, 4.6, .02), .50, .52, -.1); const open = S.model === 'sahara';   // Muz's LandCruiser has its bash plate off, so the front diff can be seen
+  for (const z of [1.9, .5, -.6, -2.3]) add('under', box(1.0, .09, .10, .02), 0, open && z === 1.9 ? .66 : .52, z); if (!open) as('guard', () => { const y = CAR.liveFront ? .43 : .325 - Math.max(0, FIT.lift - 3) * .0254 * .92, l = CAR.liveFront ? 1.5 : .95, z = CAR.liveFront ? 1.35 : 1.50; add('steel', box(.60, .02, l, .005), 0, y, z); for (const x of [-.2, 0, .2]) add('under', box(.03, .012, l - .15, .004), x, y - .012, z); }); add('under', box(.34, .22, 1.2, .05), 0, .56, -.05); as('tray', () => add('under', box(.7, .20, .8, .05), 0, .53, -2.0)); as('exhaust', () => { add('bowl', pipe([[.32, .46, .9], [.34, .46, -1.0], [.42, .52, -1.9], [.55, .48, -2.62]], .035)); add('bowl', box(.24, .15, .62, .06), .34, .47, -.62); }); add('under', box(1.5, .04, 3.2, .01), 0, .64, -.5);
 
 }
 function cabin(ute) {
@@ -2808,16 +2814,17 @@ const rnow = () => performance.now() + RACE.off, rtime = () => (RACE.hold || rno
 const goodCode = c => /^[A-HJ-NP-Z2-9]{6}$/.test(c), nth = n => n + (['th', 'st', 'nd', 'rd'][n % 10 > 3 || (n % 100 > 10 && n % 100 < 14) ? 0 : n % 10]), clockTxt = s => `${Math.floor(s / 60)}:${(s % 60 < 10 ? '0' : '') + (Math.floor(s % 60 * 10) / 10).toFixed(1)}`;
 const raceSay = d => { if (RACE.ws && RACE.ws.readyState === 1) RACE.ws.send(typeof d === 'string' || d.buffer ? d : JSON.stringify(d)); };
 
-// The race code is never sent. The relay's room and the key that scrambles names are both worked out from it, slowly, so neither gives it away.
-let keyed = { code: '' }; async function raceKeys(code) {
-  if (keyed.code === code) return keyed; const E8 = new TextEncoder(), raw = await crypto.subtle.importKey('raw', E8.encode(code), 'PBKDF2', false, ['deriveBits']), b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E8.encode('muz-4x4-race'), iterations: 400000 }, raw, 384));
-  return keyed = { code, room: [...b.slice(32, 37)].map(v => CODES[v % CODES.length]).join(''), key: await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+// The relay's room and the key that scrambles names are both worked out from the race code, slowly, so neither gives it away. Only the owner's own server is ever told the code itself.
+async function deriveKeys(code) {
+  const E8 = new TextEncoder(), raw = await crypto.subtle.importKey('raw', E8.encode(code), 'PBKDF2', false, ['deriveBits']), b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: E8.encode('muz-4x4-race'), iterations: 400000 }, raw, 384));
+  return { code, room: [...b.slice(32, 37)].map(v => CODES[v % CODES.length]).join(''), key: await crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']) };
 }
+let keyed = { code: '' }; const raceKeys = async code => keyed.code === code ? keyed : (keyed = await deriveKeys(code));
 async function scramble(name) { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, keyed.key, new TextEncoder().encode(name.padEnd(12)))); return btoa(String.fromCharCode(...iv, ...c)); }
 async function unscramble(t) { const b = Uint8Array.from(atob(String(t)), c => c.charCodeAt(0)); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, keyed.key, b.slice(12))).trim().slice(0, 12); }
 // A race server is always a Cloudflare Worker, so the page's rules need to allow only that. Gives back 'name.account', or '' if it isn't one.
-const relayOf = t => (/^(?:(?:https?|wss?):\/\/)?([a-z0-9-]+\.[a-z0-9-]+)\.workers\.dev(?:[/?#].*)?$/i.exec(String(t).trim()) || [])[1]?.toLowerCase() || '', relayUrl = p => `${p}://${me.relay}.workers.dev`;
-if (!/^[a-z0-9-]+\.[a-z0-9-]+$/.test(me.relay)) me.relay = '';
+const relayOf = t => (/^(?:(?:https?|wss?):\/\/)?([a-z0-9-]+\.[a-z0-9-]+)\.workers\.dev(?:[/?#].*)?$/i.exec(String(t).trim()) || [])[1]?.toLowerCase() || '', relayUrl = (p, r = me.relay) => `${p}://${r}.workers.dev`, RELAY = /^[a-z0-9-]+\.[a-z0-9-]+$/;
+if (!RELAY.test(me.relay)) me.relay = '';
 /* Joining, staying joined and getting back in */
 async function raceConnect(how) {
   clearTimeout(RACE.wait); if (RACE.ws) { const old = RACE.ws; RACE.ws = null; old.close(); }
@@ -2826,7 +2833,8 @@ async function raceConnect(how) {
   const lost = code => {
     if (RACE.ws !== ws) return; RACE.ws = null; clearTimeout(RACE.wait); ws.onclose = null; ws.close();
     if (code === 4003 && how === 'new') { me.code = anyOf(CODES, 6); saveMe(); return raceConnect('new'); }
-    const why = { 4004: `There is no race with the code ${me.code}. Ask for the new code, type it below and tap Join.`, 4009: 'That race is full. Six is the most.', 4001: 'This race was opened again on this device, so this page has stopped.', 4010: 'Racing is switched off right now. The owner of the race server can turn it on. Driving on your own still works.' }[code];
+    const e = srvOf(me.relay), mine = e && (e.mine || e.key); if (e && code === 4004 && e.code === me.code && !mine) { e.code = ''; e.room = ''; }
+    const why = { 4011: mine ? 'The race code has changed. Wait a moment for the new one, then tap Join.' : e && e.code === me.code ? srvDead(e) : 'That is not the race code for this server now. Ask its owner for a new invite.', 4004: `There is no race with the code ${me.code}. Ask for the new code, type it below and tap Join.`, 4009: 'That race is full. Six is the most.', 4001: 'This race was opened again on this device, so this page has stopped.', 4010: 'That server is switched off right now. Its owner can turn it on. Driving on your own still works.' }[code];
     if (why || (!RACE.joined && RACE.tries >= 3)) { if (code !== 4001 && code !== 4010) me.code = ''; raceEnd(); RACE.msg = why || 'The race could not be reached. Check the internet connection and try again. Driving on your own still works.'; open('race'); return raceUI(); }
     RACE.msg = RACE.joined ? 'Lost the connection. Getting back in…' : 'Connecting…'; raceUI(); RACE.wait = setTimeout(() => raceConnect(RACE.joined ? 'back' : how), Math.min(4000, 400 * 2 ** RACE.tries++));
   };
@@ -2842,7 +2850,7 @@ const keepMine = () => { if (!keepS) { keepS = { parts: S.parts, shape: S.shape,
 function raceJoin(how) { askTilt(); keepMine(); RACE.tries = 0; RACE.msg = 'Connecting…'; initSound(); stayAwake(); saveMe(); raceUI(); raceConnect(how); }
 function raceHear(d) {
   if (d.k === 'you') {
-    const first = !RACE.joined; RACE.joined = true; RACE.tries = 0; RACE.n = d.n; RACE.host = d.host; RACE.off = d.now - performance.now(); RACE.rtt = 1e9; RACE.msg = ''; for (const w of RACE.who.values()) w.gone = true; for (const w of d.who) raceWho(w.n, w.info, false); RACE.who.delete(d.n); me.seen = Date.now(); saveMe();
+    const first = !RACE.joined; RACE.joined = true; RACE.tries = 0; RACE.n = d.n; RACE.host = d.host; RACE.off = d.now - performance.now(); RACE.rtt = 1e9; RACE.msg = ''; for (const w of RACE.who.values()) w.gone = true; for (const w of d.who) raceWho(w.n, w.info, false); RACE.who.delete(d.n); me.seen = Date.now(); if (first) { const e = srvAdd(me.relay); if (!e.key && e.code !== me.code) { e.code = me.code; e.room = ''; } if (e.key) raceSay({ k: 'own', key: e.key }); } saveMe();
     for (let i = 0; i < 5; i++) setTimeout(racePing, i * 150); if (first) { S.trailer = false; S.damage = true; S.coach = false; if (S.gfx > 1) { S.gfx = 1; quality(); } raceTemplates(); } raceMe();
     if (d.room) raceRoom(d.room); else if (isHost()) raceSet({ id: 1, st: 'lobby', parts: [...keepS.parts], shape: keepS.shape, v: VERSION, level: Math.min(3, keepS.level), wild: keepS.wild, crazy: true, at: 0 }, true);
   } else if (d.k === 'pong') { const r = performance.now() - d.t; if (r <= RACE.rtt * 1.02 + 3) { RACE.off = d.now + r / 2 - performance.now(); RACE.rtt = Math.min(r, RACE.rtt); } else RACE.rtt *= 1.02; return; }
@@ -2895,7 +2903,7 @@ function raceEnd() {   // leave, and put this phone's own settings back
   if (RACE.on) raceStop(); for (const n of [...RACE.cars.keys()]) raceDropCar(n); Object.assign(RACE, { joined: false, n: -1, host: -1, room: null, fresh: false, msg: '', local: false, hold: 0 }); RACE.who.clear(); if (awake) { awake.release().catch(() => 0); awake = null; }
   if (keepS) { const g = S.gfx !== keepS.gfx; Object.assign(S, keepS); keepS = null; paintCol = null; if (g) quality(); mode = 'menu'; $('hud').hidden = true; newCar(); loadTrack(true); layout(); syncRows(); }
 }
-function raceLeave() { me.code = ''; me.race = 0; saveMe(); raceEnd(); if (AC) AC.suspend(); open('menu'); }
+function raceLeave() { const e = !RACE.local && srvOf(me.relay), others = [...RACE.who.values()].filter(w => !w.gone).length; me.code = ''; me.race = 0; saveMe(); raceEnd(); if (AC) AC.suspend(); if (e && e.key) srvRemind(e, others); else open('menu'); }
 
 /* The other cars' engines: one loop for each kind of car, sped up and slowed down, louder and to the side as they pass */
 const otherLoop = {}; let hearNext = 0;
@@ -3082,8 +3090,8 @@ function raceMap() {
 }
 function raceUI() {
   document.body.classList.toggle('lobby', !$('race').hidden); if ($('race').hidden) return; const j = RACE.joined, h = isHost(), r = RACE.room, on = RACE.on, busy = !j && !!RACE.msg && RACE.msg.endsWith('…'), list = $('rcWho'), recent = !j && goodCode(me.code) && Date.now() - me.seen < 9e5;
-  const top1 = on && raceOrder()[0], done = on && rtime() > raceEnds(); $('rcT').textContent = on ? top1.fin || done ? (top1.n === RACE.n ? 'You won!' : (RACE.who.get(top1.n)?.name || 'Player ' + (top1.n + 1)) + ' won') : 'Race on' : RACE.local ? 'Race the computer' : j ? 'Ready to race' : 'Race your friends'; $('rcSub').hidden = j; $('rcSwitch').hidden = !me.relay; if (me.relay) $('rcSwitch').href = relayUrl('https') + '/'; if (document.activeElement !== $('rcRelay')) $('rcRelay').value = me.relay ? me.relay + '.workers.dev' : ''; $('rcLobby').hidden = !j; $('rcStart').hidden = j; $('rcPick').hidden = on; $('rcMsg').textContent = RACE.msg; $('rcMsg').hidden = !RACE.msg; $('rcMsg').classList.toggle('good', /^(Race server saved|Pick your car)|…$/.test(RACE.msg)); $('rcCodeBox').hidden = on || !j || RACE.local; if (j && !on && !RACE.local && RACE.qr !== raceUrl()) { RACE.qr = raceUrl(); $('rcQR').hidden = $('rcQRt').hidden = !drawQR($('rcQR'), RACE.qr); } $('rcHost').hidden = goodCode($('rcCode').value); $('rcFull').hidden = j || !appleTab() || !location.hash.startsWith('#race='); $('rcGoBtn').className = on && !raceDone() ? 'alt' : 'go'; $('rcCodeBig').textContent = me.code; $('rcNew').disabled = $('rcGo').disabled = busy; if (document.activeElement !== $('rcName')) $('rcName').value = me.name;
-  $('rcGo').textContent = goodCode($('rcCode').value) ? 'Join ' + $('rcCode').value : 'Join'; $('rcBack').hidden = !recent || $('rcCode').value === me.code; $('rcBack').textContent = 'Get back into race ' + me.code;
+  const top1 = on && raceOrder()[0], done = on && rtime() > raceEnds(); $('rcT').textContent = on ? top1.fin || done ? (top1.n === RACE.n ? 'You won!' : (RACE.who.get(top1.n)?.name || 'Player ' + (top1.n + 1)) + ' won') : 'Race on' : RACE.local ? 'Race the computer' : j ? 'Ready to race' : 'Race your friends'; $('rcSub').hidden = j; if (!j) { srvList(); $('rcLeft').hidden = !RACE.left; if (RACE.left) $('rcLeftT').textContent = `${srvName(RACE.left)} is still on.` + (RACE.others ? ` ${RACE.others === 1 ? 'Someone is' : RACE.others + ' people are'} still in the race.` : ' It turns itself off after an hour with nobody connected.'); if (document.activeElement !== $('rcOwner') && !$('rcOwner').value) $('rcOwner').value = me.name; } $('rcLobby').hidden = !j; $('rcStart').hidden = $('rcWhose').hidden = j; $('rcPick').hidden = on; $('rcMsg').textContent = RACE.msg; $('rcMsg').hidden = !RACE.msg; $('rcMsg').classList.toggle('good', /^(Connected|Tap Join|Added|There is a new|Removed|The link is copied)|is on\.|…$/.test(RACE.msg)); $('rcCodeBox').hidden = on || !j || RACE.local; if (j && !on && !RACE.local && RACE.qr !== raceUrl()) { RACE.qr = raceUrl(); $('rcQR').hidden = $('rcQRt').hidden = !drawQR($('rcQR'), RACE.qr); } $('rcFull').hidden = j || !appleTab() || !location.hash.startsWith('#race='); $('rcGoBtn').className = on && !raceDone() ? 'alt' : 'go'; $('rcCodeBig').textContent = me.code; $('rcConnect').disabled = $('rcGo').disabled = busy; if (document.activeElement !== $('rcName')) $('rcName').value = me.name;
+  $('rcGo').textContent = goodCode($('rcCode').value) ? 'Join ' + $('rcCode').value : 'Join'; $('rcBack').hidden = !recent || !!RACE.left; $('rcBack').textContent = 'Get back into the race';
   for (const b of $('rcCars').children) { b.classList.toggle('on', b.dataset.m === S.model); b.setAttribute('aria-pressed', b.dataset.m === S.model); } [...$('rcCols').children].forEach((b, c) => { const t = j && !RACE.local && raceTaken(c); b.classList.toggle('on', c === me.col); b.setAttribute('aria-pressed', c === me.col); b.disabled = t; });
   if (!j) return; const rows = (on ? raceOrder() : [{ n: RACE.n }, ...[...RACE.who.values()].filter(w => !w.gone)].sort((a, b) => a.n - b.n)).map((q, i) => { const w = q.n === RACE.n ? { name: me.name || 'Player ' + (RACE.n + 1), car: S.model, col: me.col } : RACE.who.get(q.n); if (!w) return null; const d = document.createElement('div'), c = document.createElement('i'), n = document.createElement('b'), s = document.createElement('span'); d.className = 'who'; c.style.background = PAINTS[w.col][1]; n.textContent = (on ? nth(i + 1) + '  ' : '') + w.name + (q.n === RACE.n ? ' (you)' : ''); s.textContent = on ? q.fin ? clockTxt(q.fin / 1000) : w.gone ? 'dropped out' : (done ? 'reached lap ' : 'still racing, lap ') + clamp(Math.floor((q.far - lapLine()) / LP) + 2, 1, r.laps) : CARS[w.car].name + (q.n === RACE.host && !RACE.local ? ', runs the races' : ''); d.append(c, n, s); return d; }).filter(Boolean); list.replaceChildren(...rows);
   if (!r) return; $('rcTilt').checked = tiltOn(); $('rcSet').hidden = !h || on; $('rcBotRow').hidden = $('rcSkillRow').hidden = !RACE.local; $('rcBots').value = S.bots; $('rcSkill').value = S.skill; $('rcInfo').hidden = h && !on; const track = r.parts.map(k => TERRAINS[k].name).join(' + '), form = r.shape === 'loop' ? '' : ', ' + SHAPE[r.shape].split(',')[0].toLowerCase(); $('rcInfo').textContent = `${track}${form}, ${LEVELS[r.level - 1]}, ${r.laps} lap${r.laps > 1 ? 's' : ''}, ${r.crazy ? 'Crazy mode' + (r.wild !== 3 ? ' set to ' + WILD[r.wild - 1][0] : '') : 'real driving'}.` + (h ? '' : on ? ` ${raceHostName()} can start the next race.` : ` Waiting for ${raceHostName()} to start.`);
@@ -3091,15 +3099,20 @@ function raceUI() {
   if (h) { $('rcTrack').value = r.parts.join(); $('rcShape').value = r.shape; $('rcLevel').value = r.level; $('rcLaps').value = r.laps; $('rcCrazy').checked = r.crazy; $('rcWild').value = r.wild; $('rcWildRow').hidden = !r.crazy; } $('rcGoBtn').hidden = !h; if (!$('rcGoBtn').dataset.sure) $('rcGoBtn').textContent = on ? raceDone() ? 'Race again' : 'Restart this race' : rows.length > 1 ? 'Start the race' : 'Start on my own'; $('rcTrackBtn').hidden = !h || !on; if (!$('rcTrackBtn').dataset.sure) $('rcTrackBtn').textContent = 'Change track or car'; $('rcRes').hidden = !on || RACE.over; $('rcRes').textContent = RACE.fin ? 'Watch the track' : 'Back to the race';
 }
 const raceHostName = () => RACE.who.get(RACE.host)?.name || 'the first player', raceDone = () => raceOrder().every(q => q.fin || RACE.who.get(q.n)?.gone || (q.n !== RACE.n && !RACE.cars.get(q.n)?.f)) || RACE.over || rtime() > raceEnds();
-const raceUrl = () => location.origin + location.pathname + '#race=' + me.code + '@' + me.relay;
-async function raceShare() { const url = raceUrl(), text = `Race me in Muz 4x4. The code is ${me.code}.`; try { if (navigator.share) await navigator.share({ title: 'Muz 4x4 race', text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); RACE.msg = 'The link is copied. Paste it into a message.'; } } catch (e) { if (e.name !== 'AbortError') RACE.msg = 'Send your friends this link: ' + url; } raceUI(); }
+const raceUrl = (code = me.code, r = me.relay) => location.origin + location.pathname + '#race=' + code + '@' + r;
+const raceShare = () => shareText('Race me in Muz 4x4. Tap the link, pick your car, then tap Join.', raceUrl(), 'Muz 4x4 race');
 // Reads a link, or the part of it after the #: the code, then the server it is on
-function raceRead(t) { const m = /(?:#race=|^)([A-Za-z0-9]{6})(?:@([a-z0-9-]+\.[a-z0-9-]+))?$/i.exec(String(t).trim()); if (!m) return ''; if (m[2]) { me.relay = m[2].toLowerCase(); saveMe(); } return m[1].toUpperCase(); }
+const raceRead = t => { const m = /(?:#race=|^)([A-Za-z0-9]{6})(?:@([a-z0-9-]+\.[a-z0-9-]+))?$/i.exec(String(t).trim()); return m ? { code: m[1].toUpperCase(), r: (m[2] || '').toLowerCase() } : { code: '', r: '' }; };
+// An invite: its server goes on the list. A Home Screen icon opens the same invite every time, so one that was used before never undoes a newer one, and one that is out of date is not used again.
+function raceInvite(t) {
+  const { code, r } = raceRead(t), key = code + '@' + r; if (!goodCode(code) || !r) return 'That link is not complete. Ask for it again.'; const old = srvOf(r); if (me.dead.includes(key) && !old) return 'New invite needed. The race code has changed since that invite was sent, so ask for a new one.';
+  if (!(old && (me.dead.includes(key) || (me.link === key && old.code)))) srvAdd(r, code); me.link = key; me.relay = r; saveMe(); return 'Tap Join. You can pick your car and colour here first, or once you are in.';
+}
 // Browser bars take up part of the screen. iPhones only drop them for a page opened from the Home Screen, and that icon keeps the address the page had when it was added.
 // So on Apple devices the race stays in the address, and the page shows how to add it. Android can just be asked for the full screen.
 const apple = navigator.maxTouchPoints > 1 && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent), appleTab = () => apple && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
 const fillScreen = () => { const d = document.documentElement; if (/Android/.test(navigator.userAgent) && !document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
-function raceLink() { if (!location.hash.startsWith('#race=') || RACE.joined) return; const c = raceRead(location.hash); if (!apple) history.replaceState(null, '', location.pathname); $('rcCode').value = c; open('race'); RACE.msg = goodCode(c) ? 'Pick your car and colour, then tap Join.' : 'That link is not complete. Ask for it again.'; raceUI(); $('race').scrollTop = 0; }
+function raceLink() { if (!location.hash.startsWith('#race=') || RACE.joined) return; const h = location.hash; if (!apple) history.replaceState(null, '', location.pathname); open('race'); RACE.msg = raceInvite(h); raceUI(); $('race').scrollTop = 0; }
 // iPhones and iPads only ask about motion while a button is being tapped, so ask before the race starts itself
 const askTilt = () => { if (S.crazyTilt && !tiltSeen) { const D = window.DeviceOrientationEvent; if (D && D.requestPermission) D.requestPermission().catch(() => {}); } };
 const wildList = id => $(id).replaceChildren(...[EASY, 1, 2, 3].map(n => Object.assign(document.createElement('option'), { value: n, textContent: n === EASY ? 'Easy: clear track, steering help' : WILD[n - 1][0] })));
@@ -3108,20 +3121,98 @@ function raceSetup() {
   PAINTS.forEach(([n, c], i) => { const b = document.createElement('button'); b.className = 'sw2'; b.style.background = c; b.setAttribute('aria-label', n); b.onclick = () => { if (RACE.on) return; me.col = i; saveMe(); if (RACE.joined) raceMe(); raceUI(); }; $('rcCols').append(b); });
   LAPS.forEach(n => $('rcLaps').append(Object.assign(document.createElement('option'), { value: n, textContent: n }))); LEVELS.slice(0, 3).forEach((t, i) => $('rcLevel').append(Object.assign(document.createElement('option'), { value: i + 1, textContent: t })));
   $('rcName').oninput = () => { me.name = $('rcName').value.trim().slice(0, 12); saveMe(); }; $('rcName').onchange = () => { if (RACE.joined) raceMe(); raceUI(); }; $('rcCode').oninput = () => {
-    const v = $('rcCode').value.trim(), r = relayOf(v); RACE.msg = ''; if (r && !v.includes('#')) { $('rcCode').value = ''; return keepRelay(r); }   // the server's address, in the wrong box
-    if (v.includes('#')) $('rcCode').value = raceRead(v.split(/\s/).find(w => w.includes('#race=')) || ''); else if (/[^A-Za-z0-9\s]/.test(v) || v.length > 12) { $('rcCode').value = ''; RACE.msg = 'That is not a race link or code. This box is only for a link or code someone else sent you. To start a race yourself, tap Start a new race.'; } else $('rcCode').value = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); raceUI();
+    const v = $('rcCode').value.trim(), r = relayOf(v), link = v.split(/\s/).find(w => w.includes('#race=')); RACE.msg = '';
+    if (link) { $('rcCode').value = ''; RACE.msg = raceInvite(link); $('rcCode').blur(); raceUI(); $('race').scrollTop = 0; return; } if (r) { $('rcCode').value = ''; srvAdd(r); return srvSay('Added. To turn it on and off from here, open Set up or connect your own server.'); }   // a server's address, in the wrong box
+    if (/[^A-Za-z0-9\s]/.test(v) || v.length > 12) { $('rcCode').value = ''; RACE.msg = 'That is not a race link or code. This box is for an invite or code someone sent you.'; } else $('rcCode').value = v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); raceUI();
   };
-  const keepRelay = r => { me.relay = r; saveMe(); RACE.msg = 'Race server saved on this device. Now type the race code to join, or tap Start a new race.'; raceUI(); $('race').scrollTop = 0; };
-  $('rcRelay').oninput = () => { const v = $('rcRelay').value.trim(), r = relayOf(v); if (r && r !== me.relay) keepRelay(r); };
-  $('rcRelay').onchange = () => { const v = $('rcRelay').value.trim(); if (relayOf(v)) return raceUI(); if (v) RACE.msg = 'That is not a race server address. It ends in workers.dev.'; else { me.relay = ''; saveMe(); RACE.msg = ''; } raceUI(); };
-  const join = () => { const c = $('rcCode').value; if (!goodCode(c)) { RACE.msg = 'Paste the race link, or type the six letters and numbers of the code. There is no I, O, 0 or 1 in it.'; return raceUI(); } if (!me.relay) { RACE.msg = 'The first time, open or paste the whole race link. After that, the code is enough.'; return raceUI(); } const back = c === me.code && Date.now() - me.seen < 9e5; if (!back) me.race = 0; me.code = c; fillScreen(); raceJoin(back ? 'back' : 'join'); };
-  click('raceBtn', () => { RACE.msg = ''; $('rcServer').open = !me.relay; open('race'); raceUI(); }); click('rcNew', () => { if (!me.relay) { $('rcServer').open = true; RACE.msg = 'To start races you need a race server. Paste its address in the Race server box, or set up a free one. To join another person\u2019s race, open the link they sent you.'; raceUI(); $('race').scrollTop = 0; return; } me.code = anyOf(CODES, 6); me.race = 0; raceJoin('new'); }); click('rcGo', join); click('rcBack', () => { $('rcCode').value = me.code; join(); }); click('rcShare', raceShare); click('rcMenu', () => { RACE.msg = ''; open('menu'); }); click('rcLeave', raceLeave); click('rcRes', () => { if (AC) AC.resume(); resume(); layout(); });
+  const join = () => { const c = $('rcCode').value; if (!goodCode(c)) { RACE.msg = 'Paste the race link, or type the six letters and numbers of the code. There is no I, O, 0 or 1 in it.'; return raceUI(); } if (!me.relay) { RACE.msg = 'The first time, open or paste the whole race link. After that, the code is enough.'; return raceUI(); } const back = c === me.code && Date.now() - me.seen < 9e5; if (!back) me.race = 0; me.code = c; $('rcCode').value = ''; fillScreen(); raceJoin(back ? 'back' : 'join'); };
+  click('raceBtn', () => { RACE.msg = ''; RACE.left = null; $('rcServer').open = false; open('race'); raceUI(); }); click('rcGo', join); click('rcBack', () => { $('rcCode').value = me.code; join(); }); click('rcShare', raceShare); click('rcMenu', () => { RACE.msg = ''; RACE.left = null; open('menu'); }); srvSetup(); click('rcLeave', raceLeave); click('rcRes', () => { if (AC) AC.resume(); resume(); layout(); });
   // Ending a race that others are still running takes a second tap
   const sure = (id, ask, go) => click(id, () => { const b = $(id); if (!RACE.room) return; if (RACE.on && !raceDone() && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = RACE.local ? ask.replace(' for everyone', '') : ask; setTimeout(() => { delete b.dataset.sure; raceUI(); }, 3000); return; } delete b.dataset.sure; go(); });
   sure('rcGoBtn', 'Restart for everyone?', () => raceSet({ st: 'race', id: (RACE.room.id | 0) + 1, at: rnow() + 6000, laps: RACE.room.laps })); sure('rcTrackBtn', 'End this race for everyone?', () => raceSet({ st: 'lobby', laps: RACE.room.laps }));
   $('rcShape').replaceChildren(...Object.entries(SHAPE).map(([value, textContent]) => Object.assign(document.createElement('option'), { value, textContent }))); $('rcShape').onchange = e => raceSet({ shape: e.target.value }); $('rcTrack').onchange = e => raceSet({ parts: e.target.value.split(',') }); $('rcLevel').onchange = e => raceSet({ level: +e.target.value, laps: RACE.room.laps }); $('rcLaps').onchange = e => raceSet({ laps: +e.target.value }); wildList('rcWild'); $('rcWild').onchange = e => raceSet({ wild: +e.target.value }); $('rcCrazy').onchange = e => raceSet({ crazy: e.target.checked }); click('trkBtn', raceUnstick); click('botBtn', () => { RACE.msg = ''; botJoin(); open('race'); raceUI(); });
   $('rcSkill').replaceChildren(...Object.entries(DRIVERS).map(([value, d]) => Object.assign(document.createElement('option'), { value, textContent: d.name }))); $('rcSkill').onchange = e => { S.skill = okDriver(e.target.value); save(); }; $('rcBots').onchange = e => { S.bots = clamp(+e.target.value, 1, 3); save(); botSeats(); raceUI(); }; click('lookBtn', lookRound); click('rebBtn', startRebuild);
   addEventListener('hashchange', raceLink); raceLink();
+}
+
+/* ---------- Whose server? The race servers this device knows ---------- */
+// Each entry in me.servers: r the address, name whose it is, code its race code, room what that code opens, key proof that this device gave the owner's password, mine true for an owner's device.
+// SV holds how each one is right now. It is only looked at while the Race friends screen is open.
+const SV = new Map(), srvOf = r => me.servers.find(e => e.r === r), srvLive = e => SV.get(e.r) || {}, srvName = e => e.name ? e.name + (/s$/i.test(e.name) ? '\u2019 server' : '\u2019s server') : e.mine ? 'My server' : 'Race server';
+me.servers = (Array.isArray(me.servers) ? me.servers : me.relay ? [{ r: me.relay, code: me.code }] : []).filter(e => e && RELAY.test(e.r)).slice(0, 12).map(e => ({ r: e.r, name: String(e.name || '').slice(0, 16), code: goodCode(e.code) ? e.code : '', room: String(e.room || ''), key: String(e.key || ''), mine: !!e.mine })); me.dead = Array.isArray(me.dead) ? me.dead.slice(-20) : [];
+const srvSay = (t, top = true) => { RACE.msg = t; raceUI(); if (top) $('race').scrollTop = 0; };
+function srvHang(r) { const L = SV.get(r); if (L?.ws) { const w = L.ws; L.ws = null; w.onclose = null; w.close(); for (const f of L.asks.values()) f(null); } }
+function srvCode(e, code) { if (e.code === code) return; e.code = code; e.room = ''; srvHang(e.r); const L = SV.get(e.r); if (L) L.next = 0; }
+// Adds a server, or gives one already here its new code. The owner's own code comes from the server, so an invite never changes that.
+function srvAdd(r, code) { let e = srvOf(r); if (!e) { e = { r, name: '', code: '', room: '', key: '', mine: false }; me.servers.push(e); if (me.servers.length > 12) { const i = me.servers.findIndex(q => !q.mine && q !== e); srvDrop(me.servers[i < 0 ? 0 : i]); } } if (code && !e.key) srvCode(e, code); saveMe(); return e; }
+function srvDrop(e) { srvHang(e.r); SV.delete(e.r); me.servers = me.servers.filter(q => q !== e); if (me.relay === e.r) me.relay = me.servers.at(-1)?.r || ''; saveMe(); }
+const srvDead = e => { me.dead = [...me.dead, e.code + '@' + e.r].slice(-20); const n = e.name ? srvName(e) : 'That server'; srvDrop(e); return `New invite needed. ${n} has a new race code, so ask ${e.name || 'its owner'} to text you a new invite.`; };
+
+async function srvOpen(e) {
+  const L = SV.get(e.r) || { asks: new Map(), id: 0, wait: 4000 }; SV.set(e.r, L); L.next = performance.now() + (L.wait = Math.min(60000, L.wait * 2)); const code = e.code; if (code && !e.room) { try { const { room } = await deriveKeys(code); if (e.code !== code) return; e.room = room; saveMe(); } catch (x) { return; } } if (L.ws || !srvLook() || srvOf(e.r) !== e) return;
+  let up = false; const ws = L.ws = new WebSocket(`${relayUrl('wss', e.r)}/own?room=${e.room}`); setTimeout(() => { if (!up && L.ws === ws) ws.close(); }, 8000);
+  ws.onmessage = m => { if (L.ws !== ws) return; let d; try { d = JSON.parse(m.data); } catch (x) { return; } if (!up) { up = true; L.wait = 4000; if (e.key) ws.send(JSON.stringify({ id: 0, key: e.key })); } srvHear(e, L, d); };
+  ws.onclose = () => { if (L.ws !== ws) return; L.ws = null; for (const f of L.asks.values()) f(null); L.asks.clear(); if (up) L.next = performance.now() + 2000; else srvOld(e, L); };
+}
+// A server set up before the list existed has no /own. It can still say whether it is on, by how it turns away a code that nobody uses.
+function srvOld(e, L) { const ws = new WebSocket(`${relayUrl('wss', e.r)}/race/ZZZZZ?id=${me.id}`), t = setTimeout(() => ws.close(), 8000); ws.onclose = q => { clearTimeout(t); if (L.ws) return; if (q.code === 4004 || q.code === 4010) Object.assign(L, { v: 1, st: q.code === 4004 ? 'on' : 'off', wait: 10000 }); else L.st = 'none'; for (const f of L.first || []) f(); L.first = []; raceUI(); }; }
+function srvHear(e, L, d) {
+  if (d.k === 'did' && L.asks.has(d.id)) { L.asks.get(d.id)(d); L.asks.delete(d.id); }
+  if (d.bad === 'key') { e.key = ''; saveMe(); } if (!d.v) return; Object.assign(L, { v: d.v, st: d.on ? 'on' : 'off', set: d.set });
+  if (d.own) { e.mine = true; if (d.key) e.key = d.key; e.name = d.name; Object.assign(L, { people: d.people, up: d.up, left: Math.max(0, 1 - d.used / d.free), at: performance.now(), match: true }); if (d.race && d.race !== e.code) { e.code = d.race; e.room = ''; } saveMe(); }
+  else if (d.k === 'st' && !e.key) { L.match = d.match; if (d.name && d.name !== e.name) { e.name = d.name; saveMe(); } if (d.match === false && e.code && !e.mine && !RACE.joined) { RACE.msg = srvDead(e); $('race').scrollTop = 0; } }
+  for (const f of L.first || []) f(); L.first = []; raceUI();
+}
+// The owner's buttons. Gives back the server's answer, or null if there was none.
+const srvAct = (e, o) => new Promise(done => { const L = SV.get(e.r); if (!L?.ws || L.ws.readyState !== 1) return done(null); const id = ++L.id, t = setTimeout(() => { L.asks.delete(id); done(null); }, 9000); L.asks.set(id, d => { clearTimeout(t); done(d); }); L.ws.send(JSON.stringify({ id, ...(e.key ? { key: e.key } : {}), ...o })); });
+const srvReady = e => new Promise(done => { const L = SV.get(e.r); if (L?.ws?.readyState === 1 && L.v === 2) return done(L); if (L) L.next = 0; if (!L?.ws) srvOpen(e); const K = SV.get(e.r); (K.first = K.first || []).push(() => done(K)); setTimeout(() => done(K), 18000); });
+const srvLook = () => !$('race').hidden && !RACE.joined && !document.hidden;
+function srvTick() { if (!srvLook()) { for (const r of SV.keys()) srvHang(r); return; } const t = performance.now(); for (const e of [...me.servers]) { const L = SV.get(e.r); if (!L || (!L.ws && t > L.next)) srvOpen(e); else if (e.key && L.ws?.readyState === 1 && t - (L.at || 0) > 30000) { L.at = t; srvAct(e, {}); } } }
+setInterval(srvTick, 1000);
+
+async function srvDo(e, o, ok) { if (RACE.busy) return; RACE.busy = true; raceUI(); await srvReady(e); const d = await srvAct(e, o); RACE.busy = false; srvSay(!d ? `${srvName(e)} did not answer. Check the internet and try again.` : d.bad === 'key' ? 'The password for your server has changed. Type the new one below and tap Connect.' : d.error || ok, !d || !!d.error || !!ok); if (d?.bad === 'key') srvAsk(e); return d && !d.error ? d : null; }
+function srvAsk(e) { $('rcServer').open = true; $('rcRelay').value = e.r + '.workers.dev'; if (e.name) $('rcOwner').value = e.name; $('rcServer').scrollIntoView({ block: 'start' }); $('rcPass').focus(); }
+async function srvConnect() {
+  const r = relayOf($('rcRelay').value), pass = $('rcPass').value.trim(), name = $('rcOwner').value.trim(); if (!r) return srvSay('Type your server\u2019s address. It ends in workers.dev.'); if (pass.length < 6) return srvSay('Type your server password. It has six or more characters.'); if (RACE.busy) return;
+  const e = srvAdd(r), code = goodCode(e.code) ? e.code : anyOf(CODES, 6); RACE.busy = true; srvSay('Connecting to your server…'); const L = await srvReady(e), fail = t => { RACE.busy = false; srvSay(t); };
+  if (L.v === 1) { me.relay = r; e.mine = true; saveMe(); return fail('Your server needs its update before the game can turn it on and off. The steps are under Set up a free one. You can still tap Start a race.'); } if (L.v !== 2) return fail('That server did not answer. Check the address and the internet, then try again.');
+  let room; try { ({ room } = await deriveKeys(code)); } catch (x) { return fail('This browser cannot join a race. Update it, or try Safari.'); }
+  const key = e.key; e.key = ''; const d = await srvAct(e, { pass, name: name || me.name, remember: true, race: { code, room }, ...(L.sure === pass ? {} : { sure: false }) }); if (!d || d.error) e.key = key; if (!d) return fail('The server did not answer. Try again.'); if (d.bad === 'new') { L.sure = pass; return fail('This server has no password yet. To make this one its password, check it and tap Connect again.'); } if (d.error) return fail(d.error);
+  me.relay = r; saveMe(); RACE.busy = false; $('rcPass').value = ''; $('rcServer').open = false; srvSay(`Connected. This device can now turn ${srvName(e)} on and off.`);
+}
+function srvJoin(e, fresh) {
+  if (RACE.busy) return; const code = fresh ? anyOf(CODES, 6) : e.code, back = !fresh && code === me.code && me.relay === e.r && Date.now() - me.seen < 9e5; if (!back) me.race = 0; me.relay = e.r; me.code = code; fillScreen(); raceJoin(fresh ? 'new' : back ? 'back' : 'join');
+}
+async function shareText(text, url, title) { try { if (navigator.share) await navigator.share({ title, text, url }); else { await navigator.clipboard.writeText(text + ' ' + url); RACE.msg = 'The link is copied. Paste it into a message.'; } } catch (e) { if (e.name !== 'AbortError') RACE.msg = 'Send this link: ' + url; } raceUI(); }
+const shareGame = () => shareText('Play Muz 4x4 with me. It works on a phone or iPad, and you can race the computer.', location.origin + location.pathname, 'Muz 4x4'), srvInvite = e => shareText(`Race me in Muz 4x4 on ${srvName(e)}. Tap the link, pick your car, then tap Join.`, raceUrl(e.code, e.r), 'Muz 4x4 race');
+const upTxt = ms => { const m = Math.floor(ms / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+
+// The list. It is only drawn again when something in it changes, so that a tap never lands on a button that has just been replaced.
+let srvDrawn = '', srvMore = '';
+function srvList() {
+  srvTick(); const busy = !!RACE.busy || (!!RACE.msg && RACE.msg.endsWith('…')), rows = me.servers.map(e => { const L = srvLive(e), on = L.st === 'on', old = L.v === 1 || (L.v === 2 && L.match === null && !e.key);
+    const st = !L.st ? 'Checking…' : L.st === 'none' ? 'Not answering' : L.v === 2 && !L.set ? 'No password yet' : on ? 'On' + (e.key && L.up ? ` for ${upTxt(L.up).replace('just now', 'under a minute')}` : '') + (e.key && L.people ? `, ${L.people} racing` : '') : 'Off'; return { e, L, on, old, st, more: srvMore === e.r }; });
+  $('rcNone').hidden = rows.length > 0; const sig = JSON.stringify([busy, rows.map(q => [q.e, q.on, q.old, q.st, q.more, q.L.v, q.L.set, q.e.key && Math.round((q.L.left ?? 1) * 100)])]); if (sig === srvDrawn) return; srvDrawn = sig;
+  const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || '' });
+  $('rcServers').replaceChildren(...rows.map(({ e, L, on, old, st, more }) => {
+    const d = make('div', 'srv'), top = make('div', 'srvTop'), bs = make('div', 'srvBtns'), dot = make('i', L.st || 'wait'), add = (t, f, cls = 'alt sm', off = false, to = bs) => { const b = make('button', cls, t); b.disabled = off || busy; b.onclick = f; to.append(b); return b; }; top.append(dot, make('b', '', srvName(e)), make('span', '', st)); d.append(top, bs);
+    const twice = (t, ask, f, to) => { const b = add(t, () => { if (b.dataset.sure) return f(); b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 4000); }, 'alt sm', false, to); };
+    if (e.code) add('Join', () => srvJoin(e), 'go sm', L.st === 'off'); if (old) add('Start a race', () => srvJoin(e, true), (e.code ? 'alt' : 'go') + ' sm', L.st === 'off');
+    if (e.key) { add(on ? 'Turn off' : 'Turn on', () => srvDo(e, { on: !on }, on ? '' : `${srvName(e)} is on. Tap Join, or text an invite.`), on || e.code && L.st !== 'off' ? 'alt sm' : 'go sm', !L.st || L.st === 'none'); add('Text an invite', () => srvInvite(e), 'alt sm', !e.code); }
+    else if (L.v === 2 && (e.mine || !L.set)) add('Type the password', () => srvAsk(e));
+    add(more ? 'Less' : 'More', () => { srvMore = more ? '' : e.r; raceUI(); }); if (!e.code && !old && L.v === 2 && !e.mine) d.append(make('p', 'sub', 'You need an invite from the owner to join this one.'));
+    if (more) { const m = make('div', 'srvBtns'); d.append(m);
+      if (e.key) { twice('New race code', 'Everyone will need a new invite. Sure?', async () => { const code = anyOf(CODES, 6), { room } = await deriveKeys(code); srvDo(e, { race: { code, room, fresh: true } }, 'There is a new race code. Text new invites to your friends.'); }, m); } else if (L.v === 2 && !e.mine && L.set) add('I own this server', () => srvAsk(e), 'alt sm', false, m);
+      twice(e.mine ? 'Remove from this device' : 'Remove', 'Tap again to remove', async () => { if (e.key && SV.get(e.r)?.ws) { srvAct(e, { forget: true }); await wait(300); } srvDrop(e); srvSay('Removed from this device.', false); }, m);
+      const a = make('a', '', 'Open the server\u2019s page'); Object.assign(a, { href: relayUrl('https', e.r) + '/', target: '_blank', rel: 'noopener noreferrer' }); if (e.mine) d.append(a); if (e.key && L.left !== undefined) d.append(make('p', 'sub', `About ${Math.round(L.left * 100)}% of today\u2019s free allowance is left. It turns itself off after an hour with nobody connected.`)); }
+    return d; }));
+}
+// After leaving a race on your own server, a reminder that it is still on
+function srvRemind(e, others) { RACE.left = e; RACE.others = others; open('race'); raceUI(); $('race').scrollTop = 0; }
+const wait = ms => new Promise(f => setTimeout(f, ms));
+function srvSetup() {
+  click('rcConnect', srvConnect); $('rcPass').onkeydown = e => { if (e.key === 'Enter') srvConnect(); }; click('rcText', shareGame); click('gameBtn', shareGame); click('rcStay', () => { RACE.left = null; RACE.msg = ''; open('menu'); });
+  click('rcOff', async () => { const e = RACE.left; if (e && await srvDo(e, { on: false }, '')) { RACE.left = null; RACE.msg = ''; open('menu'); $('menuNote').textContent = srvName(e) + ' is off.'; } });
 }
 /* ---------- Racing the computer ---------- */
 // The same race as with friends, with no server: computer drivers stand in for the other phones and fill in the same numbers a phone would send.
