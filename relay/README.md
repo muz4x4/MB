@@ -42,6 +42,8 @@ You need an email address and a free [GitHub](https://github.com/signup) account
    ![The race server's own page, with the two password boxes and the button marked](help/4-code.jpg)
 7. **Connect the game.** Copy the address of that page. In the game, tap **Race friends**, then **Set up or connect your own server**. Paste the address, type the name your friends will see, type the password, and tap **Connect**. Do this once on each device of yours.
 
+   ![The game's Race friends screen, with the address, name and password boxes and Connect marked](help/5-game.jpg)
+
 Your server is now at the top of **Race friends**. Tap **Text an invite** and send it to your friends. They tap the link, pick a car and tap **Join**. They don't need any of this setup, and your server stays on their list for next time.
 
 ## Turn racing on and off
