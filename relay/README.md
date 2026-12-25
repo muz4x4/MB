@@ -36,24 +36,37 @@ You need an email address and a free [GitHub](https://github.com/signup) account
 
    Don't tap **Invite**, which gives someone else access to your Cloudflare account, or **Enable Access**, which would lock your friends out of the race. You invite friends from the game.
 
-   A new address can take a few minutes to work. Open it as soon as it does, because the first person there chooses the code.
-6. **Make up your switch code.** Nobody gives you this code. You invent it: six or more characters that only you know. Type it twice and tap **Save the code and turn on**. The page should then say that racing is on.
+   A new address can take a few minutes to work. Open it as soon as it does, because the first person there chooses the password.
+6. **Make up your server password.** Nobody gives you this. You invent it: six or more characters that only you know. Type it twice and tap **Save the password and turn on**. The page should then say that racing is on.
 
-   ![The race server's own page, with the two code boxes and the button marked](help/4-code.jpg)
-7. **Tell the game.** Copy the address of that page. In the game, tap **Race friends**, open **Race server**, and paste it in. You only do this on the device that starts races.
+   ![The race server's own page, with the two password boxes and the button marked](help/4-code.jpg)
+7. **Connect the game.** Copy the address of that page. In the game, tap **Race friends**, then **Set up or connect your own server**. Paste the address, type the name your friends will see, type the password, and tap **Connect**. Do this once on each device of yours.
 
-   ![The game's Race friends screen, with the Race server box marked](help/5-game.jpg)
-
-Then tap **Start a new race**. Your friends point a phone camera at the QR code on your screen, or you tap **Share the link** and send it to them. They don't need any of this setup. The code and the link both tell their game where to go.
+Your server is now at the top of **Race friends**. Tap **Text an invite** and send it to your friends. They tap the link, pick a car and tap **Join**. They don't need any of this setup, and your server stays on their list for next time.
 
 ## Turn racing on and off
 
-Open your server's address, type your code and tap **Turn on** or **Turn off**. Off stops new players at once and ends a running race within about half a minute. Driving alone in the game is not affected.
+In the game, open **Race friends** and tap **Turn on** or **Turn off** beside your server. Your server's own page does the same. Off stops new players at once and ends a running race within about half a minute.
+
+It also turns itself off after an hour with nobody connected. Driving alone and racing the computer never need it.
+
+**A new race code** shuts out everyone you invited before. In the game, tap **More**, then **New race code**, and text new invites. Your own devices pick the new code up by themselves.
+
+## Update a server you already have
+
+Servers set up before the game's version 1.19.0 keep working, but the game can't turn them on and off, and each race still needs its own code. The update takes about two minutes and keeps your address and password.
+
+1. Open the [new server software](https://raw.githubusercontent.com/muz4x4/muz-simple-apps/main/relay/src/index.js). Select all of it and copy it.
+2. In GitHub, open your own `muz-4x4-race` repository, then the `src` folder, then `index.js`. Tap the pencil to edit it.
+3. Select everything in the file, delete it, and paste the new software in.
+4. Tap **Commit changes**, then **Commit changes** again. Cloudflare installs it by itself in a minute or two.
+5. Open your server's address. Type your password and tap **Open**. If you see **Free allowance left today**, the update worked. Then do step 7 above.
 
 ## Good to know
 
 1. **Cost:** nothing on Cloudflare's free plan. It allows about six hours of six-player racing a day. After that, racing stops until 10 am Brisbane time (midnight UTC).
-2. **Privacy:** the server passes messages between the phones in one race. Names are scrambled with the race code, which the server never receives. A race is wiped ten minutes after the last phone leaves.
-3. **Your address is in every race link,** so your friends can see it. Cloudflare may build it from the first part of your email address. It lets nobody in by itself: only people with a race code can join your race, and only your code works the switch.
-4. **Forgot your code?** Only a scrambled form is kept, so it can't be looked up. In Cloudflare, delete the `muz-4x4-race` Worker and set it up again.
-5. **To remove everything,** delete the `muz-4x4-race` Worker in Cloudflare and the `muz-4x4-race` repository in your GitHub.
+2. **Privacy:** the server passes messages between the phones in one race. Players' names are scrambled with the race code. Your server keeps its race code and the name you gave it, so that all your devices share them, which means someone who got into your Cloudflare account could unscramble names. It keeps nothing about players: a race is wiped ten minutes after the last phone leaves.
+3. **Your address is in every race link,** so your friends can see it. Cloudflare may build it from the first part of your email address. It lets nobody in by itself: only people with your race code can join, and only your password works the switch.
+4. **Forgot your password?** Only a scrambled form is kept, so it can't be looked up. In Cloudflare, delete the `muz-4x4-race` Worker and set it up again.
+5. **Password in the game:** the game doesn't keep it. Each of your devices gets its own key instead. Changing the password on the server's page cancels them all.
+6. **To remove everything,** delete the `muz-4x4-race` Worker in Cloudflare and the `muz-4x4-race` repository in your GitHub.
