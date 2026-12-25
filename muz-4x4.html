@@ -141,6 +141,10 @@
   .patrol #scr{left:140px;top:178px;width:148px;height:42px}.patrol #scrT{left:14px;top:209px;width:108px;text-align:center}.patrol #bEng{left:143px;top:17px}.patrol #bPb{left:235px;top:17px}.patrol #bHubs{left:140px;top:84px;width:88px;height:48px}.patrol #bOd{left:140px;top:136px;width:48px;height:38px}
   .patrol #bLockR{left:190px;top:136px;height:38px}.patrol #bLockF{left:242px;top:136px;height:38px;width:46px}
   #bHubs svg{width:34px;height:26px}#hubK{transform-origin:12px 12px;transition:transform .2s}#bHubs.on #hubK{transform:rotate(90deg)}
+  /* Troopy: the lever and hubs like the Patrol, with downhill assist under them */
+  #console.troopy{--ch:284px}.troopy #w1,.troopy #w3{height:266px}.troopy #xfRow{top:23px;height:132px}.troopy #scrT{top:160px}
+  .troopy #bHdc{left:14px;top:178px;width:108px;height:50px}.troopy #hDn{left:14px;top:232px;width:34px;height:36px}.troopy #hdcTxt{left:49px;top:232px;width:38px;height:36px;padding:0;font-size:11px}.troopy #hUp{left:88px;top:232px;width:34px;height:36px}
+  .troopy #bVsc{left:140px;top:136px;width:148px;height:42px}.troopy #bLockR{left:140px;top:182px;width:72px;height:42px}.troopy #bLockF{left:216px;top:182px;width:72px;height:42px}.troopy #scr{top:230px;height:38px}
   /* Ranger */
   #console.ranger{--ch:236px}
   .ranger #w1{left:9px;top:9px;width:138px;height:218px}.ranger #w3{left:153px;top:9px;width:142px;height:218px}.ranger #w2{display:none}
@@ -278,7 +282,7 @@
   <div id="tiltBox" class="panel" hidden><div><span>Tilt steering</span><output id="tsTxt"></output></div><div id="tsBar" role="slider" aria-label="Tilt sensitivity" aria-valuemin="1" aria-valuemax="5"><i></i></div><button id="midBtn2" aria-label="Set tilt centre here">Centre</button></div>
   <div id="shift" class="panel">
     <div id="levers"></div>
-    <div class="pm" data-for="sahara ranger"><button id="sDn" aria-label="Lower gear range">−</button><button id="sUp" aria-label="Higher gear range">+</button></div>
+    <div class="pm" data-for="sahara ranger troopy"><button id="sDn" aria-label="Lower gear range">−</button><button id="sUp" aria-label="Higher gear range">+</button></div>
   </div>
   <button class="tool" id="consoleBtn"><b>Controls</b>4WD</button>
   <div id="console">
@@ -292,14 +296,14 @@
     <div class="knob" id="kMts" data-for="sahara"><i></i></div><button class="half" id="dDn" data-for="sahara" aria-label="Crawl or terrain dial down">−</button><button class="half" id="dUp" data-for="sahara" aria-label="Crawl or terrain dial up">+</button>
     <div class="blank" id="p0" data-for="sahara"></div>
     <button class="pad" id="bCdl" data-for="sahara"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M8 3v7M26 3v7M8 14v7M26 14v7" stroke-width="3"/><path d="M8 6.500h18M8 17.500h18M17 6.500v11M14 9l6 6M20 9l-6 6"/></svg><small>CENTRE DIFF</small></button>
-    <button class="pad" id="bVsc" data-for="sahara ranger ev3 mazda2"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M9 9 11 4h10l3 5 3 1v4H7v-4z"/><path d="M10 17c-2 2 2 3 0 5M23 17c-2 2 2 3 0 5"/></svg><small>TRAC / VSC OFF</small></button>
+    <button class="pad" id="bVsc" data-for="sahara ranger troopy ev3 mazda2"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M9 9 11 4h10l3 5 3 1v4H7v-4z"/><path d="M10 17c-2 2 2 3 0 5M23 17c-2 2 2 3 0 5"/></svg><small>TRAC / VSC OFF</small></button>
     <button class="pad" id="b2nd" data-for="sahara"><b>ECT<br>2nd</b><small>START</small></button>
     <button class="pad" id="bPwr" data-for="sahara"><b>ECT<br>PWR</b><small>POWER</small></button>
-    <div id="xfRow" data-for="patrol ranger"><button data-x="2H">2H</button><button data-x="4H">4H</button><button data-x="N" data-for="patrol">N</button><button data-x="4L">4L</button><div id="xfK"><i></i></div></div>
-    <button class="pad" id="bHubs" data-for="patrol"><svg viewBox="0 0 34 24" aria-hidden="true"><circle cx="17" cy="12" r="10.500"/><g id="hubK" style="transform-origin:17px 12px"><circle cx="17" cy="12" r="6"/><path d="M11 12h12" stroke-width="3"/></g></svg><small>FRONT HUBS: <span id="hubTxt">AUTO</span></small></button>
+    <div id="xfRow" data-for="patrol ranger troopy"><button data-x="2H">2H</button><button data-x="4H">4H</button><button data-x="N" data-for="patrol">N</button><button data-x="4L">4L</button><div id="xfK"><i></i></div></div>
+    <button class="pad" id="bHubs" data-for="patrol troopy"><svg viewBox="0 0 34 24" aria-hidden="true"><circle cx="17" cy="12" r="10.500"/><g id="hubK" style="transform-origin:17px 12px"><circle cx="17" cy="12" r="6"/><path d="M11 12h12" stroke-width="3"/></g></svg><small>FRONT HUBS: <span id="hubTxt">AUTO</span></small></button>
     <button class="pad" id="bOd" data-for="patrol"><b>O/D</b><small>OFF</small></button>
-    <button class="pad" id="bHdc" data-for="ranger"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M3 8 31 20"/><path d="m9 8 2-5 9 1 4 5"/><circle cx="12" cy="9" r="2.400"/><circle cx="23" cy="13.500" r="2.400"/></svg><small>HILL DESCENT</small></button>
-    <button class="half" id="hDn" data-for="ranger" aria-label="Slower descent">−</button><div class="screen" id="hdcTxt" data-for="ranger"></div><button class="half" id="hUp" data-for="ranger" aria-label="Faster descent">+</button>
+    <button class="pad" id="bHdc" data-for="ranger troopy"><svg viewBox="0 0 34 24" aria-hidden="true"><path d="M3 8 31 20"/><path d="m9 8 2-5 9 1 4 5"/><circle cx="12" cy="9" r="2.400"/><circle cx="23" cy="13.500" r="2.400"/></svg><small>HILL DESCENT</small></button>
+    <button class="half" id="hDn" data-for="ranger troopy" aria-label="Slower descent">−</button><div class="screen" id="hdcTxt" data-for="ranger troopy"></div><button class="half" id="hUp" data-for="ranger troopy" aria-label="Faster descent">+</button>
     <button class="pad" id="bSport" data-for="ev3 mazda2"><b>SPORT</b><small>DRIVE MODE</small></button>
     <button class="half" id="rgDn" data-for="ev3" aria-label="Less regenerative braking">−</button><div class="screen" id="rgTxt" data-for="ev3"></div><button class="half" id="rgUp" data-for="ev3" aria-label="More regenerative braking">+</button>
     <button class="pad" id="bLockR" hidden><b>REAR</b><small>AIR LOCKER</small></button>
@@ -457,22 +461,25 @@
     <li data-for="sahara">Turn Assist: needs Crawl Control on and the centre diff unlocked. It brakes the inside rear wheel in tight turns.</li>
     <li data-for="sahara">ECT 2nd starts off in second gear for slippery ground. ECT PWR holds each gear longer for hills and towing.</li>
     <li data-for="sahara">TRAC / VSC OFF: tap for TRAC. Hold for 3 seconds while stopped to turn both off.</li>
-    <li data-for="patrol ranger">2H, 4H and 4L: this car is part-time four-wheel drive. 2H drives the back wheels. 4H and 4L tie front and back together with no centre diff, so use them only on loose or slippery ground.</li>
+    <li data-for="patrol ranger troopy">2H, 4H and 4L: this car is part-time four-wheel drive. 2H drives the back wheels. 4H and 4L tie front and back together with no centre diff, so use them only on loose or slippery ground.</li>
     <li data-for="patrol">2H to 4H: on the move below 40 km/h, with no wheels spinning. The front wheels drive once the auto hubs lock.</li>
+    <li data-for="troopy">2H to 4H: stop first if the front hubs are on AUTO. With the hubs on LOCK you can change as you drive. Going back to 2H is fine on the move.</li>
+    <li data-for="troopy">Front and rear lockers: use them at a crawl for the hard part only, then unlock. With both on it hardly steers.</li>
+    <li data-for="troopy">Downhill Assist: 4H or 4L only, below 30 km/h, with your feet off both pedals. It does not work with the rear diff locked.</li>
     <li data-for="ranger">2H to 4H: on the move, below 110 km/h, with no wheels spinning. The light blinks until the front wheels are connected.</li>
-    <li data-for="patrol ranger">4H to 4L: stop, hold the brake, select N on the gearbox, then choose 4L. Wait for the light to stop blinking, then select a drive gear.</li>
-    <li data-for="patrol">Front hubs: stop, put the park brake on and set LOCK before hard tracks. On the real car you turn each hub by hand. Set AUTO again for the highway.</li>
+    <li data-for="patrol ranger troopy">4H to 4L: stop, hold the brake, select N on the gearbox, then choose 4L. Wait for the light to stop blinking, then select a drive gear.</li>
+    <li data-for="patrol troopy">Front hubs: stop, put the park brake on and set LOCK before hard tracks. On the real car you turn each hub by hand. Set AUTO again for the highway.</li>
     <li data-for="patrol">N on the transfer lever disconnects the wheels, so P will not hold the car. Use the park brake.</li>
     <li data-for="patrol">The lower gear positions limit the highest gear. 1 in 4L gives the most engine braking downhill. O/D OFF keeps it out of top gear.</li>
     <li data-for="patrol">The rear diff is limited slip and the front is open. There is no traction control, so a wheel in the air can stop you. Line and momentum matter more than in the Sahara.</li>
-    <li data-for="ranger">S lets you pick the gear with − and +. S1 in 4L gives the most engine braking downhill.</li>
+    <li data-for="ranger troopy">S lets you pick the gear with − and +. S1 in 4L gives the most engine braking downhill.</li>
     <li data-for="ev3 mazda2">Front-wheel drive only, with no low range, lockers or winch, and about 15 cm of clearance. Hard tracks will stop it. That is realistic. Lower tyre pressure, a small lift and a steady run-up all help, and Crazy mode goes anywhere.</li>
     <li data-for="ev3 mazda2">TRAC / VSC OFF: tap for TRAC. Hold for 3 seconds while stopped to turn both off.</li>
     <li data-for="ev3">REGEN − and + set how hard the motor slows the car when you lift off. i-PEDAL brings it to a stop.</li>
     <li data-for="ev3 mazda2">SPORT makes the car answer the accelerator sooner.</li>
     <li data-for="ev3 mazda2">The camper trailer is too heavy for this car, so it stays home.</li>
     <li data-for="ranger">Hill Descent: switch it on below 60 km/h, then take your feet off both pedals. It holds the speed you set with the brakes, and rests above 40 km/h.</li>
-    <li data-for="ranger">Traction control brakes a spinning wheel, also in 4L. Stability control turns itself off in 4L and comes back in 2H.</li>
+    <li data-for="ranger troopy">Traction control brakes a spinning wheel, also in 4L. Stability control turns itself off in 4L and comes back in 2H.</li>
     <li>Trailer: switch it on from the menu, and set its weight and packing in My car. It works its own brakes with your pedal. Leave more room to stop, swing wide so it does not cut the corner, and use low range on descents, because it pushes the car.</li>
     <li>Reversing the trailer: steer the opposite way to where you want the back of the trailer to go. Use small movements, slowly. If it folds past about 45 degrees, stop and pull forward to straighten it.</li>
     <li>Trailer sway: ease off, hold the wheel straight and do not brake hard. Weight packed at the back is the usual cause.</li>
@@ -493,7 +500,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.19.0';
+const VERSION = '1.20.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -536,6 +543,21 @@ const CARS = {
       ['winch', 'Winch rating', [[9500, '9,500 lb'], [12000, '12,000 lb']], 9500]],
   },
   // The 2011 to 2015 shape. It is part-time too, but its computer brakes a spinning wheel and holds speed down hills.
+  // Engine, size, weight and overall low-range ratio are published figures, and the four-wheel-drive rules are from Toyota's 70 Series manual. Its inner gears are close estimates.
+  troopy: {
+    name: 'LandCruiser Troopy', full: 'a 78 Series LandCruiser Troopy', plate: 'TROOPY', from: 'a 2.8 turbo-diesel automatic 78 Series Troop Carrier from 2025, set up for touring',
+    mass: 2980,            // 2395 kg kerb plus pop-top, camper fit-out, bar, winch, awnings and spare
+    wheelbase: 2.98, track: 1.60, cg: [0, .87, .02], inertia: [6500, 7000, 1900], rest: .388,
+    spring: [46000, 54000], damper: [4200, 4300], sway: [10500, 5200], bump: .13, droop: .17, liveFront: true, leaf: true,
+    gears: [3.600, 2.090, 1.488, 1.000, 0.687, 0.580], reverse: 3.732, levers: 'PRNDS', hold: true, diff: 4.30, low: 2.488,
+    torque: [[600, 200], [1200, 400], [1600, 500], [2800, 500], [3400, 421], [4000, 330], [4400, 0]], cyl: 4, conv: .0098, drag: 34, flywheel: .46, lockup: 340, oil: 36000,
+    part: true, aids: true, lsd: null, frontShare: .5, flyKmh: 80, hubs: 'auto', hubStop: true, xfer: 'transfer lever', xfN: false,
+    hdc: { on: 28, off: 30, cancel: 30, four: true },   // Downhill Assist, km/h
+    brakes: [4200, 2500], tyreWidth: 0.285, rim: .222, rimCol: '#7d5a36', beadRim: true, wade: .7,
+    fair: [0, .52, 2.53], hull: { x: .93, f: -.02, r: -.16, dy: 0, roof: 2.06 }, box: [.94, 2.52, 2.90], intake: [[-.86, 1.98, .55], [-.6, 1.02, 1.5]], eye: [-.36, 1.60, -.10],
+    spec: [LIFT(4), TYRES('All-terrain tyres', 28, 33, 1, [[30.6, '30.6 inch, 265/70R16, standard'], [33, '33 inch'], [35, '35 inch']], 35), ...LOCKERS.map(l => [...l.slice(0, 3), 1]), ['snorkel', 'Snorkel', YES, 1], ['sliders', 'Rock sliders', YES, 0], ['rack', 'Awnings, rails and recovery boards', YES, 1],
+      ['winch', 'Winch rating', [[9500, '9,500 lb'], [12000, '12,000 lb']], 12000]],
+  },
   ranger: {
     name: 'Ford Ranger ute', full: 'a Ford Ranger ute', plate: 'RANGER', from: 'a 2.2 turbo-diesel automatic XL dual cab from about 2012',
     mass: 2230,            // 1927 kg kerb plus bar, canopy, rack and winch
@@ -1267,7 +1289,7 @@ let time = 0;
 // Body frame: z is 0 at the axle and forward is +, y is measured from the ground.
 const TOW = {
   ball: [0, .52, 2.65], track: 1.60, r: .395, wheel: 48, rest: .395, spring: 62000, damper: 5200, bump: .13, droop: .13, brake: 2600,
-  hitch: { sahara: [0, .52, -2.80], patrol: [0, .52, -2.72], ranger: [0, .52, -2.98] },
+  hitch: { sahara: [0, .52, -2.80], patrol: [0, .52, -2.72], ranger: [0, .52, -2.98], troopy: [0, .52, -2.96] },
   hull: [[.5, .52, .9], [-.5, .52, .9], [0, .46, 1.9], [0, .48, 0], [.8, .60, -.85], [-.8, .60, -.85], [.9, .78, 1.7], [-.9, .78, 1.7], [.9, 1.3, -.85], [-.9, 1.3, -.85], [.72, 2.2, -.7], [-.72, 2.2, -.7], [.72, 2.2, 1.2], [-.72, 2.2, 1.2]],
   nose: [[.9, .62, 1.72], [-.9, .62, 1.72], [.5, .62, 2.15], [-.5, .62, 2.15]],   // corners that meet the back of the car in a jackknife
   half: .92, front: 2.15, back: .98,
@@ -1763,6 +1785,7 @@ const MAT = {
   yellow: dirty(std({ color: '#e0b400', roughness: .5 })), orange: std({ color: '#d9541e', roughness: .8 }), swag: std({ color: '#3f4a44', roughness: .95 }), strap: std({ color: '#2f62b8', roughness: .8 }), oval: std({ color: '#14315f', roughness: .3, metalness: .3 }),
   canvas: dirty(std({ color: '#26282a', roughness: .93 })), rubber: dirty(std({ color: '#141516', roughness: .78 })), bag: dirty(std({ color: '#3b3a38', roughness: .95 })), badge: std({ color: '#c9cdcf', roughness: .2, metalness: 1 }),
   void: new THREE.MeshBasicMaterial({ color: '#050606', side: THREE.DoubleSide }), bowl: dirty(std({ color: '#aeb6ba', roughness: .22, metalness: .9 })), cover: std({ color: '#dfe9ee', roughness: .03, transparent: true, opacity: .16, envMapIntensity: 2.4, depthWrite: false }), clearTail: dirty(std({ color: '#7d0c0a', roughness: .08, envMapIntensity: 1.6, emissive: '#ff0803', emissiveIntensity: .05 })),
+  brown: dirty(std({ color: '#4c3c31', roughness: .96 })), tan: dirty(std({ color: '#7a5230', roughness: .92 })), red: dirty(std({ color: '#b3161a', roughness: .42 })), aqua: dirty(std({ color: '#1fa9ad', roughness: .62 })), boardO: dirty(std({ color: '#ec5f1c', roughness: .62 })),
   amber: dirty(std({ color: '#e07a12', roughness: .3 })), under: std({ color: '#2a2b2b', roughness: .85 }), trim: std({ color: '#5d564c', roughness: .9 }), liner: std({ color: '#b9b2a6', roughness: 1 }), dash: std({ color: '#26262a', roughness: .85 }),
   iron: std({ color: '#75706a', roughness: .42, metalness: .75 }), frame: dirty(std({ color: '#8d8f8c', roughness: .66 })),
   screen: dirty(std({ color: '#0d1417', roughness: .05, transparent: true, opacity: .20, envMapIntensity: 1.2 }), true),
@@ -1799,6 +1822,8 @@ const SHAPES = {
     plan: z => .905 - .055 * p2((z - 1.7) / .44, 2.6) - .03 * p2((-z - 2.1) / .34, 2.5), nose: [1.225, 1.135, 1.3], roofW: z => .755 - .03 * p2((z + .1) / .5, 2), roofY: z => 1.80 + .040 * (1 - Math.pow((z + 1.0) / 1.4, 2) * .7) },
   ranger: { ZN: 2.32, ZT: -2.74, doors: [.87, -.20, -1.04], COWL: 1.04, BELT: 1.235, ARCH: .485, AX: [1.61, -1.61], AY: .42, flare: .040, tuck: .95, rz: [-1.10, .30], WS: { w0: .765, w1: .655, y0: 1.255, y1: 1.755, z0: 1.06, z1: .32 }, plates: [[.505, 2.578], [.745, -2.768]],
     plan: z => .925 - .12 * p2((z - 1.62) / .70, 2.4) - .02 * p2((-z - 2.3) / .44, 2.5), nose: [1.235, 1.115, 1.7], roofW: z => .725 - .04 * p2((z + .05) / .35, 2), roofY: z => 1.765 + .050 * (1 - Math.pow((z + .4) / .80, 2) * .7) },
+  troopy: { ZN: 2.16, ZT: -2.735, doors: [.795, -.285, -.285], COWL: .92, BELT: 1.235, ARCH: .485, AX: [1.49, -1.49], AY: .42, flare: .020, tuck: .968, rz: [-2.66, .42], WS: { w0: .755, w1: .690, y0: 1.255, y1: 1.785, z0: .93, z1: .47 }, plates: [[.560, 2.520], [.870, -2.768, .435]],
+    plan: z => .832 - .042 * p2((z - 1.72) / .44, 2.6) - .035 * p2((-z - 2.60) / .13, 2.2), nose: [1.215, 1.105, 1.5], roofW: z => .742 - .012 * p2((z + .1) / .5, 2), roofY: () => 1.815 },
   ev3: { road: true, ZN: 2.165, ZT: -2.125, doors: [.80, -.22, -1.05], COWL: .98, BELT: 1.04, belt0: 1.0, ARCH: .385, AX: [1.34, -1.34], AY: .345, rz: [-1.86, .27], WS: { w0: .735, w1: .605, y0: 1.025, y1: 1.495, z0: 1.04, z1: .33 }, plates: [[.475, 2.180], [.475, -2.152]], plan: () => .905, roofW: z => EV3.roofW(z), roofY: z => EV3.crown(z), nose: [1.01, .93, 1.5] },
   mazda2: { road: true, ZN: 2.085, ZT: -1.965, doors: [.80, -.18, -.98], COWL: .95, BELT: 1.0, belt0: .95, ARCH: .352, AX: [1.285, -1.285], AY: .312, rz: [-1.50, .24], WS: { w0: .665, w1: .53, y0: .968, y1: 1.435, z0: 1.02, z1: .27 }, plates: [[.42, 2.115], [.665, -1.992]], plan: () => .835, roofW: z => MZ2.roofW(z), roofY: z => MZ2.crown(z), nose: [.955, .80, 1.5] },
 };
@@ -1936,15 +1961,15 @@ function tailLamp(sd, y0, y1, inner, round, clear) {
 function underneath() {
   wells();
   // Underneath: chassis rails, front diff, gearbox, exhaust, long-range tank
-  both('under', () => box(.09, .15, 4.6, .02), .50, .52, -.1); const open = S.model === 'sahara';   // Muz's LandCruiser has its bash plate off, so the front diff can be seen
+  both('under', () => box(.09, .15, 4.6, .02), .50, .52, -.1); const open = S.model === 'sahara' || S.model === 'troopy';   // no bash plate, so the front diff can be seen
   for (const z of [1.9, .5, -.6, -2.3]) add('under', box(1.0, .09, .10, .02), 0, open && z === 1.9 ? .66 : .52, z); if (!open) as('guard', () => { const y = CAR.liveFront ? .43 : .325 - Math.max(0, FIT.lift - 3) * .0254 * .92, l = CAR.liveFront ? 1.5 : .95, z = CAR.liveFront ? 1.35 : 1.50; add('steel', box(.60, .02, l, .005), 0, y, z); for (const x of [-.2, 0, .2]) add('under', box(.03, .012, l - .15, .004), x, y - .012, z); }); add('under', box(.34, .22, 1.2, .05), 0, .56, -.05); as('tray', () => add('under', box(.7, .20, .8, .05), 0, .53, -2.0)); as('exhaust', () => { add('bowl', pipe([[.32, .46, .9], [.34, .46, -1.0], [.42, .52, -1.9], [.55, .48, -2.62]], .035)); add('bowl', box(.24, .15, .62, .06), .34, .47, -.62); }); add('under', box(1.5, .04, 3.2, .01), 0, .64, -.5);
 
 }
 function cabin(ute) {
   const slab = d => new THREE.BoxGeometry(.03, .60, d, 1, 6, 8);   // enough points to bend with the door
-  for (const sd of [1, -1]) { as('doorF' + sd, () => { add('trim', slab(.90), sd * .85, .92, .32); add('dash', box(.09, .05, .50, .02), sd * .83, 1.12, .12); }); as('doorR' + sd, () => add('trim', slab(.66), sd * .85, .92, -.56)); if (!ute) as('quarter' + sd, () => add('trim', box(.05, .20, 1.0, .02), sd * .84, 1.11, -1.70)); } add('dash', box(1.5, .34, .05, .02), 0, 1.0, .93); add('dash', box(.24, .06, .10, .02), 0, 1.66, .12);
+  for (const sd of [1, -1]) { as('doorF' + sd, () => { add('trim', slab(.90), sd * .85, .92, .32); add('dash', box(.09, .05, .50, .02), sd * .83, 1.12, .12); }); if (S.model !== 'troopy') as('doorR' + sd, () => add('trim', slab(.66), sd * .85, .92, -.56)); if (!ute) as('quarter' + sd, () => add('trim', box(.05, .20, 1.0, .02), sd * .84, 1.11, -1.70)); } add('dash', box(1.5, .34, .05, .02), 0, 1.0, .93); add('dash', box(.24, .06, .10, .02), 0, 1.66, .12);
   add('dash', box(1.5, .26, .42, .06), 0, 1.13, .72); add('dash', box(.44, .10, .26, .05), -.38, 1.275, .70); add('dash', box(.34, .22, .06, .03), 0, 1.23, .54); add('dash', box(.30, .30, 1.0, .04), 0, .92, .1);
-  for (const x of [-.38, .38]) { add('trim', box(.52, .16, .52, .06), x, .88, -.10); add('trim', box(.50, .62, .15, .06), x, 1.20, -.40, -.18); add('trim', box(.26, .18, .10, .05), x, 1.60, -.48, -.12); } add('trim', box(1.36, .5, .16, .06), 0, 1.12, ute ? -.86 : -1.35, -.2);
+  for (const x of [-.38, .38]) { add('trim', box(.52, .16, .52, .06), x, .88, -.10); add('trim', box(.50, .62, .15, .06), x, 1.20, -.40, -.18); add('trim', box(.26, .18, .10, .05), x, 1.60, -.48, -.12); } if (S.model === 'troopy') { add('liner', box(.52, .62, 1.9, .02), .55, .94, -1.62); add('trim', box(.54, .03, 1.92, .01), .55, 1.27, -1.62); add('liner', box(.46, .40, 1.5, .02), -.58, .84, -1.80); add('trim', box(.50, .10, 1.5, .03), -.58, 1.08, -1.80); } else add('trim', box(1.36, .5, .16, .06), 0, 1.12, ute ? -.86 : -1.35, -.2);
 }
 // Free the old car's and trailer's graphics memory before building the next. Anything still shared is simply uploaded again.
 const scrap = top => top.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (!Object.values(MAT).includes(m)) { if (m.map) m.map.dispose(); m.dispose(); } });
@@ -1965,16 +1990,16 @@ function panels(m, g) {
 function buildCar(keep) {
   if (!keep) clearDebris(); DMG.off = {}; DMG.worn = {}; DMG.hits = 0; DMG.wheels = []; DMG.tyres = {}; DMG.loose = {};
   scrap(carG); scrap(tlG); useCar(); setShape(); bodyG.position.set(-CG[0], -CG[1], -CG[2]); parts = {}; bodyG.clear(); wipers = []; const o = FIT;
-  const PAINT = { sahara: ['#f1f2ef', .34, .8, 0], patrol: ['#726b4a', .42, .55, .35], ranger: ['#eceeec', .40, .6, 0], ev3: ['#eff1f1', .26, 1, .04], mazda2: ['#0d3f9c', .30, 1, .42] }[S.model]; if (paintCol) PAINT[0] = paintCol; MAT.paint.color.set(PAINT[0]); MAT.paint.metalness = PAINT[3]; MAT.paint.roughness = PAINT[1]; MAT.paint.clearcoat = PAINT[2]; for (const k of ['metalness', 'roughness', 'clearcoat']) MAT.hurt[k] = MAT.paint[k]; MAT.hurt.color.set(PAINT[0]); MAT.frame.color.set(PAINT[0]).multiplyScalar(.62); MAT.trim.color.set(S.model === 'sahara' ? '#b9ae9a' : '#4a4743');
+  const PAINT = { sahara: ['#f1f2ef', .34, .8, 0], patrol: ['#726b4a', .42, .55, .35], ranger: ['#eceeec', .40, .6, 0], troopy: ['#efefea', .36, .75, 0], ev3: ['#eff1f1', .26, 1, .04], mazda2: ['#0d3f9c', .30, 1, .42] }[S.model]; if (paintCol) PAINT[0] = paintCol; MAT.paint.color.set(PAINT[0]); MAT.paint.metalness = PAINT[3]; MAT.paint.roughness = PAINT[1]; MAT.paint.clearcoat = PAINT[2]; for (const k of ['metalness', 'roughness', 'clearcoat']) MAT.hurt[k] = MAT.paint[k]; MAT.hurt.color.set(PAINT[0]); MAT.frame.color.set(PAINT[0]).multiplyScalar(.62); MAT.trim.color.set(S.model === 'sahara' ? '#b9ae9a' : '#4a4743');
   if (!CAR.road) { lowerBody(); windscreen(); }
-  ({ ev3: bodyEv3, mazda2: bodyMazda2, sahara: bodySahara, patrol: bodyPatrol, ranger: bodyRanger })[S.model](o);
+  ({ ev3: bodyEv3, mazda2: bodyMazda2, sahara: bodySahara, patrol: bodyPatrol, ranger: bodyRanger, troopy: bodyTroopy })[S.model](o);
   innards(); as('roof', () => add('liner', sheet(12, 12, (a, b) => { const z = lerp(SH.rz[0] + .05, SH.rz[1] - .02, a), t = b * 2 - 1; return [(roofW(z) - .02) * t, roofY(z) - .06 - .05 * t ** 6, z]; })));
   steerWheel = new THREE.Group(); steerWheel.position.set(CAR.eye[0], CAR.eye[1] - .37, CAR.eye[2] + .62); steerWheel.rotation.x = -.42; const sw = new THREE.Mesh(merge([new THREE.TorusGeometry(.185, .017, 10, 40), box(.34, .05, .03, .01), (() => { const g = box(.05, .17, .03, .01); g.translate(0, -.09, 0); return g; })(), box(.12, .11, .05, .02)].map(g => (g.index ? g.toNonIndexed() : g))), MAT.dash); steerWheel.add(sw); bodyG.add(steerWheel);
 
 
   for (const k in parts) { const [m, tag] = k.split(' ').reverse(); for (const [part, geo] of tag ? [[tag, merge(parts[k])]] : CAR.road ? [['', merge(parts[k])]] : panels(m, merge(parts[k]))) { const me = new THREE.Mesh(geo, MAT[m]); me.userData.part = part; me.castShadow = m !== 'glass' && m !== 'cover' && m !== 'void'; me.receiveShadow = true; me.renderOrder = m === 'glass' || m === 'cover' ? 2 : 0; me.name = m; bodyG.add(me); } }
   // Slimline number plates
-  const pt = plateTexture(); for (const [y, z, r] of [[...SH.plates[0], 0], [...SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.geometry.rotateY(r); p.geometry.translate(0, y, z); p.userData.part = r ? { patrol: 'rear', ev3: 'rear' }[S.model] || 'gate' : 'bar'; bodyG.add(p); }
+  const pt = plateTexture(); for (const [[y, z, x = 0], r] of [[SH.plates[0], 0], [SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.geometry.rotateY(r); p.geometry.translate(x, y, z); p.userData.part = r ? { patrol: 'rear', ev3: 'rear' }[S.model] || 'gate' : 'bar'; bodyG.add(p); }
   buildWheels(); buildTrailer();
 }
 
@@ -2216,6 +2241,11 @@ function buildWheels() {
   const dark = []; if (CAR.ev) { const f = new THREE.CylinderGeometry(rr - .010, rr - .010, .012, 40); f.rotateZ(Math.PI / 2); f.translate(.050, 0, 0); dark.push(f); for (let i = 0; i < 5; i++) { const g = box(.020, rr * .60, .088, .010); g.translate(.066, rr * .56, 0); g.rotateX(i / 5 * 6.2832); rp.push(g); const k = box(.016, .030, .100, .006); k.translate(.064, rr * .90, .035); k.rotateX(i / 5 * 6.2832); rp.push(k); } }
   else if (CAR.road) { const f = new THREE.CylinderGeometry(rr - .02, rr - .02, .01, 36); f.rotateZ(Math.PI / 2); f.translate(-.035, 0, 0); dark.push(f); for (let i = 0; i < 5; i++) for (const q of [-1, 1]) { const g = box(.018, rr * .84, .020, .006); g.rotateZ(.06); g.translate(.052, rr * .52, q * .020); g.rotateX(i / 5 * 6.2832 + q * .13); rp.push(g); } }
   else if (CAR.splitSpokes) for (let i = 0; i < 8; i++) { for (const k of [-1, 1]) { const g = box(.030, .155 * fs, .026, .008); g.rotateZ(.10); g.translate(.047, .135 * fs, k * .024); g.rotateX(i / 8 * 6.2832 + k * .05); rp.push(g); } const nt = new THREE.CylinderGeometry(.008, .008, .02, 6); nt.rotateZ(Math.PI / 2); nt.translate(.102, rr - .012, 0); nt.rotateX(i / 8 * 6.2832 + .39); rp.push(nt); }
+  else if (CAR.beadRim) {   // a bronze barrel with a dark centre: twelve oval windows and a ring of bolts
+    const s = new THREE.Shape(); s.absarc(0, 0, rr * .90, 0, 6.2832); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, h = new THREE.Path(); h.absellipse(Math.cos(a) * rr * .665, Math.sin(a) * rr * .665, rr * .150, rr * .118, 0, 6.2832, true, a); s.holes.push(h); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: .022, bevelEnabled: true, bevelSize: .005, bevelThickness: .005, bevelSegments: 1, curveSegments: 40 }); g.rotateY(Math.PI / 2); g.translate(.030, 0, 0); dark.push(g); const h = new THREE.CylinderGeometry(.050, .066, .060, 24); h.rotateZ(-Math.PI / 2); h.translate(.075, 0, 0); dark.push(h);
+    const l = new THREE.TorusGeometry(rr * .955, rr * .050, 8, 44); l.rotateY(Math.PI / 2); l.translate(.070, 0, 0); dark.push(l); for (let i = 0; i < 24; i++) { const b = new THREE.CylinderGeometry(.006, .006, .014, 6); b.rotateZ(Math.PI / 2); b.translate(.070 + rr * .050, rr * .955, 0); b.rotateX(i / 24 * 6.2832); rp.push(b); }
+  }
   else if (S.model === 'ranger') { const g = new THREE.LatheGeometry([[.030, .060], [.050, .075], [.072, .055], [.105, .040], [.140, .062], [.165, .060], [rr - .012, .030]].map(p => new THREE.Vector2(...p)), 44); g.rotateZ(-Math.PI / 2); rp.push(g.toNonIndexed()); for (let i = 0; i < 6; i++) { const nt = new THREE.CylinderGeometry(.010, .010, .03, 6); nt.rotateZ(Math.PI / 2); nt.translate(.055, .070, 0); nt.rotateX(i / 6 * 6.2832); rp.push(nt); } }
   else for (let i = 0; i < 6; i++) { const g = box(.034, .165 * fs, .062, .012); g.rotateZ(.12); g.translate(.045, .13 * fs, 0); g.rotateX(i / 6 * 6.2832); rp.push(g); const nt = new THREE.CylinderGeometry(.011, .011, .02, 6); nt.rotateZ(Math.PI / 2); nt.translate(.082, .043, 0); nt.rotateX(i / 6 * 6.2832 + .5); rp.push(nt); }
   tyre.userData.tread = tyre.attributes.position.count - tr.reduce((a, g) => a + g.attributes.position.count, 0); const deep = CAR.tyreWidth / CAR.std.tyreWidth, rim = merge(rp.map(g => g.index ? g.toNonIndexed() : g)).scale(deep, 1, 1), dim = dark.length && merge(dark.map(g => g.index ? g.toNonIndexed() : g)).scale(deep, 1, 1), disc = (() => { const c = (a, b, h, x, n = 30) => { const g = new THREE.CylinderGeometry(a, b, h, n); g.rotateZ(-Math.PI / 2); g.translate(x, 0, 0); return g.toNonIndexed(); }, st = []; for (let i = 0; i < 5; i++) { const g = c(.008, .008, .05, .065, 6), a = i / 5 * 6.2832; g.translate(0, Math.cos(a) * .052, Math.sin(a) * .052); st.push(g); } return merge([c(.172 * fs, .172 * fs, .010, .008), c(.172 * fs, .172 * fs, .010, -.010), c(.160 * fs, .160 * fs, .012, 0), c(.082, .088, .042, .024), c(.034, .036, .05, .055), ...st]); })();   // vented disc, hub and wheel studs
@@ -2468,6 +2498,166 @@ function bodyMazda2() {
   decal(.24, .038, words('mazda2', '700'), .42, .69, -1.885, .1, Math.PI, 'gate');
   add('black', pipe([[0, 1.445, -1.30], [0, 1.50, -1.36], [0, 1.56, -1.50]], .0035, 8, 5));
 }
+/* Toyota 78 Series Troop Carrier: two front doors, long sides, barn doors, a pop-top roof and touring gear */
+// A closed outline with rounded corners, from (u0, v0) to (u1, v1). t runs once round it, so two outlines can be joined point by point
+function outline(u0, u1, v0, v1, r) {
+  const P = [], k = 5; for (const [cu, cv, a0] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 1], [u0 + r, v0 + r, 2], [u1 - r, v0 + r, 3]]) for (let i = 0; i <= k; i++) { const a = (a0 + i / k) * Math.PI / 2; P.push([cu + Math.cos(a) * r, cv + Math.sin(a) * r]); }
+  P.push(P[0]); return t => { const q = Math.min(t, .99999) * (P.length - 1), i = Math.floor(q), f = q - i; return [lerp(P[i][0], P[i + 1][0], f), lerp(P[i][1], P[i + 1][1], f)]; };
+}
+// A window let into a panel: paint out to the corners of its opening, a rubber round it, and glass. at(u, v, o) gives the skin, o out from it
+function pane(at, [u0, u1, v0, v1], r, tag, fill = 'glass') {
+  const C1 = outline(u0, u1, v0, v1, .001), C2 = outline(u0, u1, v0, v1, r), C3 = outline(u0 + .026, u1 - .026, v0 + .026, v1 - .026, Math.max(.01, r - .02)), mid = [(u0 + u1) / 2, (v0 + v1) / 2], own = COARSE; COARSE = 1;
+  const ring = (m, A, B, oa, ob, n = 1) => add(m, sheet(24, n, (a, b) => { const p = A(a), q = B(a); return at(lerp(p[0], q[0], b), lerp(p[1], q[1], b), lerp(oa, ob, b)); }));
+  ring('paint', C1, C2, .003, .003); as(tag, () => { ring('rubber', C2, C3, .002, .009, 2); ring('rubber', C3, C3, .009, -.006); add(fill, sheet(24, 3, (a, b) => { const p = C3(a); return at(lerp(p[0], mid[0], b), lerp(p[1], mid[1], b), -.004); })); }); COARSE = own;
+}
+// A moulded duct along a line of points. size(t) is its half thickness outwards and its half height
+function duct(m, P, size, seg = 34) {
+  const c = new THREE.CatmullRomCurve3(P.map(p => V(...p)), false, 'centripetal'), t = new THREE.Vector3(), o = new THREE.Vector3(), h = new THREE.Vector3(), q = v => Math.sign(v) * Math.pow(Math.abs(v), .55);
+  add(m, sheet(seg, 18, (a, b) => { const p = c.getPoint(a); c.getTangent(a, t); o.set(Math.sign(P[0][0]), 0, 0).addScaledVector(t, -Math.sign(P[0][0]) * t.x).normalize(); h.crossVectors(t, o); const [w, k] = size(a), e = b * 6.2832, x = q(Math.cos(e)) * w, y = q(Math.sin(e)) * k; return [p.x + o.x * x + h.x * y, p.y + o.y * x + h.y * y, p.z + o.z * x + h.z * y]; }));
+}
+// Honeycomb mesh over a dark opening, w by h
+function honeycomb(x, y, z, w, h, ry = 0, rx = 0) {
+  add('void', box(w, h, .012, .004), x, y, z - .012, rx, ry); const s = .046, n = Math.max(1, Math.round(w / s)), k = Math.max(1, Math.round(h / (s * .87)));
+  for (let j = 0; j < k; j++) for (let i = 0; i < n - (j & 1); i++) { const u = (i - (n - 1 - (j & 1)) / 2) * s, v = (j - (k - 1) / 2) * s * .87; add('under', new THREE.RingGeometry(.019, .0265, 6), x + u * Math.cos(ry), y + v, z - u * Math.sin(ry), rx, ry, Math.PI / 6); }
+}
+const POP = { z0: -2.715, z1: .50, w: .752, y: 1.785 };
+function bodyTroopy(o) {
+  const lean = y => ZT + .006 + clamp((y - BELT) / .55, 0, 1) * .055, side = sd => (z, y, q) => [sd * ((y > BELT ? cabX(z, y) : sideX(z, y)) + .006 + q), y, z], rear = (x, y, q) => { const w = y > BELT ? cabX(ZT + .05, y) : sideX(ZT, y); return [x, y, lean(y) - .024 * (1 - Math.pow(Math.min(1, Math.abs(x) / w), 6)) - q]; };
+  const HI = 1.735, HEAD = 1.80, LO = BELT + .022, skin = (sd, z0, z1, y0, y1, nu = 6, nv = 4) => add('paint', sheet(nu, nv, (a, b) => side(sd)(lerp(z0 < ZT + .1 ? lean(lerp(y0, y1, b)) : z0, z1, a), lerp(y0, y1, b), .003)));
+  engineBay(); PART = 'bonnet';
+  // Bonnet: a raised middle with a crease each side, and a rolled front edge
+  const lid = (z, t) => { const f = clamp((z - COWL) / (ZN - COWL), 0, 1); return top(z) + .022 * (1 - t ** 4) + .034 * (1 - sstep(lerp(.60, .50, f), lerp(.68, .60, f), t)) + .010 * (1 - sstep(.10, .20, t)) - .030 * Math.pow(f, 14); };
+  add('paint', sheet(30, 48, (a, b) => { const z = lerp(COWL - .02, ZN + .012, a), w = sideX(Math.min(z, ZN), top(z)), x = lerp(-w, w, b); return [x, lid(z, Math.abs(x / w)), z]; }));
+  add('paint', sheet(4, 40, (a, b) => { const w = sideX(ZN, top(ZN)) * .80, x = lerp(-w, w, b), t = Math.abs(x) / w; return [x, lid(ZN, t * .8) - a * .062, ZN + .012 + .010 * Math.sin(a * 3.14)]; }));
+  decal(.46, .054, words('LAND CRUISER', '700', '#7d8486'), 0, lid(ZN - .10, 0) + .004, ZN - .085, -Math.PI / 2 + .13, 0, 'bonnet'); PART = '';
+  for (const sd of [1, -1]) add('under', sheet(30, 1, (a, b) => { const z = lerp(COWL + .02, ZN - .01, a), w = sideX(z, top(z)), t = .905; return [sd * (w * t + (b - .5) * .009), lid(z, t) + .003, z]; }));
+  // The nose under it
+  add('paint', sheet(8, 28, (a, b) => { const w = sideX(ZN, 1.0), x = lerp(-w, w, b), t = Math.abs(x / w); return [x, lerp(.64, 1.075, a), ZN - .05 * t ** 8]; }));
+  for (const sd of [1, -1]) {
+    const S1 = side(sd), G = 'glass' + sd, post = y => WS.z0 - .045 - (y - BELT) / (HEAD - BELT) * (WS.z0 - WS.z1) * .98;
+    // Front door: clear glass in a painted frame
+    as(G, () => add('glass', sheet(18, 8, (a, b) => { const y = lerp(LO, HI, b); return S1(lerp(-.255, post(y) - .06, a), y, -.004); })));
+    add('paint', sheet(4, 8, (a, b) => { const y = lerp(BELT, HEAD, b); return S1(lerp(post(y) - .075, post(y) + .03, a), y, .004); }));
+    add('rubber', sheet(2, 8, (a, b) => { const y = lerp(LO, HI, b); return S1(lerp(post(y) - .095, post(y) - .072, a), y, .002); })); add('rubber', sheet(2, 6, (a, b) => S1(lerp(-.262, -.238, a), lerp(LO, HI, b), .002))); add('black', sheet(24, 2, (a, b) => S1(lerp(-.26, post(LO) - .05, a), lerp(BELT - .004, LO + .014, b), .007)));
+    // The long side: pillars, a rail along the top and a sill, with two windows let in
+    const W1 = [-1.215, -.475, LO, HI], W2 = [-2.245, -1.315, LO, HI];
+    skin(sd, W1[1], -.262, BELT, HEAD, 6, 8); skin(sd, W2[1], W1[0], BELT, HEAD, 4, 8); skin(sd, ZT + .05, W2[0], BELT, HEAD, 14, 8); skin(sd, ZT + .05, WS.z1 + .05, HI, HEAD + .02, 60, 3); skin(sd, ZT + .05, -.262, BELT - .012, LO, 50, 2);
+    pane(S1, W2, .07, G); for (const z of [-1.80]) as(G, () => add('rubber', sheet(2, 4, (a, b) => S1(z + a * .030, lerp(LO + .03, HI - .03, b), .003))));
+    if (sd > 0) pane(S1, W1, .07, G); else {   // the driver's side one is a punched steel panel
+      pane(S1, W1, .07, G, 'black'); as(G, () => { for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) if (!((r === 0 || r === 6) && (c === 0 || c === 8))) add('void', sheet(1, 1, (a, b) => S1(W1[0] + .125 + c * .062 + (r & 1) * .012 - .015 + a * .036, LO + .105 + r * .046 + b * .026, .001))); });
+    }
+    // The roof gutter
+    add('paint', sheet(60, 3, (a, b) => { const z = lerp(ZT + .06, WS.z1 + .02, a); return [sd * (cabX(z, HEAD) + .006 + .020 * Math.sin(b * 3.14)), HEAD - .012 + b * .030, z]; }));
+    // Shut lines, handle, lock and hinges on the one door
+    shut(sd, .795, .52, 1.235); shut(sd, -.285, .50, 1.235); add('under', sheet(1, 8, (a, b) => S1(-.285 + (a - .5) * .009, lerp(1.235, HEAD - .02, b), .006)));
+    add('under', sheet(30, 1, (a, b) => S1(lerp(-.28, .79, a), .515 + b * .009, .003 - .006))); add('chrome', box(.022, .040, .150, .010), sd * (sideX(-.18, 1.07) + .018), 1.075, -.18); add('under', box(.010, .046, .165, .003), sd * (sideX(-.18, 1.07) + .008), 1.075, -.18);
+    { const k = new THREE.CylinderGeometry(.012, .012, .012, 14); k.rotateZ(Math.PI / 2); add('chrome', k, sd * (sideX(-.23, 1.15) + .008), 1.150, -.225); }
+    // The crease that runs the length of the body
+    add('paint', sheet(60, 3, (a, b) => { const z = lerp(-2.66, .99, a), y = .985 + b * .022; return [sd * (sideX(z, y) + .001 + .006 * Math.sin(b * 3.14)), y, z]; }));
+    if (sd < 0) { const F = outline(-.62, -.47, .835, 1.0, .02), f = (m, k, q) => add(m, sheet(24, 1, (a, b) => { const p = F(a), c = [-.545, .9175], s = lerp(1, k, b); return S1(lerp(c[0], p[0], s), lerp(c[1], p[1], s), q); })); f('under', .93, .000); }   // fuel flap
+    // Wide white guard flares with a black edge where they meet the body
+    for (const ax of AX) { const fl = (m, r0, r1, o0, o1, nv) => add(m, sheet(46, nv, (a, b) => { const t = lerp(-.02, Math.PI + .02, a), r = lerp(r0, r1, b), z = ax + Math.cos(t) * r, y = Math.max(.50, AY + .03 + Math.sin(t) * r * .985), p = Math.sin(Math.min(1, b * 1.25) * Math.PI / 2); return [sd * (sideX(z, Math.max(y, AY + .05)) - SH.flare * .4 + lerp(o0, o1, p)), y, z]; })); fl('paint', ARCH + .105, ARCH - .014, .010, .078, 6); fl('paint', ARCH - .014, ARCH - .020, .078, -.03, 2); fl('rubber', ARCH + .114, ARCH + .102, .010, .016, 1); }
+    mirror(sd, 1.055, 1.37, .60, 'black'); as('mirror' + sd, () => { add('black', box(.19, .06, .09, .03), sd * 1.055, 1.485, .60); add('black', box(.20, .03, .05, .01), sd * .93, 1.25, .625); });
+    // Amber repeater behind the front wheel
+    add('black', box(.012, .062, .112, .008), sd * (sideX(.90, 1.02) + .004), 1.03, .90); add('amber', box(.026, .050, .098, .008), sd * (sideX(.90, 1.02) + .010), 1.03, .90);
+    // Round headlight in a square black surround, and the indicator wrapped round the corner of the guard
+    { const w = sideX(ZN, 1), x = w - .245, y = .945, z = ZN; add('black', box(.235, .235, .045, .012), sd * x, y, z + .006); PART = 'lamp' + sd;
+      const L = (m, P, dz) => add(m, new THREE.LatheGeometry(P.map(p => new THREE.Vector2(...p)), 36), sd * x, y, z + dz, Math.PI / 2); L('bowl', [[.001, .004], [.05, .006], [.080, .016], [.100, .034]], .010); L('chrome', [[.100, .030], [.106, .036], [.104, .024]], .010); L('cover', [[.001, .052], [.05, .049], [.085, .040], [.101, .030]], .010);
+      add('head', box(.150, .040, .016, .008), sd * x, y + .012, z + .030); add('under', box(.165, .010, .020, .003), sd * x, y - .018, z + .032); add('head', box(.110, .022, .014, .006), sd * x, y - .042, z + .028); PART = '';
+      const face = (a, b, q) => { const k = .42; if (a < k) return [lerp(w - .105, w - .008, a / k) + q * .2, lerp(.862, 1.030, b), ZN + .010 + q - .045 * Math.pow(a / k, 3)]; const zz = lerp(ZN - .035, ZN - .165, (a - k) / (1 - k)), yy = lerp(.862, 1.030, b); return [sideX(zz, yy) + .006 + q, yy, zz]; }, f = (m, a0, a1, b0, b1, q, nu = 14, nv = 4) => add(m, sheet(nu, nv, (a, b) => { const p = face(lerp(a0, a1, a), lerp(b0, b1, b), q); return [sd * p[0], p[1], p[2]]; }));
+      f('black', 0, 1, 0, 1, .002); PART = 'lamp' + sd; f('amber', .08, .94, .16, .84, .008); PART = ''; }
+    // Tall slim tail lights: smoked housings with red and amber in them
+    { const Y0 = .615, Y1 = 1.045, at = (a, b, q) => { const y = lerp(Y0, Y1, b), w = sideX(ZT + .02, y), c = a * 2 - 1; return c <= 0 ? [lerp(w + .008, w - .105, -c), y, ZT - .030 - q] : [w + .010 + q, y, ZT - .024 + c * .075]; }, f = (m, a0, a1, b0, b1, q) => add(m, sheet(18, 4, (a, b) => { const p = at(lerp(a0, a1, a), lerp(b0, b1, b), q); return [sd * p[0], p[1], p[2]]; }));
+      PART = 'quarter' + sd; f('black', 0, 1, 0, 1, .004); PART = 'tail' + sd; f('clearTail', .05, .95, .30, .70, .010); f('tail', .08, .92, .52, .66, .014); f('tail', .08, .92, .34, .44, .014); f('milky', .06, .94, .06, .15, .010); f('amber', .06, .94, .17, .28, .010); PART = ''; }
+    // Black hinges down the edge of each back door
+    for (const y of [.70, 1.10]) add('black', box(.045, .085, .03, .008), sd * (sideX(ZT, y) - .125 - (y < 1 ? .02 : 0)), y, ZT - .040);
+    add('rubber', box(.26, .30, .012, .004), sd * (plan(-2) - .13), .46, AX[1] - ARCH - .07, .06);
+  }
+  // Grille: black mesh with the maker's name across it
+  add('black', box(1.02, .235, .035, .012), 0, .945, ZN + .004); honeycomb(0, .945, ZN + .034, .92, .19); add('black', box(.98, .022, .05, .006), 0, 1.050, ZN + .020); decal(.50, .092, words('TOYOTA', '700', '#f4f7f8'), 0, .950, ZN + .050, 0, 0, 'nose');
+  // Back doors: a narrow one with the plate and a wide one with the spare
+  const split = .145, P1 = [.205, .655, BELT + .015, 1.725], P2 = [-.665, .085, BELT + .015, 1.725], sheetR = (x0, x1, y0, y1, nu = 8, nv = 8) => add('paint', sheet(nv, nu, (a, b) => { const y = lerp(y0, y1, a), w = y > BELT ? cabX(ZT + .05, y) : sideX(ZT, y), u = lerp(x0, x1, b); return rear(clamp(u, -w - .004, w + .004), y, .002); }));
+  sheetR(-1, 1, .56, BELT + .015, 26, 12); sheetR(P1[1], 1, P1[2], P1[3], 5); sheetR(P2[1], P1[0], P1[2], P1[3], 4); sheetR(-1, P2[0], P1[2], P1[3], 5); sheetR(-1, 1, P1[3], HEAD + .01, 26, 3);
+  pane((u, v, q) => rear(u, v, .002 + q), P1, .035, 'glassB'); pane((u, v, q) => rear(u, v, .002 + q), P2, .035, 'glassB');
+  const line = (P, w = .010) => { for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / d * w / 2, ny = -(b[0] - a[0]) / d * w / 2; as('gate', () => add('under', sheet(1, 10, (s, t) => rear(lerp(a[0], b[0], t) + nx * (s * 2 - 1), lerp(a[1], b[1], t) + ny * (s * 2 - 1), .005)))); } };
+  line([[split, .60], [split, 1.775]]); line([[.700, 1.775], [-.700, 1.775]], .012); for (const s of [1, -1]) line([[s * .700, .60], [s * .735, 1.10], [s * .700, 1.775]]); line([[.70, .60], [-.70, .60]]);
+  as('gate', () => {
+    { const z = rear(0, 1, 0)[2] - .012, t = new THREE.TorusGeometry(.046, .006, 8, 32); t.scale(1.15, .78, 1); add('chrome', t, .555, 1.145, z); const k = new THREE.TorusGeometry(.020, .004, 8, 24); k.scale(1.9, .62, 1); add('chrome', k, .555, 1.156, z); const v = new THREE.TorusGeometry(.027, .004, 8, 24); v.scale(.55, 1.15, 1); add('chrome', v, .555, 1.143, z); }
+    add('black', box(.165, .052, .022, .008), .285, 1.150, ZT - .030); add('chrome', box(.150, .024, .026, .008), .285, 1.156, ZT - .040); { const k = new THREE.CylinderGeometry(.014, .014, .012, 14); k.rotateX(Math.PI / 2); add('chrome', k, .285, 1.085, ZT - .026); }
+    add('bright', box(.370, .076, .035, .012), .435, .985, ZT - .038); add('black', box(.300, .040, .006, .002), .435, .985, ZT - .057); add('black', box(.40, .115, .008, .004), .435, .870, ZT - .026);
+  });
+  decal(.27, .030, words('TOYOTA 4WD', '700', '#e4e8e9'), .435, .985, ZT - .0615, 0, Math.PI, 'gate');
+  // Spare wheel in its canvas bag
+  const R2 = Math.min(FIT.tyre, 35) * .0254 / 2, sx = -.275, sy = 1.01, zf = ZT - .055;
+  as('gate', () => {
+    add('steel', box(.34, .34, .10, .02), sx, sy, zf - .01); add('tread', new THREE.LatheGeometry([[.19, -.13], [R2 * .78, -.140], [R2 * .95, -.125], [R2, -.09], [R2, .09], [R2 * .95, .125], [R2 * .78, .140], [.19, .13]].map(p => new THREE.Vector2(...p)), 44), sx, sy, zf - .16, Math.PI / 2);
+    for (let i = 0; i < 34; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / 34 * 6.2832; if (Math.sin(a) < .25) add('tread', box(.050, .030, .075, .004), sx + Math.cos(a) * R2 * .995, sy + Math.sin(a) * R2 * .995, zf - .16 + s * .060, 0, 0, a - Math.PI / 2); }
+    const B = R2 + .034, y0 = .575, back = zf - .10, half = y => y > sy ? Math.sqrt(Math.max(0, B * B - (y - sy) ** 2)) : lerp(.27, B, Math.pow(clamp((y - y0) / (sy - y0), 0, 1), .75)), fold = (x, y) => .010 * Math.sin(x * 21 + y * 9) * Math.sin(y * 13 + 1) + .006 * Math.sin(x * 44 - y * 17);
+    const cloth = (m, ya, yb, k0, off, nu = 34, nv = 30) => add(m, sheet(nv, nu, (a, b) => { const u = b * 2 - 1, y = typeof ya === 'function' ? lerp(ya(u), yb, a) : lerp(ya, yb, a), w = half(y) * k0, x = u * w, e = Math.pow(1 - Math.pow(Math.abs(u), 14), .5), c = y > sy ? Math.pow(Math.max(0, 1 - Math.pow((y - sy) / B, 16)), .5) : 1, low = y < .80 ? .035 * (.80 - y) / .22 : 0; return [sx + x, y, back - (.222 + low + .035 * (1 - u * u)) * e * c - off - fold(x, y) * e]; }));
+    cloth('brown', y0, sy + B, 1, 0); cloth('brown', u => .845 + .115 * Math.abs(u) ** 2.4, sy + B, 1.022, .012);   // the bag, then its lid
+    for (const s of [1, -1]) { const g = box(.115, .27, .155, .03); add('tan', g, sx + s * .325, .71, back - .13, 0, s * .25, s * -.10); add('canvas', box(.105, .02, .135, .008), sx + s * .325, .845, back - .13, 0, s * .25); add('canvas', box(.045, .62, .012, .003), sx + s * .165, .73, back - .292, -.03); add('steel', box(.062, .070, .024, .008), sx + s * .165, .70, back - .302); add('canvas', box(.045, .16, .010, .003), sx + s * .165, .50, back - .275, .25, 0, s * .1); add('canvas', box(.038, .085, .014, .004), sx + s * .125, 1.10, back - .284, -.15); const d = new THREE.TorusGeometry(.026, .005, 6, 18); add('bright', d, sx + s * .125, 1.045, back - .296, -.1); }
+    add('tan', box(.215, .078, .010, .003), sx, .985, back - .286, -.02);
+  });
+  // Rear bumper: grey steel wings with lamps and round reflectors, the step between them and the tow bar
+  PART = 'rear'; { const zb = ZT - .115; for (const sd of [1, -1]) { add('steel', bar([[0, zb + .02], [.62, zb], [.82, zb + .06], [.905, ZT + .10], [.915, ZT + .36]], .455, .600, .16)); const L = (m, x, w, y, h) => add(m, box(w, h, .016, .005), sd * x, y, zb - (m === 'void' ? .018 : .026)); L('void', .545, .25, .528, .080); L('tail', .485, .115, .528, .062); L('amber', .610, .115, .528, .062); const c = new THREE.CylinderGeometry(.033, .033, .02, 22); c.rotateX(Math.PI / 2); add('tail', c, sd * .775, .530, zb + .006, 0, sd * -.35); const k = new THREE.TorusGeometry(.035, .006, 8, 24); add('black', k, sd * .775, .530, zb - .004, 0, sd * -.35); add('chrome', new THREE.TorusGeometry(.036, .012, 6, 16), sd * .36, .42, zb, 0, Math.PI / 2); } }
+  add('bright', box(.62, .028, .07, .006), 0, .565, ZT - .150); add('black', box(.72, .10, .10, .02), 0, .43, ZT - .02); add('steel', box(.10, .08, .22, .01), 0, .43, ZT - .10); add('void', box(.055, .05, .01, .002), 0, .43, ZT - .212); PART = '';
+  popTop(o); as('bar', troopyBar); as('snorkel', () => troopySnorkel(o)); as('rack', () => troopyGear(o));
+  if (o.sliders) fixed(.955, 0, 0, () => sideSteps(o)); else for (const sd of [1, -1]) as('step' + sd, () => { add('black', box(.19, .045, 1.18, .02), sd * .915, .425, .22); for (let i = 0; i < 9; i++) add('steel', box(.13, .010, .055, .003), sd * .925, .452, -.27 + i * .122); for (const z of [-.18, .62]) add('steel', box(.22, .035, .05, .008), sd * .80, .44, z); });
+  fixed(.90, 0, .02, underneath); fixed(.89, 0, -.02, () => cabin(false));
+}
+// The pop-top: a skirt fixed to the roof, a dark seal, and a lid with sloping edges and pressed ribs
+function popTop(o) {
+  roofBows(ZT + .10, .34); PART = 'roof'; const at = (t, w, z0, z1, r, y, bow = .07) => { const k = outline(-w, w, z0, z1, r)(t), f = clamp((k[1] - z1 + .30) / .30, 0, 1); return [k[0], y, k[1] - bow * f * (k[0] / w) ** 2]; };
+  const L = [[POP.w + .024, POP.z0, POP.z1 + .015, .06, POP.y], [POP.w + .012, POP.z0 + .004, POP.z1 - .105, .07, 1.895], [POP.w - .006, POP.z0 + .012, POP.z1 - .125, .07, 1.897], [POP.w - .006, POP.z0 + .012, POP.z1 - .135, .07, 1.912], [POP.w + .020, POP.z0 - .006, POP.z1 - .125, .07, 1.914], [POP.w + .014, POP.z0, POP.z1 - .205, .07, 1.965], [POP.w - .070, POP.z0 + .085, POP.z1 - .47, .06, 2.050]];
+  const own = COARSE; COARSE = 1; for (let i = 0; i < L.length - 1; i++) add(i > 0 && i < 4 ? 'rubber' : 'paint', sheet(46, i === 0 || i === 5 ? 4 : 1, (a, b) => { const p = at(a, ...L[i]), q = at(a, ...L[i + 1]); return [lerp(p[0], q[0], b), lerp(p[1], q[1], b), lerp(p[2], q[2], b)]; }));
+  { const [w, z0, z1, , y] = L[6]; add('paint', sheet(16, 60, (a, b) => { const z = lerp(z0, z1, a), x = lerp(-w, w, b), rib = z > z0 + .10 && z < z1 - .10 ? .010 * Math.pow(Math.max(0, Math.sin((x / w) * Math.PI * 5.5 + Math.PI / 2)), 3) : 0; const f = clamp((z - z1 + .30) / .30, 0, 1); return [x, y + .012 * (1 - (x / w) ** 2) * Math.min(1, (z - z0) * 8) + rib, z - .07 * f * (x / w) ** 2]; })); }
+  COARSE = own; add('liner', sheet(4, 4, (a, b) => [lerp(-.70, .70, b), 1.90, lerp(-2.60, .28, a)]));
+  // Latches and the high brake light at the back, small vents on the lid
+  for (const s of [1, -1]) { add('bright', box(.050, .105, .014, .005), s * .40, 1.895, POP.z0 - .018, .06); add('bright', box(.030, .035, .035, .008), s * .40, 1.935, POP.z0 - .024); add('bright', box(.066, .022, .010, .003), s * .40, 1.848, POP.z0 - .012); }
+  add('black', box(.50, .050, .050, .020), -.02, 1.822, POP.z0 - .022); add('tail', box(.44, .024, .012, .005), -.02, 1.820, POP.z0 - .049); { const c = new THREE.SphereGeometry(.017, 12, 8); add('black', c, -.02, 1.862, POP.z0 - .018); }
+  add('bright', box(.20, .026, .006, .002), 0, 2.012, POP.z0 + .030, -.78); both('bright', () => box(.006, .022, .15, .002), POP.w - .022, 1.995, -.10, 0, 0, .78); PART = '';
+}
+// The black bar: a folded centre with a winch behind mesh, a light bar, two driving lights, and one tube round it all
+function troopyBar() {
+  const m = 'steel'; add(m, bar([[0, 2.500], [.40, 2.500], [.66, 2.440], [.86, 2.290], [.905, 2.08]], .600, .765, .24)); add(m, bar([[0, 2.480], [.36, 2.480], [.58, 2.400], [.80, 2.250], [.88, 2.08]], .455, .600, .14)); add('under', box(1.10, .16, .05, .01), 0, .53, 2.36);
+  add(m, sheet(4, 20, (a, b) => { const x = lerp(-.42, .42, b); return [x, lerp(.765, .800, a), lerp(2.485, 2.30, a)]; })); 
+  honeycomb(0, .645, 2.507, .30, .10); for (const s of [1, -1]) { honeycomb(s * .53, .545, 2.440, .20, .085, s * .30); honeycomb(s * .265, .525, 2.492, .15, .08); }
+  // Light bar along the top, and the two driving lights
+  add('black', box(.66, .052, .045, .010), 0, .800, 2.462); for (let i = 0; i < 16; i++) add('head', box(.030, .028, .010, .004), -.30 + i * .04, .800, 2.486);
+  for (const s of [1, -1]) { const hex = r => { const p = new THREE.Shape(), Q = [[-.62, .92], [.62, .92], [1, .30], [.80, -.62], [.42, -.95], [-.42, -.95], [-.80, -.62], [-1, .30]]; Q.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](q[0] * r, q[1] * r)); p.closePath(); return p; }, G = (r, d) => new THREE.ExtrudeGeometry(hex(r), { depth: d, bevelEnabled: true, bevelSize: .008, bevelThickness: .008, bevelSegments: 2 }); add('black', G(.100, .070), s * .245, .945, 2.395); add('lens', G(.080, .010), s * .245, .945, 2.468); add('head', box(.105, .018, .006, .003), s * .245, .950, 2.488); add('void', box(.13, .034, .004, .002), s * .245, .950, 2.486); add(m, box(.05, .06, .05, .01), s * .245, .825, 2.420); }
+  // Folded uprights, and the tube from one side round to the other
+  for (const s of [1, -1]) { add(m, sheet(8, 1, (a, b) => { const y = lerp(.765, 1.085, a), x = lerp(.395, .485, b) - .02 * a; return [s * x, y, lerp(2.500, 2.405, a)]; })); add(m, sheet(8, 1, (a, b) => { const y = lerp(.765, 1.085, a), x = .485 - .02 * a + b * .025; return [s * x, y, lerp(2.500, 2.405, a) - b * lerp(.17, .06, a)]; })); add(m, sheet(8, 1, (a, b) => { const y = lerp(.765, 1.085, a), x = .395 - .02 * a; return [s * x, y, lerp(2.500, 2.405, a) - b * lerp(.17, .06, a)]; })); }
+  twin(m, [[0, 1.105, 2.405], [.44, 1.105, 2.400], [.66, 1.100, 2.350], [.83, 1.085, 2.245], [.895, 1.045, 2.175], [.905, .96, 2.150], [.900, .84, 2.165], [.880, .745, 2.200]], .031, 60, 14);
+  // Plate bracket, winch hook, red recovery points and the pale steel strip along the bottom
+  add('black', box(.40, .11, .012, .004), 0, .560, 2.507); add('red', box(.075, .085, .035, .012), -.10, .475, 2.512); add('red', new THREE.TorusGeometry(.030, .010, 8, 16), -.10, .430, 2.512); add('iron', bar([[0, 2.492], [.34, 2.492], [.50, 2.420]], .420, .462, .03));
+  for (const s of [1, -1]) { add('red', box(.022, .115, .150, .008), s * .43, .415, 2.375, .2); add('red', new THREE.TorusGeometry(.030, .011, 8, 16), s * .43, .375, 2.420, 0, Math.PI / 2); }
+  for (let i = 0; i < 5; i++) add('rubber', new THREE.TorusGeometry(.012, .004, 6, 12), .60, 1.125 + i * .010, 2.360, Math.PI / 2); add('rubber', new THREE.CylinderGeometry(.0030, .0045, .86, 8), .60, 1.59, 2.340, -.03);
+}
+// The big snorkel: a wide moulded box along the guard, then up beside the windscreen
+function troopySnorkel(o) {
+  if (!o.snorkel) return; const out = (z, y, k) => -((y > BELT ? cabX(z, y) : sideX(z, y)) + k);
+  duct('black', [[out(1.52, 1.045, .035), 1.045, 1.545], [out(1.40, 1.05, .040), 1.050, 1.40], [out(1.18, 1.055, .045), 1.058, 1.16], [out(.98, 1.08, .050), 1.095, .965], [out(.88, 1.2, .050), 1.205, .855], [out(.76, 1.40, .055), 1.40, .735], [out(.60, 1.62, .055), 1.62, .610], [out(.5, 1.80, .070), 1.82, .515], [out(.5, 1.80, .078), 1.925, .485]], t => [lerp(.040, .056, sstep(.4, 1, t)), t < .02 ? .062 : lerp(.082, .056, sstep(.28, .60, t))]);
+  add('black', box(.030, .155, .020, .010), out(1.52, 1.045, .035), 1.045, 1.545); { const x = out(.5, 1.80, .078); add('black', box(.150, .135, .240, .045), x, 1.985, .535, .16); add('under', box(.122, .104, .010, .004), x, 1.965, .658, .16); for (let i = -2; i < 3; i++) { add('steel', box(.105, .006, .006, .002), x, 1.965 + i * .022, .664 - i * .003, .16, 0, .6); add('steel', box(.105, .006, .006, .002), x, 1.965 + i * .022, .664 - i * .003, .16, 0, -.6); } }
+  { const k = new THREE.TorusGeometry(.038, .004, 6, 26); k.scale(1.35, .8, 1); add('under', k, out(1.18, 1.055, .086), 1.06, 1.17, 0, Math.PI / 2); }
+}
+// Awnings, roof rails, recovery boards on the driver's side and the aerial
+function troopyGear(o) {
+  if (!o.rack) return;
+  const x = POP.w + .115, bag = (m, s, z0, z1, y, r) => { add(m, sheet(30, 18, (a, b) => { const e = b * 6.2832, q = v => Math.sign(v) * Math.pow(Math.abs(v), .55), z = lerp(z0, z1, a), k = Math.pow(Math.sin(clamp(a * 24, 0, 1) * Math.PI / 2) * Math.sin(clamp((1 - a) * 24, 0, 1) * Math.PI / 2), .4), f = 1 + .035 * Math.sin(z * 9 + b * 14) * Math.sin(b * 21 + z * 3); return [s * (x + q(Math.cos(e)) * r * .95 * k * f), y + q(Math.sin(e)) * r * k * f, z]; })); for (const e of [z0, z1]) add(m, sheet(2, 18, (a, b) => { const v = b * 6.2832, q = p => Math.sign(p) * Math.pow(Math.abs(p), .55); return [s * (x + q(Math.cos(v)) * r * .80 * a), y + q(Math.sin(v)) * r * .82 * a, e]; })); };
+  bag('canvas', -1, -2.36, -.42, 1.955, .110); bag('brown', 1, -2.66, -.62, 1.955, .108);
+  add('milky', box(.006, .085, .170, .002), -(x + .108), 1.945, -2.10); for (const s of [1, -1]) for (const z of [-2.2, -1.4, -.6]) { add('steel', box(.15, .012, .06, .003), s * (POP.w + .06), 1.842, z); add('steel', box(.012, .10, .06, .003), s * (POP.w + .020), 1.875, z); }
+  add('steel', box(.13, .085, .010, .003), POP.w + .02, 1.875, -2.69); add('steel', box(.012, .13, .15, .004), -(POP.w + .055), 1.895, -.335);
+  // Slotted rails along the top of the lid
+  for (const s of [1, -1]) { add('steel', box(.034, .034, 2.42, .008), s * .60, 2.085, -1.35); for (let i = 0; i < 26; i++) add('void', box(.036, .010, .040, .002), s * .60, 2.086, -2.50 + i * .092); for (const z of [-2.4, -1.35, -.3]) add('steel', box(.05, .03, .07, .008), s * .60, 2.062, z); }
+  // The aerial: a thick base, then a stout whip
+  { const X = -(POP.w + .085), Z = -.335; add('black', new THREE.CylinderGeometry(.022, .026, .10, 14), X, 1.955, Z); for (let i = 0; i < 6; i++) add('rubber', new THREE.TorusGeometry(.021, .006, 6, 14), X, 2.015 + i * .013, Z, Math.PI / 2); add('rubber', new THREE.CylinderGeometry(.016, .019, .26, 12), X, 2.22, Z); add('rubber', new THREE.CylinderGeometry(.011, .014, .62, 12), X, 2.66, Z); add('chrome', new THREE.CylinderGeometry(.0165, .0165, .012, 12), X, 2.35, Z); }
+  // Black tracks on both sides, and the recovery boards strapped to the driver's side
+  for (const s of [1, -1]) for (const [y, z0, z1] of [[1.180, -2.42, -.46], [.930, -.93, -.46]]) add('black', sheet(40, 3, (a, b) => { const z = lerp(z0, z1, a); return [s * (sideX(z, y) + .006 + .016 * Math.sin(b * 3.14)), y - .015 + b * .030, z]; }));
+  const bx = -(plan(-1.9) + .062); for (const z of [-2.47, -1.42]) { add('steel', box(.150, .375, .012, .004), bx, 1.030, z); add('steel', box(.012, .375, .060, .004), bx + .070, 1.030, z + .024); add('bright', box(.030, .090, .003, .001), bx - .02, 1.03, z + (z < -2 ? -.008 : .008)); }
+  add('steel', box(.10, .012, 1.05, .004), bx + .020, .842, -1.945); add('steel', box(.10, .012, 1.05, .004), bx + .020, 1.218, -1.945);
+  const board = (m, dx, w, h) => { add(m, box(.040, h, w, .018), bx + dx, 1.030, -1.945); for (const y of [-.105, 0, .105]) add(m, box(.030, .060, w * .93, .014), bx + dx - .022, 1.030 + y, -1.945); for (let i = 0; i < 17; i++) for (const y of [-.128, -.082, -.023, .023, .082, .128]) add(m, new THREE.CylinderGeometry(.004, .007, .016, 6), bx + dx - .042, 1.030 + y, -1.945 - w * .44 + i * w * .055, 0, 0, Math.PI / 2); for (const y of [-.052, .052]) for (let i = 0; i < 5; i++) add('void', box(.004, .022, .085, .002), bx + dx - .0215, 1.030 + y, -1.945 - w * .36 + i * w * .18); };
+  board('aqua', .030, .99, .335); board('boardO', -.020, .965, .325); for (const z of [-2.20, -1.69]) { add('canvas', box(.006, .37, .038, .002), bx - .066, 1.030, z); add('steel', box(.014, .050, .050, .005), bx - .068, 1.10, z); for (const y of [.852, 1.208]) add('canvas', box(.13, .006, .038, .002), bx - .005, y, z); }
+}
 /* ---------- Crash damage: panels bend where they are hit, and parts come off and lie on the track ---------- */
 const COMES_OFF = {   // what each part is called when it comes off
   roof: 'roof', quarter1: 'left rear side panel', 'quarter-1': 'right rear side panel', exhaust: 'exhaust', guard: 'bash plate', tray: 'fuel tank guard', prop: 'tail shaft',
@@ -2475,7 +2665,7 @@ const COMES_OFF = {   // what each part is called when it comes off
   lamp1: 'left headlight', 'lamp-1': 'right headlight', tail1: 'left tail light', 'tail-1': 'right tail light', mirror1: 'left mirror', 'mirror-1': 'right mirror', step1: 'left side step', 'step-1': 'right side step',
   doorF1: 'left front door', 'doorF-1': 'right front door', doorR1: 'left rear door', 'doorR-1': 'right rear door', wing1: 'left front guard', 'wing-1': 'right front guard', glass1: 'left windows', 'glass-1': 'right windows',
 };
-const partName = n => CAR.road && n === 'bar' ? 'front bumper' : CAR.road && n === 'guard' ? 'splash guard' : CAR.ev && n === 'tray' ? 'battery cover' : CAR.road && n === 'tray' ? 'floor cover' : COMES_OFF[n];
+const partName = n => S.model === 'troopy' && n === 'rack' ? 'awnings and recovery boards' : S.model === 'troopy' && n === 'gate' ? 'back doors' : S.model === 'troopy' && n === 'roof' ? 'pop-top roof' : CAR.road && n === 'bar' ? 'front bumper' : CAR.road && n === 'guard' ? 'splash guard' : CAR.ev && n === 'tray' ? 'battery cover' : CAR.road && n === 'tray' ? 'floor cover' : COMES_OFF[n];
 const debris = []; let slowMo = 0, slowWait = 0;
 // How far a panel at p moves for one hit. Trees are upright, so the crease is much the same at every height.
 function dentAt(h, x, y, z) {
@@ -3383,6 +3573,7 @@ const ENGINES = {   // bank: which exhaust side each firing goes to. V8s fire un
   patrol: { bank: [0, 0, 0, 0], pipe: [2.7, 2.7], knock: .95, bass: .78, low: 98, fan: 1.1, whistle: .55 },
   mazda2: { bank: [0, 0, 0, 0], pipe: [3.1, 3.1], knock: .10, bass: .62, low: 128, fan: .55, whistle: 0, revs: [650, 1000, 1500, 2200, 3200, 4500, 6200] },
   ev3: { ev: true },
+  troopy: { bank: [0, 0, 0, 0], pipe: [2.5, 2.5], knock: .58, bass: .82, low: 100, fan: .75, whistle: .85 },
   ranger: { bank: [0, 0, 0, 0], pipe: [2.3, 2.3], knock: .62, bass: .72, low: 108, fan: .6, whistle: .75 },
 };
 const BASEREVS = [600, 820, 1130, 1550, 2130, 2900, 3900];
@@ -3823,6 +4014,7 @@ const act = {
     if (C.lowT > 0 || (m === C.xf && m === C.xfWant)) return; const kmh = C.speed * KMH, high = q => q === '2H' || q === '4H', what = CAR.xfer;
     if (high(m) && high(C.xf)) {
       if (m === '4H' && kmh > CAR.flyKmh) { sound('buzz'); return wrong('xfast', `Slow down. Only move the ${what} to 4H below ${CAR.flyKmh} km/h.`, 2); }
+      if (m === '4H' && CAR.hubStop && !C.hubLock && C.speed > .3) { sound('buzz'); return wrong('xhub', 'Stop first. With the front hubs on AUTO, only move to 4H while you are stopped. With the hubs on LOCK you can do it as you drive.', 2); }
       if (m === '4H' && C.wh.some(w => !w.front && Math.abs(w.slip) > 1.2)) { sound('buzz'); return wrong('xspin', 'The back wheels are spinning, so 4H would crunch in. Ease off until they stop, then select it.', 2); }
       C.xfWant = m; C.cdlT = 0; sound('click'); return;
     }
@@ -3837,6 +4029,7 @@ const act = {
   },
   hdc() {
     if (C.hdc) { C.hdc = false; sound('click'); return; } const kmh = C.speed * KMH;
+    if (CAR.hdc.four && !C.cdl) { sound('buzz'); return wrong('hd4', 'Downhill Assist only works in 4H or 4L. Change to four-wheel drive first.', 2); }
     if (C.rearLock) { sound('buzz'); return wrong('hd1', 'Hill Descent Control does not work with the rear diff locked.', 2); }
     if (!C.engine || !driving()) { sound('buzz'); return wrong('hd2', 'Hill Descent Control needs the engine running and D, S or R selected.', 2); }
     if (kmh > CAR.hdc.cancel) { sound('buzz'); return wrong('hd3', `Slow down. Hill Descent Control only switches on below ${CAR.hdc.cancel} km/h.`, 2); }
@@ -3914,7 +4107,7 @@ const LESSON_PART = () => [
   ['Hold the brake (left) and press ENGINE START.', () => C.engine],
   ['Keep the brake on and select D.', () => C.lever === 'D'],
   ['Release the brake and squeeze the accelerator (right). Tilt or drag to steer. You are in 2H, so only the back wheels drive. Reach 12 km/h.', () => C.fwd * KMH > 12],
-  [`Rolling straight${CAR.flyKmh < 100 ? ` below ${CAR.flyKmh} km/h` : ''}, move the ${CAR.xfer} to 4H. Now all four wheels drive.`, () => C.xf === '4H' && C.cdl],
+  [CAR.hubStop ? 'Hold the brake until you stop, then move the transfer lever to 4H. With the front hubs on AUTO, this car must be stopped first. Drive off again so the hubs lock.' : `Rolling straight${CAR.flyKmh < 100 ? ` below ${CAR.flyKmh} km/h` : ''}, move the ${CAR.xfer} to 4H. Now all four wheels drive.`, () => C.xf === '4H' && C.cdl],
   ['Go back to 2H while you roll straight. Always use 2H on sealed road, because this car has no centre diff.', () => C.xf === '2H' && C.xfWant === '2H'],
   ['Now low range. Stop fully and hold the brake.', () => C.speed < .2 && inp.brk > .1],
   ['While you are stopped, open TYRES and tap AIR DOWN. Lower pressure makes a longer footprint, so the tyres grip better and bruise less.', () => C.psi <= 20],
@@ -3973,9 +4166,9 @@ function hud() {
   // The small display, with a hint under it
   const X = CAR.part && C.xfWant, busy = CAR.part ? C.xf !== X || C.lowT > 0 : C.lowT > 0;
   setT('scr', CAR.ev ? (C.regen > 2 ? 'i-Pedal: lifting off stops the car' : `Regen level ${C.regen}. ${C.power ? 'Sport' : 'Normal'} drive`) : CAR.road ? (C.power ? 'Sport: holds each gear longer' : 'Normal drive') : CAR.part ? (busy ? `Changing to ${X}…` : { '2H': 'Back wheels drive', '4H': 'All wheels drive, high range', '4L': 'All wheels drive, low range', N: 'Nothing drives. Use the park brake' }[X]) : busy ? `Changing to ${C.lowWant ? 'L4' : 'H4'}…` : C.crawl ? `Crawl speed ${C.crawlSp + 1} of 5` : C.mts ? `Terrain: ${MTS[C.mtsMode][0]}` : C.low ? 'L4: low range' : 'H4: high range');
-  if (CAR.road) { sw('bSport', C.power); $('rgTxt').textContent = C.regen > 2 ? 'i-PEDAL' : 'REGEN ' + (C.regen ?? 2); } setT('scrT', CAR.road ? 'Front-wheel drive' : CAR.part ? (S.model === 'patrol' ? 'Transfer lever' : 'Transfer dial: tap 2H, 4H or 4L') : C.crawl ? 'Lower dial sets the crawl speed' : C.mts ? 'Lower dial picks the ground' : 'Lower dial works in L4');
+  if (CAR.road) { sw('bSport', C.power); $('rgTxt').textContent = C.regen > 2 ? 'i-PEDAL' : 'REGEN ' + (C.regen ?? 2); } setT('scrT', CAR.road ? 'Front-wheel drive' : CAR.part ? (CAR.hubs === 'auto' ? 'Transfer lever' : 'Transfer dial: tap 2H, 4H or 4L') : C.crawl ? 'Lower dial sets the crawl speed' : C.mts ? 'Lower dial picks the ground' : 'Lower dial works in L4');
   if (CAR.road) ; else if (!CAR.part) $('kMts').style.setProperty('--m', C.crawl ? C.crawlSp : C.mtsMode);
-  else if (S.model === 'patrol') $('xfK').style.transform = `translateY(${['2H', '4H', 'N', '4L'].indexOf(X) * 44}px)`; else $('xfK').firstElementChild.style.transform = `rotate(${{ '2H': -52, '4H': 0, '4L': 52 }[X]}deg)`;
+  else if (CAR.hubs === 'auto') $('xfK').style.transform = `translateY(${(CAR.xfN ? ['2H', '4H', 'N', '4L'] : ['2H', '4H', '4L']).indexOf(X) * 44}px)`; else $('xfK').firstElementChild.style.transform = `rotate(${{ '2H': -52, '4H': 0, '4L': 52 }[X]}deg)`;
   { const n = CAR.levers.indexOf(C.lever), b = $('levers').children[n], k = $('knob'); if (b && k && !shifting) k.style.transform = `translate(${gateX(n)}px,${b.offsetTop + (b.offsetHeight - 36) / 2}px)`; }
   setT('winTxt', w.on ? 'Hooked' : $('winch').hidden ? 'Open' : 'Close'); setT('camTxt', CAMS[view.mode]); setT('wipTxt', ['Off', 'On', 'Fast'][wip.on]); setT('coachTxt', S.coach ? 'On' : 'Off'); $('wipBtn').classList.toggle('on', wip.on > 0); $('coachBtn').classList.toggle('on', S.coach); $('winBtn').classList.toggle('on', w.on);
   if (S.crazy) { const g = $('go').children, a = goMid ? 0 : goAt || inp.thr - (inp.rev || 0); $('go').classList.toggle('hb', !!inp.hb); g[0].style.transform = `scaleY(${clamp(a, 0, 1)})`; g[1].style.transform = `scaleY(${clamp(-a, 0, 1)})`; }
@@ -4179,9 +4372,9 @@ function fitCard() {
 }
 // The car from the side, to scale, in centimetres. The body sits higher with bigger tyres and with more lift
 function fitPic(tyre, lift) {
-  const k = 48, X = z => (160 + z * k).toFixed(1), g = 160, r = tyre * .0254 / 2, up = r + lift * .0254 - CAR.rest, Yy = y => (g - (y + up) * k).toFixed(1), w = CAR.wheelbase / 2, a = Math.max(CAR.spec[1].free * .0127 + .07, .3), P = CAR.road ? [[-1.45, .22], [-2.0, .35], [-2.02, .8], [-1.85, 1.0], [-1.45, 1.42], [-.2, 1.48], [.75, 1.02], [1.75, .85], [2.05, .62], [2.05, .25]] : S.model === 'ranger' ? [[-2.0, .6], [-2.75, .62], [-2.78, 1.1], [-2.7, 1.72], [-.95, 1.78], [.2, 1.8], [.85, 1.22], [2.2, 1.12], [2.4, .95], [2.62, .55]] : [[-1.7, .55], [-2.5, .62], [-2.55, 1.15], [-2.4, 1.8], [-.2, 1.86], [.35, 1.82], [.95, 1.2], [2.2, 1.12], [2.35, .95], [2.55, .5]], hub = CAR.rest;
+  const k = 48, X = z => (160 + z * k).toFixed(1), g = 160, r = tyre * .0254 / 2, up = r + lift * .0254 - CAR.rest, Yy = y => (g - (y + up) * k).toFixed(1), w = CAR.wheelbase / 2, a = Math.max(CAR.spec[1].free * .0127 + .07, .3), P = CAR.road ? [[-1.45, .22], [-2.0, .35], [-2.02, .8], [-1.85, 1.0], [-1.45, 1.42], [-.2, 1.48], [.75, 1.02], [1.75, .85], [2.05, .62], [2.05, .25]] : S.model === 'troopy' ? [[-1.7, .55], [-2.74, .6], [-2.76, 1.2], [-2.70, 1.96], [-2.6, 2.05], [.0, 2.05], [.36, 1.92], [.48, 1.8], [.93, 1.24], [2.12, 1.14], [2.2, .9], [2.5, .8], [2.5, .48]] : S.model === 'ranger' ? [[-2.0, .6], [-2.75, .62], [-2.78, 1.1], [-2.7, 1.72], [-.95, 1.78], [.2, 1.8], [.85, 1.22], [2.2, 1.12], [2.4, .95], [2.62, .55]] : [[-1.7, .55], [-2.5, .62], [-2.55, 1.15], [-2.4, 1.8], [-.2, 1.86], [.35, 1.82], [.95, 1.2], [2.2, 1.12], [2.35, .95], [2.55, .5]], hub = CAR.rest;
   const arch = z => `L${X(z + a)} ${Yy(CAR.road ? .22 : .5)} L${X(z + a)} ${Yy(hub)} A${a * k} ${a * k} 0 0 0 ${X(z - a)} ${Yy(hub)} L${X(z - a)} ${Yy(CAR.road ? .22 : .5)}`, wheel = z => `<circle cx="${X(z)}" cy="${(g - r * k).toFixed(1)}" r="${(r * k).toFixed(1)}" fill="#17191a" stroke="#6b7073" stroke-width="1.5"/><circle cx="${X(z)}" cy="${(g - r * k).toFixed(1)}" r="${(CAR.std.rim * (1 + Math.max(0, tyre / CAR.spec[1][3] - 1) * .55) * k).toFixed(1)}" fill="#9aa0a3"/>`, leg = z => `<path d="M${X(z)} ${(g - r * k).toFixed(1)}V${Yy(.8)}" stroke="#7d8488" stroke-width="4"/>`;
-  const G = CAR.road ? [[-1.35, 1.3], [-.25, 1.38], [.55, 1.0], [-1.6, 1.0]] : S.model === 'ranger' ? [[-.85, 1.66], [.12, 1.68], [.62, 1.24], [-.85, 1.24]] : [[-2.2, 1.68], [.25, 1.72], [.72, 1.24], [-2.35, 1.24]], body = `M${P.map(p => X(p[0]) + ' ' + Yy(p[1])).join('L')}${arch(w)}${arch(-w)}Z`;
+  const G = CAR.road ? [[-1.35, 1.3], [-.25, 1.38], [.55, 1.0], [-1.6, 1.0]] : S.model === 'troopy' ? [[-2.6, 1.72], [.42, 1.74], [.80, 1.27], [-2.62, 1.27]] : S.model === 'ranger' ? [[-.85, 1.66], [.12, 1.68], [.62, 1.24], [-.85, 1.24]] : [[-2.2, 1.68], [.25, 1.72], [.72, 1.24], [-2.35, 1.24]], body = `M${P.map(p => X(p[0]) + ' ' + Yy(p[1])).join('L')}${arch(w)}${arch(-w)}Z`;
   return `<path d="M0 ${g}H320" stroke="#6b7073" stroke-width="2"/>${leg(w)}${leg(-w)}<path d="${body}" fill="#e9ecec" stroke="#8b9194" stroke-width="1"/><path d="M${G.map(p => X(p[0]) + ' ' + Yy(p[1])).join('L')}Z" fill="#2b3134"/>${wheel(w)}${wheel(-w)}`;
 }
 // Everything on screen that depends on which car is chosen
@@ -4189,7 +4382,7 @@ function carUI() {
   $('carRows').replaceChildren(fitCard(), ...[...CAR.spec.slice(2).map(s => [s, FIT]), ...(tows() ? TOWSPEC.map(s => [s, S.tow]) : [])].map(([s, O]) => { const r = document.createElement('div'); r.className = 'row'; const l = document.createElement('label'); l.textContent = s[1]; l.htmlFor = 'spec-' + s[0]; const e = document.createElement('select'); e.id = l.htmlFor; for (const [v, t] of s[2]) { const o = document.createElement('option'); o.value = v; o.textContent = t; e.append(o); } e.value = O[s[0]]; e.onchange = () => { O[s[0]] = +e.value; save(); touch(); }; r.append(l, e); return r; }));
   $('plate').value = plateNow(); $('carT').textContent = CAR.name; $('carNote').textContent = `These change the physics as well as the look. The car is based on ${CAR.from}.${CAR.part || S.model === 'mazda2' ? ' Its gear ratios are close estimates.' : ''}`; $('intro').textContent = CAR.road ? `Drive ${CAR.full}. It has front-wheel drive, no low range and no winch, so hard tracks will beat it. Crazy mode takes it anywhere.` : `Learn the four-wheel-drive controls in ${CAR.full}. Pick a track, set the car up, and drive laps.`;
   for (const b of $('cars').children) { b.classList.toggle('on', b.dataset.m === S.model); b.setAttribute('aria-pressed', b.dataset.m === S.model); }
-  $('levers').replaceChildren(...[...CAR.levers].map(g => { const b = document.createElement('button'); b.dataset.g = b.textContent = g; b.onclick = e => { if (!e.detail) act.lever(g); }; b.style.setProperty('--x', 16 + gateX([...CAR.levers].indexOf(g)) + 'px'); return b; }), Object.assign(document.createElement('i'), { id: 'knob' })); $('console').className = S.model; $('shift').classList.toggle('many', CAR.levers.length > 6);
+  $('levers').replaceChildren(...[...CAR.levers].map(g => { const b = document.createElement('button'); b.dataset.g = b.textContent = g; b.onclick = e => { if (!e.detail) act.lever(g); }; b.style.setProperty('--x', 16 + gateX([...CAR.levers].indexOf(g)) + 'px'); return b; }), Object.assign(document.createElement('i'), { id: 'knob' })); $('console').className = S.model === 'troopy' ? 'patrol troopy' : S.model; $('shift').classList.toggle('many', CAR.levers.length > 6);
   for (const e of document.querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(S.model);
   $('winBtn').hidden = !!CAR.road; $('towRow').hidden = !!CAR.road; if (CAR.road) $('winch').hidden = true; $('consoleBtn').lastChild.textContent = CAR.road ? 'Dash' : '4WD'; $('learnBtn').textContent = CAR.road ? 'Learn this car' : LEARN;
   LESSON = CAR.road ? LESSON_ROAD() : towed(CAR.part ? LESSON_PART() : LESSON_FULL);
