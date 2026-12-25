@@ -501,7 +501,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.23.0';
+const VERSION = '1.24.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -532,11 +532,11 @@ const CARS = {
   // Part-time four-wheel drive, with no centre diff: 2H drives the back, 4H and 4L tie front and back together.
   // Engine, size and weight are published figures. Gear, transfer and diff ratios are close estimates.
   patrol: {
-    name: 'Nissan Patrol GU', full: 'an old Nissan Patrol GU', plate: 'PATROL GU', from: 'a 3.0 turbo-diesel automatic GU wagon from about 2004',
-    mass: 2580, wheelbase: 2.97, track: 1.70, cg: [0, .81, .07], inertia: [5400, 5900, 1700], rest: .383,
+    name: 'Nissan Patrol GU', full: 'an old Nissan Patrol GU', plate: 'PATROL GU', from: 'a 4.2 six-cylinder turbo-diesel GU wagon from about 2004, with an automatic gearbox',
+    mass: 2650, wheelbase: 2.97, track: 1.70, cg: [0, .81, .07], inertia: [5400, 5900, 1700], rest: .383,
     spring: [41000, 43000], damper: [3800, 3900], sway: [9000, 7000], bump: .13, droop: .18, liveFront: true,
     gears: [2.785, 1.545, 1.000, 0.694], reverse: 2.272, levers: 'PRND21', diff: 4.375, low: 2.02,
-    torque: [[600, 170], [1400, 285], [2000, 354], [2800, 345], [3600, 308], [4300, 0]], cyl: 4, conv: .0068, drag: 28, flywheel: .42, lockup: 260, oil: 30000,
+    torque: [[600, 215], [1000, 285], [1500, 340], [2000, 360], [2800, 338], [3600, 302], [4100, 170], [4400, 0]], cyl: 6, conv: .0072, drag: 32, flywheel: .55, lockup: 260, oil: 30000,
     part: true, aids: false, lsd: [150, .42], frontShare: .5, flyKmh: 40, hubs: 'auto', xfer: 'transfer lever', xfN: true,
     brakes: [3900, 2300], tyreWidth: 0.265, rim: .212, rimCol: '#1d1f20', wade: .7,
     fair: [0, .72, 2.55], hull: { x: .95, f: -.07, r: .10, dy: 0, roof: 1.86 }, box: [.95, 2.48, 2.66], intake: [[.82, 1.96, .50], [.6, 1.05, 1.5]], eye: [-.37, 1.60, -.16],
@@ -1790,7 +1790,7 @@ const MAT = {
   glass: dirty(std({ color: '#0b0f11', roughness: .06, metalness: .1, transparent: true, opacity: .86, envMapIntensity: 1.8 })),
   black: dirty(std({ color: '#17191a', roughness: .62 })), steel: dirty(std({ color: '#1d1f21', roughness: .42, metalness: .35 })), chrome: dirty(std({ color: '#d5d9da', roughness: .16, metalness: 1 })), bright: dirty(std({ color: '#cdd2d5', roughness: .24, metalness: .45 })), milky: std({ color: '#f2f3f2', roughness: .35, metalness: .1 }),
   lens: dirty(std({ color: '#59646a', roughness: .10, metalness: .55, envMapIntensity: 1.6 })), head: dirty(std({ color: '#eef4f6', roughness: .08, metalness: .25, emissive: '#cfe0ea', emissiveIntensity: .35 })), tail: dirty(std({ color: '#a3120e', roughness: .22, emissive: '#ff0803', emissiveIntensity: .12 })),
-  yellow: dirty(std({ color: '#e0b400', roughness: .5 })), orange: std({ color: '#d9541e', roughness: .8 }), swag: std({ color: '#3f4a44', roughness: .95 }), strap: std({ color: '#2f62b8', roughness: .8 }), oval: std({ color: '#14315f', roughness: .3, metalness: .3 }),
+  yellow: dirty(std({ color: '#e0b400', roughness: .5 })), shade: dirty(std({ color: '#a9bcb8', roughness: .30, metalness: .55, envMapIntensity: 1.3 })), strip: std({ color: '#e8e6da', roughness: .5, emissive: '#e8e6da', emissiveIntensity: .12 }), rust: std({ color: '#4a2a1c', roughness: .9 }), orange: std({ color: '#d9541e', roughness: .8 }), swag: std({ color: '#3f4a44', roughness: .95 }), strap: std({ color: '#2f62b8', roughness: .8 }), oval: std({ color: '#14315f', roughness: .3, metalness: .3 }),
   canvas: dirty(std({ color: '#26282a', roughness: .93 })), rubber: dirty(std({ color: '#141516', roughness: .78 })), bag: dirty(std({ color: '#3b3a38', roughness: .95 })), badge: std({ color: '#c9cdcf', roughness: .2, metalness: 1 }),
   void: new THREE.MeshBasicMaterial({ color: '#050606', side: THREE.DoubleSide }), bowl: dirty(std({ color: '#aeb6ba', roughness: .22, metalness: .9 })), cover: std({ color: '#dfe9ee', roughness: .03, transparent: true, opacity: .16, envMapIntensity: 2.4, depthWrite: false }), clearTail: dirty(std({ color: '#7d0c0a', roughness: .08, envMapIntensity: 1.6, emissive: '#ff0803', emissiveIntensity: .05 })),
   brown: dirty(std({ color: '#4c3c31', roughness: .96 })), tan: dirty(std({ color: '#7a5230', roughness: .92 })), red: dirty(std({ color: '#b3161a', roughness: .42 })), aqua: dirty(std({ color: '#1fa9ad', roughness: .62 })), boardO: dirty(std({ color: '#ec5f1c', roughness: .62 })),
@@ -1826,7 +1826,7 @@ const SHAPES = {
   sahara: { ZN: 2.30, ZT: -2.60, doors: [.76, -.32, -1.31], COWL: .98, BELT: 1.285, ARCH: .50, AX: [1.425, -1.425], AY: .43, flare: .022, tuck: .950, lean: 1.45, rz: [-2.3, .22], WS: { w0: .80, w1: .675, y0: 1.292, y1: 1.79, z0: 1.0, z1: .27 }, plates: [[.495, 2.548], [.895, -2.652]],
     round: [.26, .20], tail: y => -2.60 + .24 * Math.pow(clamp((y - 1.285) / .53, 0, 1), 1.15),
     plan: z => .975 - .15 * p2((z - 1.55) / .75, 2.4) - .02 * p2((-z - 1.5) / 1.1, 2) - turnIn(z + 2.60), nose: [1.275, 1.10, 1.5], roofW: z => .755 - .05 * p2((z + .1) / .4, 2) - .035 * clamp((-z - 1.2) / 1.2, 0, 1), roofY: z => 1.80 + .055 * (1 - Math.pow((z + .95) / 1.35, 2) * .75) },
-  patrol: { ZN: 2.14, ZT: -2.44, doors: [.80, -.235, -1.16], COWL: .92, BELT: 1.225, ARCH: .475, AX: [1.485, -1.485], AY: .42, flare: .050, tuck: .965, rz: [-2.38, .32], WS: { w0: .765, w1: .69, y0: 1.245, y1: 1.785, z0: .94, z1: .36 }, plates: [[.655, 2.422], [.60, -2.604]],
+  patrol: { ZN: 2.14, ZT: -2.44, doors: [.80, -.235, -1.16], COWL: .92, BELT: 1.225, ARCH: .475, AX: [1.485, -1.485], AY: .42, flare: .050, tuck: .965, rz: [-2.38, .32], WS: { w0: .765, w1: .69, y0: 1.245, y1: 1.785, z0: .94, z1: .36 }, plates: [[.655, 2.422], [.885, -2.476, .420]],
     plan: z => .905 - .055 * p2((z - 1.7) / .44, 2.6) - .03 * p2((-z - 2.1) / .34, 2.5), nose: [1.225, 1.135, 1.3], roofW: z => .755 - .03 * p2((z + .1) / .5, 2), roofY: z => 1.80 + .040 * (1 - Math.pow((z + 1.0) / 1.4, 2) * .7) },
   ranger: { ZN: 2.32, ZT: -2.74, doors: [.87, -.20, -1.04], COWL: 1.04, BELT: 1.235, ARCH: .485, AX: [1.61, -1.61], AY: .42, flare: .040, tuck: .95, rz: [-1.10, .30], WS: { w0: .765, w1: .655, y0: 1.255, y1: 1.755, z0: 1.06, z1: .32 }, plates: [[.505, 2.578], [.745, -2.768]],
     plan: z => .925 - .12 * p2((z - 1.62) / .70, 2.4) - .02 * p2((-z - 2.3) / .44, 2.5), nose: [1.235, 1.115, 1.7], roofW: z => .725 - .04 * p2((z + .05) / .35, 2), roofY: z => 1.765 + .050 * (1 - Math.pow((z + .4) / .80, 2) * .7) },
@@ -1998,7 +1998,7 @@ function panels(m, g) {
 function buildCar(keep) {
   if (!keep) clearDebris(); DMG.off = {}; DMG.worn = {}; DMG.hits = 0; DMG.wheels = []; DMG.tyres = {}; DMG.loose = {};
   scrap(carG); scrap(tlG); useCar(); setShape(); bodyG.position.set(-CG[0], -CG[1], -CG[2]); parts = {}; bodyG.clear(); wipers = []; const o = FIT;
-  const PAINT = { sahara: ['#f1f2ef', .34, .8, 0], patrol: ['#726b4a', .42, .55, .35], ranger: ['#eceeec', .40, .6, 0], troopy: ['#efefea', .36, .75, 0], ev3: ['#eff1f1', .26, 1, .04], mazda2: ['#0d3f9c', .30, 1, .42] }[S.model]; if (paintCol) PAINT[0] = paintCol; MAT.paint.color.set(PAINT[0]); MAT.paint.metalness = PAINT[3]; MAT.paint.roughness = PAINT[1]; MAT.paint.clearcoat = PAINT[2]; for (const k of ['metalness', 'roughness', 'clearcoat']) MAT.hurt[k] = MAT.paint[k]; MAT.hurt.color.set(PAINT[0]); MAT.frame.color.set(PAINT[0]).multiplyScalar(.62); MAT.trim.color.set(S.model === 'sahara' ? '#b9ae9a' : '#4a4743');
+  const PAINT = { sahara: ['#f1f2ef', .34, .8, 0], patrol: ['#75745c', .40, .6, .35], ranger: ['#eceeec', .40, .6, 0], troopy: ['#efefea', .36, .75, 0], ev3: ['#eff1f1', .26, 1, .04], mazda2: ['#0d3f9c', .30, 1, .42] }[S.model]; if (paintCol) PAINT[0] = paintCol; MAT.paint.color.set(PAINT[0]); MAT.paint.metalness = PAINT[3]; MAT.paint.roughness = PAINT[1]; MAT.paint.clearcoat = PAINT[2]; for (const k of ['metalness', 'roughness', 'clearcoat']) MAT.hurt[k] = MAT.paint[k]; MAT.hurt.color.set(PAINT[0]); MAT.frame.color.set(PAINT[0]).multiplyScalar(.62); MAT.trim.color.set(S.model === 'sahara' ? '#b9ae9a' : '#4a4743');
   if (!CAR.road) { lowerBody(); windscreen(); }
   ({ ev3: bodyEv3, mazda2: bodyMazda2, sahara: bodySahara, patrol: bodyPatrol, ranger: bodyRanger, troopy: bodyTroopy })[S.model](o);
   innards(); as('roof', () => add('liner', sheet(12, 12, (a, b) => { const z = lerp(SH.rz[0] + .05, SH.rz[1] - .02, a), t = b * 2 - 1; return [(roofW(z) - .02) * t, roofY(z) - .06 - .05 * t ** 6, z]; })));
@@ -2007,7 +2007,7 @@ function buildCar(keep) {
 
   for (const k in parts) { const [m, tag] = k.split(' ').reverse(); for (const [part, geo] of tag ? [[tag, merge(parts[k])]] : CAR.road ? [['', merge(parts[k])]] : panels(m, merge(parts[k]))) { const me = new THREE.Mesh(geo, MAT[m]); me.userData.part = part; me.castShadow = m !== 'glass' && m !== 'cover' && m !== 'void'; me.receiveShadow = true; me.renderOrder = m === 'glass' || m === 'cover' ? 2 : 0; me.name = m; bodyG.add(me); } }
   // Slimline number plates
-  const pt = plateTexture(); for (const [[y, z, x = 0], r] of [[SH.plates[0], 0], [SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.geometry.rotateY(r); p.geometry.translate(x, y, z); p.userData.part = r ? { patrol: 'rear', ev3: 'rear' }[S.model] || 'gate' : 'bar'; bodyG.add(p); }
+  const pt = plateTexture(); for (const [[y, z, x = 0], r] of [[SH.plates[0], 0], [SH.plates[1], Math.PI]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.372, .093), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 })); p.geometry.rotateY(r); p.geometry.translate(x, y, z); p.userData.part = r ? { ev3: 'rear' }[S.model] || 'gate' : 'bar'; bodyG.add(p); }
   buildWheels(); buildTrailer();
 }
 
@@ -2166,17 +2166,11 @@ function bodyPatrol(o) {
     // Clear headlights with the indicator beside them, wrapped round the corner
     const L = .72, face = (a, b, o) => { const w = sideX(ZN, 1); if (a < L) { const x = lerp(w - .38, w - .012, a / L); return [x + o * .2, lerp(.905, 1.098, b), ZN + .006 + o - .05 * Math.pow(a / L, 6)]; } const z = lerp(ZN - .035, ZN - .20, (a - L) / (1 - L)), y = lerp(.910, 1.095, b); return [sideX(z, y) + .004 + o * .6, y, z]; };
     headlamp(sd, face, [[.18, .52, .062], [.46, .52, .056]], [.60, .70, .15, .85]); as('lamp' + sd, () => add('amber', sheet(6, 3, (a, b) => { const p = face(lerp(.80, .96, a), lerp(.18, .82, b), .012); return [sd * p[0], p[1], p[2]]; })));
-    // Tail lights, low on the corners
-    tailLamp(sd, .82, 1.17, .12, .12, [.34, .50]);
     add('black', box(.035, .035, 2.2, .012), sd * .70, 1.835, -1.05);
   }
   // Grille: dark slats with the two chrome struts meeting at the badge
   add('black', box(.98, .20, .03, .012), 0, 1.0, ZN + .004); for (let i = 0; i < 4; i++) add('steel', box(.94, .018, .035, .006), 0, .93 + i * .047, ZN + .015); add('chrome', box(1.0, .028, .04, .01), 0, 1.108, ZN + .010); for (const sd of [1, -1]) add('paint', box(.060, .235, .035, .010), sd * .125, 1.0, ZN + .030, 0, 0, sd * -.62); add('chrome', new THREE.TorusGeometry(.050, .009, 8, 26), 0, .985, ZN + .052); add('chrome', box(.13, .024, .012, .004), 0, .985, ZN + .052);
-  // Barn doors: the wide one carries the spare
-  const tail = () => { add('paint', sheet(12, 22, (a, b) => { const y = lerp(.56, 1.23, a), w = sideX(ZT, y), t = b * 2 - 1; return [w * t, y, ZT - .02 * (1 - t ** 6)]; })); add('paint', sheet(3, 20, (a, b) => { const y = lerp(1.72, 1.80, a), t = b * 2 - 1; return [(cabX(-2.38, y) + .01) * t, y, -2.385 - .03 * (1 - t * t)]; })); add('glass', sheet(10, 20, (a, b) => { const y = lerp(1.22, 1.73, a), t = b * 2 - 1; return [(cabX(-2.40, y) - .01) * t, y, ZT + a * .045 - .02 * (1 - t * t)]; })); }; tail();
-  for (const x of [-.775, -.225, .775]) add('paint', box(.075, .54, .03, .01), x * .99, 1.475, ZT + .005, .085); add('under', box(.010, 1.18, .01, .002), -.225, 1.16, ZT - .024, .04); add('black', box(.17, .05, .04, .012), -.10, 1.10, ZT - .04);
-  { const R2 = Math.min(FIT.tyre, 37) * .0254 / 2, L = new THREE.LatheGeometry([[.19, -.10], [R2 * .78, -.125], [R2 * .95, -.115], [R2, -.08], [R2, .08], [R2 * .95, .115], [R2 * .78, .125], [.19, .10]].map(p => new THREE.Vector2(...p)), 44); add('tread', L, .22, 1.04, ZT - .17, Math.PI / 2); add('chrome', new THREE.CylinderGeometry(.20, .18, .05, 30), .22, 1.04, ZT - .245, Math.PI / 2); add('under', new THREE.CylinderGeometry(.055, .055, .06, 20), .22, 1.04, ZT - .262, Math.PI / 2); add('steel', box(.36, .36, .10, .02), .22, 1.04, ZT - .06); }
-  PART = 'rear'; add('steel', bar([[0, ZT - .15], [.62, ZT - .15], [.86, ZT - .10], [.95, ZT + .06], [.955, ZT + .34]], .48, .66, .16)); both('tail', () => box(.13, .045, .02, .005), .60, .585, ZT - .162); PART = '';
+  patrolRear(o);
   as('bar', patrolBar); as('snorkel', () => pillarSnorkel(o, 1, .955, 1.09, 1.02, .835, 1.86, .43)); { const g = sheet(10, 14, (a, b) => { const t = b * 2 - 1, z = lerp(.98, 1.30, a), h = .045 * Math.pow(Math.max(0, 1 - Math.abs(t) ** 4), .5) * (.55 + .45 * a); return [.19 * t, top(z) + .040 + h, z]; }); add('paint', g); add('under', box(.33, .034, .015, .006), 0, top(1.30) + .060, 1.297); } fixed(.955, 0, 0, () => sideSteps(o)); as('rack', () => fixed(1, -.03, .03, () => roofRack(o))); fixed(.95, 0, .02, underneath); fixed(.95, 0, .04, () => cabin(false));
 }
 
@@ -2666,6 +2660,67 @@ function troopyGear(o) {
   const board = (m, dx, w, h) => { add(m, box(.040, h, w, .018), bx + dx, 1.030, -1.945); for (const y of [-.105, 0, .105]) add(m, box(.030, .060, w * .93, .014), bx + dx - .022, 1.030 + y, -1.945); for (let i = 0; i < 17; i++) for (const y of [-.128, -.082, -.023, .023, .082, .128]) add(m, new THREE.CylinderGeometry(.004, .007, .016, 6), bx + dx - .042, 1.030 + y, -1.945 - w * .44 + i * w * .055, 0, 0, Math.PI / 2); for (const y of [-.052, .052]) for (let i = 0; i < 5; i++) add('void', box(.004, .022, .085, .002), bx + dx - .0215, 1.030 + y, -1.945 - w * .36 + i * w * .18); };
   board('aqua', .030, .99, .335); board('boardO', -.020, .965, .325); for (const z of [-2.20, -1.69]) { add('canvas', box(.006, .37, .038, .002), bx - .066, 1.030, z); add('steel', box(.014, .050, .050, .005), bx - .068, 1.10, z); for (const y of [.852, 1.208]) add('canvas', box(.13, .006, .038, .002), bx - .005, y, z); }
 }
+/* ---------- Back of the Patrol ---------- */
+// Two barn doors: the narrow one with the plate on the left, the wide one with the spare on the right. Black corner caps and a pale steel step between them.
+function patrolRear(o) {
+  const split = .10, HI = 1.735, W2 = y => y > BELT ? cabX(-2.40, y) : sideX(ZT, y), rear = (x, y, off) => { const w = Math.max(.1, W2(y)), t = clamp(x / w, -1, 1), up = clamp((y - BELT) / .56, 0, 1); return [clamp(x, -w - .004, w + .004), y, ZT + up * .055 - .022 * (1 - t ** 6) - off]; };
+  const skin = (m, x0, x1, y0, y1, off, nu = 6, nv = 6) => add(m, sheet(nv, nu, (a, b) => rear(lerp(x0, x1, b), lerp(y0, y1, a), off)));
+  // A rounded panel, for the windows and what shows inside them
+  const pad = (m, x0, x1, y0, y1, r, off) => add(m, sheet(24, 12, (a, b) => { const y = lerp(y0, y1, .5 - .5 * Math.cos(a * Math.PI)), e = Math.min(y - y0, y1 - y), k = e < r ? r - Math.sqrt(Math.max(0, r * r - (r - e) ** 2)) : 0; return rear(lerp(x0 + k, x1 - k, b), y, off); }));
+  skin('paint', -1, 1, .56, BELT + .01, .002, 26, 12); skin('paint', -1, 1, HI - .01, 1.812, .003, 24, 3); for (const s of [1, -1]) skin('paint', s * .60, s * 1, BELT, HI, .003, 4, 10);
+  PART = 'glassB'; for (const [x0, x1] of [[split + .008, .725], [-.725, split - .008]]) { pad('glass', x0, x1, BELT + .012, HI - .006, .022, .010); pad('shade', x0 + .085, x1 - .075, BELT + .055, HI - .055, .060, .0135); for (const s of [.26, .74]) add('red', box(.045, .012, .003, .001), ...rear(lerp(x0 + .085, x1 - .075, s), BELT + .070, .016)); } PART = '';
+  const line = (P, w = .009) => { for (let i = 0; i < P.length - 1; i++) { const [a, b] = [P[i], P[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / d * w / 2, ny = -(b[0] - a[0]) / d * w / 2; as('gate', () => add('under', sheet(1, 10, (s, t) => rear(lerp(a[0], b[0], t) + nx * (s * 2 - 1), lerp(a[1], b[1], t) + ny * (s * 2 - 1), .0125)))); } };
+  line([[split, .585], [split, 1.79]]); line([[.745, 1.79], [-.745, 1.79]]); for (const s of [1, -1]) line([[s * .745, 1.79], [s * .752, BELT], [s * .775, 1.05], [s * .775, .585]]);
+  // Tail lights: a clear upper part for the indicator and reversing light, red below and along the top edge
+  for (const sd of [1, -1]) {
+    const y0 = .735, y1 = 1.065, at = (a, b, of) => { const y = lerp(y0, y1, b), w = sideX(ZT + .02, y), c = a * 2 - 1; return c <= 0 ? [lerp(w + .004, w - .125, -c), y, ZT - .024 - of] : [w + .006 + of, y, ZT - .019 + c * .125]; }, f = (m, a0, a1, b0, b1, of) => add(m, sheet(24, 4, (a, b) => { const p = at(lerp(a0, a1, a), lerp(b0, b1, b), of); return [sd * p[0], p[1], p[2]]; }));
+    PART = 'quarter' + sd; f('void', 0, 1, 0, 1, .003); PART = 'tail' + sd; f('clearTail', 0, 1, .01, .99, .006); f('tail', .03, .95, .03, .35, .010); f('shade', .03, .95, .385, .625, .010); f('shade', .03, .95, .655, .925, .010);
+    for (let i = 1; i < 6; i++) f('head', .03, .95, .385 + i * .088 - .004, .385 + i * .088 + .004, .0115); f('head', .16, .36, .43, .58, .012); f('head', .14, .38, .71, .87, .012); f('cover', 0, 1, .01, .99, .015); PART = '';
+  }
+  // The plate door: badge, handle strip, lock, pressed panel round the plate, and the engine badge
+  as('gate', () => {
+    { const z = rear(.415, 1.14, .017)[2], t = new THREE.TorusGeometry(.036, .0055, 8, 32); t.scale(1.05, .92, 1); add('chrome', t, .415, 1.140, z); add('chrome', box(.092, .017, .008, .003), .415, 1.140, z - .002); const k = new THREE.CylinderGeometry(.018, .018, .012, 20); k.rotateX(Math.PI / 2); add('bright', k, .165, 1.118, z); const h = new THREE.CylinderGeometry(.006, .006, .014, 10); h.rotateX(Math.PI / 2); add('void', h, .165, 1.118, z - .001); }
+    add('black', box(.525, .062, .050, .018), .405, 1.045, ZT - .040); add('void', box(.30, .014, .03, .004), .405, 1.012, ZT - .046);
+    const x0 = .150, x1 = .690, y0 = .705, y1 = 1.005; for (const [x, y, w, h] of [[(x0 + x1) / 2, y0, x1 - x0, .016], [x0, (y0 + y1) / 2, .016, y1 - y0], [x1, (y0 + y1) / 2, .016, y1 - y0]]) add('paint', box(w, h, .020, .007), x, y, ZT - .024);
+    add('black', box(.425, .150, .012, .005), .420, .885, ZT - .028); for (const x of [.29, .55]) { const b = new THREE.CylinderGeometry(.007, .007, .008, 8); b.rotateX(Math.PI / 2); add('bright', b, x, .943, ZT - .036); } add('black', box(.045, .040, .040, .008), .400, .985, ZT - .042);
+  });
+  const flat = (...a) => { decal(...a); Object.assign(bodyG.children.at(-1).material, { metalness: .1, roughness: .45 }); };
+  flat(.30, .046, words('PATROL', 'italic 800', '#f4f6f6'), .405, 1.049, ZT - .0665, 0, Math.PI, 'gate'); flat(.165, .032, words('TD·6', '800', '#cfd3d3'), .550, .642, ZT - .0245, 0, Math.PI, 'gate');
+  flat(.235, .026, (g, W, H) => { g.fillStyle = '#9a9c98'; g.fillRect(0, 0, W, H); words('INTERCOOLER', 'italic 700', '#2b2d2c')(g, W, H); }, .325, .642, ZT - .0245, 0, Math.PI, 'gate');
+  // Spare on the wide door: chunky mud tyre, a rubbish bag strapped over the wheel, and two work lights on arms behind it
+  const R2 = Math.min(FIT.tyre, 35) * .0254 / 2, sx = -.355, sy = 1.02, zc = ZT - .185;
+  as('gate', () => {
+    add('steel', box(.34, .34, .12, .02), sx, sy, ZT - .06); add('tread', new THREE.LatheGeometry([[.20, -.115], [R2 * .74, -.137], [R2 * .92, -.128], [R2 * .975, -.095], [R2 * .975, .095], [R2 * .92, .128], [R2 * .74, .137], [.20, .115]].map(p => new THREE.Vector2(...p)), 48), sx, sy, zc, Math.PI / 2);
+    const n = 30; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const a = (i + (s > 0 ? 0 : .5)) / n * 6.2832, ca = Math.cos(a), sa = Math.sin(a); add('tread', box(.058, .028, .088, .005), sx + ca * R2 * .992, sy + sa * R2 * .992, zc + s * .070, 0, 0, a - Math.PI / 2); if (s < 0) add('tread', box(i % 2 ? .052 : .040, i % 2 ? .062 : .044, .022, .005), sx + ca * R2 * .925, sy + sa * R2 * .925, zc - .124, 0, 0, a - Math.PI / 2); if (i % 2) add('tread', box(.050, .024, .040, .004), sx + ca * R2 * .990, sy + sa * R2 * .990, zc, 0, 0, a - Math.PI / 2 + s * .3); }
+    add('steel', new THREE.LatheGeometry([[.03, .02], [.11, .05], [.17, .02], [.20, .10], [.215, .115]].map(p => new THREE.Vector2(...p)), 36), sx, sy, zc, -Math.PI / 2);
+    // The bag: a soft body, a rolled top, side pockets, webbing, a pale reflective strip and a strap down to the bumper
+    const zb = zc - .120, top3 = sy + .385, low = sy - .275, wide = y => lerp(.185, .232, sstep(low, sy + .10, y)) * (y > sy + .22 ? 1 - .22 * sstep(sy + .22, top3, y) : 1), crease = (x, y) => .011 * Math.sin(x * 23 + y * 11) * Math.sin(y * 17 + 1) + .007 * Math.sin(x * 41 - y * 23);
+    const cloth = (m, ya, yb, k, off, nu = 26, nv = 30) => add(m, sheet(nv, nu, (a, b) => { const u = b * 2 - 1, y = lerp(ya, yb, a), t = (y - low) / (top3 - low), e = Math.pow(1 - Math.pow(Math.abs(u), 8), .5) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t * 2 - 1), 10)), .5); return [sx + u * wide(y) * k, y, zb + .03 - (.115 + .04 * (1 - u * u) + off) * e - crease(u * .2, y) * e]; }));
+    cloth('bag', low, top3, 1, 0); cloth('canvas', sy + .15, top3 + .004, 1.05, .016, 24, 14);
+    { const g = new THREE.CapsuleGeometry(.036, .34, 6, 14); g.rotateZ(Math.PI / 2); add('canvas', g, sx, top3 - .015, zb - .035); } for (const s of [1, -1]) { add('bag', box(.085, .26, .085, .030), sx + s * .215, sy - .06, zb - .045, 0, s * .35); add('canvas', box(.090, .11, .080, .030), sx + s * .205, sy + .165, zb - .050, 0, s * .4, s * .15); }
+    add('trim', box(.052, .040, .004, .001), sx + .02, sy + .055, zb - .140);
+    for (let i = 0; i < 3; i++) add('canvas', sheet(16, 1, (a, b) => { const u = a * 2 - 1, y = sy - .165 - i * .036 + b * .020; return [sx + u * wide(y) * .96, y, zb + .012 - (.125 + .04 * (1 - u * u)) * Math.pow(1 - Math.abs(u) ** 8, .5)]; }));
+    add('strip', sheet(20, 1, (a, b) => { const u = a * 2 - 1, y = sy - .118 + b * .024 + .006 * Math.sin(u * 4); return [sx + u * wide(y) * 1.02, y, zb + .006 - (.128 + .04 * (1 - u * u)) * Math.pow(1 - Math.abs(u) ** 8, .5)]; }));
+    add('canvas', box(.036, .30, .006, .002), sx - .105, low - .085, zb - .035, .10); add('black', box(.052, .062, .018, .006), sx - .105, low - .015, zb - .062);
+    for (const s of [1, -1]) { const x = sx + s * .265, y = 1.520, z = ZT - .115; add('steel', pipe([[sx + s * .10, sy + .18, ZT - .075], [x - s * .05, y - .15, ZT - .085], [x, y - .085, z]], .013)); add('black', box(.115, .034, .006, .002), x, y - .066, z); for (const q of [-.038, 0, .038]) { const h = new THREE.CylinderGeometry(.006, .006, .008, 8); h.rotateX(Math.PI / 2); add('bright', h, x + q, y - .066, z - .002); } add('black', box(.098, .080, .062, .008), x, y, z); for (let i = 0; i < 4; i++) add('black', box(.090, .006, .030, .002), x, y - .030 + i * .020, z + .042); add('bowl', box(.080, .062, .006, .002), x, y, z - .031); for (const ix of [-1, 0, 1]) for (const iy of [-1, 1]) { const l = new THREE.SphereGeometry(.011, 10, 8); l.scale(1, 1, .5); add('head', l, x + ix * .025, y + iy * .015, z - .035); } }
+  });
+  decal2(sx, sy, zc - .1385, R2);
+  // Bumper: a cap at each corner with an empty lamp hole, the step between them, and the tow bar with its shackle
+  PART = 'rear'; const zr = ZT - .135;
+  for (const sd of [1, -1]) {
+    const c = new THREE.CatmullRomCurve3([[.33, zr], [.60, zr - .005], [.80, zr + .035], [.925, ZT + .02], [.965, ZT + .20], [.962, ZT + .40]].map(p => V(p[0], 0, p[1])), false, 'catmullrom', .4), t = new THREE.Vector3(), prof = [[.17, 1], [.03, 1], [0, .93], [0, .30], [.012, .10], [.05, 0], [.17, 0]];
+    add('black', sheet(34, prof.length - 1, (a, b) => { const p = c.getPoint(a); c.getTangent(a, t); const k = prof[Math.round(b * (prof.length - 1))], y1 = lerp(.592, .728, sstep(.36, .50, a)), y0 = lerp(.425, .395, a), nx = t.z, nz = -t.x; return [sd * (p.x - nx * k[0]), lerp(y0, y1, k[1]), p.z - nz * k[0]]; }));
+    add('black', box(.012, .165, .15, .004), sd * .333, .508, zr + .075); add('steel', box(.268, .122, .014, .012), sd * .600, .505, zr - .008); add('void', box(.236, .092, .010, .010), sd * .600, .505, zr - .0135); add('under', box(.040, .030, .02, .005), sd * .565, .478, zr - .010);
+    fixed(1, 0, 0, () => add('rubber', box(.270, .330, .010, .004), sd * .775, .355, -2.075, -.06));
+  }
+  add('milky', box(.665, .150, .030, .008), 0, .515, zr + .012); add('milky', box(.665, .018, .075, .006), 0, .440, zr + .002); add('milky', box(.665, .014, .13, .004), 0, .592, zr + .060);
+  { const h = new THREE.CylinderGeometry(.058, .058, .008, 6); h.rotateX(Math.PI / 2); add('rust', h, -.02, .520, zr - .006); for (let i = 0; i < 4; i++) { const b = new THREE.CylinderGeometry(.006, .006, .012, 8), a = i * 1.5708 + .78; b.rotateX(Math.PI / 2); add('iron', b, -.02 + Math.cos(a) * .036, .520 + Math.sin(a) * .036, zr - .010); } }
+  add('under', box(1.15, .075, .075, .010), 0, .385, zr + .085); add('steel', box(.085, .075, .16, .008), -.02, .385, zr + .02); add('black', box(.072, .072, .090, .014), -.02, .385, zr - .085);
+  { const g = new THREE.TorusGeometry(.034, .010, 10, 22, Math.PI); g.rotateZ(Math.PI); add('bright', g, -.02, .335, zr - .110); for (const s of [1, -1]) add('bright', new THREE.CylinderGeometry(.010, .010, .045, 10), -.02 + s * .034, .357, zr - .110); const p = new THREE.CylinderGeometry(.011, .011, .115, 12); p.rotateZ(Math.PI / 2); add('orange', p, -.02, .380, zr - .110); }
+  PART = '';
+}
+// White letters on the spare, as on the other tyres
+function decal2(x, y, z, R) { const m = new THREE.Mesh(new THREE.RingGeometry(R * .60, R * .92, 48, 1), new THREE.MeshStandardMaterial({ map: sideTex(), transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })); m.geometry.rotateY(Math.PI); m.geometry.translate(x, y, z); m.userData.part = 'gate'; bodyG.add(m); }
 
 /* ---------- Animals: bodies ---------- */
 // Each body is a set of tapered muscles, [x, y, z, x, y, z, first radius, last radius, bone, flatten, blend], melted into one skin when it is first needed.
@@ -3075,7 +3130,7 @@ const COMES_OFF = {   // what each part is called when it comes off
   lamp1: 'left headlight', 'lamp-1': 'right headlight', tail1: 'left tail light', 'tail-1': 'right tail light', mirror1: 'left mirror', 'mirror-1': 'right mirror', step1: 'left side step', 'step-1': 'right side step',
   doorF1: 'left front door', 'doorF-1': 'right front door', doorR1: 'left rear door', 'doorR-1': 'right rear door', wing1: 'left front guard', 'wing-1': 'right front guard', glass1: 'left windows', 'glass-1': 'right windows',
 };
-const partName = n => S.model === 'troopy' && n === 'rack' ? 'awnings and recovery boards' : S.model === 'troopy' && n === 'gate' ? 'back doors' : S.model === 'troopy' && n === 'roof' ? 'pop-top roof' : CAR.road && n === 'bar' ? 'front bumper' : CAR.road && n === 'guard' ? 'splash guard' : CAR.ev && n === 'tray' ? 'battery cover' : CAR.road && n === 'tray' ? 'floor cover' : COMES_OFF[n];
+const partName = n => S.model === 'troopy' && n === 'rack' ? 'awnings and recovery boards' : (S.model === 'troopy' || S.model === 'patrol') && n === 'gate' ? 'back doors' : S.model === 'troopy' && n === 'roof' ? 'pop-top roof' : CAR.road && n === 'bar' ? 'front bumper' : CAR.road && n === 'guard' ? 'splash guard' : CAR.ev && n === 'tray' ? 'battery cover' : CAR.road && n === 'tray' ? 'floor cover' : COMES_OFF[n];
 const debris = []; let slowMo = 0, slowWait = 0;
 // How far a panel at p moves for one hit. Trees are upright, so the crease is much the same at every height.
 function dentAt(h, x, y, z) {
@@ -3144,8 +3199,9 @@ function hang(name, deg) {
 }
 function swing(ms, name, deg) {
   if (!ms.length) return; const bb = new THREE.Box3(); for (const m of ms) { m.geometry.computeBoundingBox(); bb.union(m.geometry.boundingBox); }
-  const sd = name.endsWith('-1') ? -1 : 1, M = new THREE.Matrix4(), a = deg * Math.PI / 180, at = name === 'bonnet' ? [0, bb.max.y, bb.min.z] : name === 'gate' ? [0, bb.max.y, bb.max.z] : [sd > 0 ? bb.max.x : bb.min.x, (bb.min.y + bb.max.y) / 2, bb.max.z];
-  M.makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationFromEuler(name === 'bonnet' ? new THREE.Euler(-a, 0, a * .3) : name === 'gate' ? new THREE.Euler(a, 0, a * .3) : new THREE.Euler(.05, -sd * a, 0))).multiply(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2])); for (const m of ms) { m.geometry.applyMatrix4(M); m.geometry.computeBoundingSphere(); }
+  const barn = name === 'gate' && (S.model === 'patrol' || S.model === 'troopy');   // back doors hinge at the side
+  const sd = name.endsWith('-1') ? -1 : 1, M = new THREE.Matrix4(), a = deg * Math.PI / 180, at = name === 'bonnet' ? [0, bb.max.y, bb.min.z] : name === 'gate' ? [barn ? bb.min.x : 0, bb.max.y, bb.max.z] : [sd > 0 ? bb.max.x : bb.min.x, (bb.min.y + bb.max.y) / 2, bb.max.z];
+  M.makeTranslation(...at).multiply(new THREE.Matrix4().makeRotationFromEuler(name === 'bonnet' ? new THREE.Euler(-a, 0, a * .3) : barn ? new THREE.Euler(0, a, -.02) : name === 'gate' ? new THREE.Euler(a, 0, a * .3) : new THREE.Euler(.05, -sd * a, 0))).multiply(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2])); for (const m of ms) { m.geometry.applyMatrix4(M); m.geometry.computeBoundingSphere(); }
 }
 // The tail shaft drops out from under a four-wheel drive
 function loseProp(kick) {
@@ -4062,7 +4118,7 @@ function tlCrash({ p, n, v }) {
 /* ---------- Engine sound. Each loop is worked out from the firing order: exhaust pulses through pipes, diesel knock, and turbo ---------- */
 const ENGINES = {   // bank: which exhaust side each firing goes to. V8s fire unevenly on each side, which gives the burble.
   sahara: { bank: [0, 1, 0, 0, 1, 0, 1, 1], pipe: [2.5, 3.3], knock: .50, bass: 1, low: 74, fan: .7, whistle: 1 },
-  patrol: { bank: [0, 0, 0, 0], pipe: [2.7, 2.7], knock: .95, bass: .78, low: 98, fan: 1.1, whistle: .55 },
+  patrol: { bank: [0, 0, 0, 0, 0, 0], pipe: [2.9, 2.9], knock: .82, bass: .95, low: 82, fan: 1.0, whistle: .95 },
   mazda2: { bank: [0, 0, 0, 0], pipe: [3.1, 3.1], knock: .10, bass: .62, low: 128, fan: .55, whistle: 0, revs: [650, 1000, 1500, 2200, 3200, 4500, 6200] },
   ev3: { ev: true },
   troopy: { bank: [0, 0, 0, 0], pipe: [2.5, 2.5], knock: .58, bass: .82, low: 100, fan: .75, whistle: .85 },
