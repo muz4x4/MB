@@ -78,7 +78,7 @@
   #tiltBox div{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600}#tiltBox output{color:var(--amber)}
   #tsBar{position:relative;height:44px;touch-action:none}#tsBar::before{content:"";position:absolute;left:14px;right:14px;top:19px;height:6px;border-radius:3px;background:linear-gradient(90deg,#4f5457,var(--amber))}#tsBar i{position:absolute;top:7px;width:30px;height:30px;margin-left:-15px;border-radius:15px;background:#fff;box-shadow:0 1px 5px #000}
   #tiltBox button{width:100%;height:38px;border-radius:10px;font-size:13px;font-weight:600;border:1px solid var(--line);background:rgba(255,255,255,.1)}
-  .crazy :is(#arrows,#go){display:block}.crazy :is(#brake,#accel,#shift,#mid,#console,#consoleBtn,#winBtn,#coachBtn,#winch,#lamps){display:none!important}
+  .crazy :is(#arrows,#go){display:block}#hud:not(.crazy) #fwdBtn{display:none}.crazy :is(#brake,#accel,#shift,#mid,#console,#consoleBtn,#winBtn,#coachBtn,#winch,#lamps){display:none!important}
 
   /* The car's own controls. Drawn in code, from how each car's console is laid out */
   .lit::before,.led{content:"";position:absolute;background:#3b2f22;border-radius:2px}
@@ -268,6 +268,7 @@
     <button class="tool" id="washBtn"><b>Screen</b>Wash</button>
     <button class="tool" id="winBtn"><b>Winch</b><span id="winTxt">Open</span></button>
     <button class="tool" id="tyreBtn"><b>Tyres</b><span id="tyreTxt">36 psi</span></button>
+    <button class="tool" id="fwdBtn" data-for="patrol troopy ranger" aria-label="Four-wheel drive with the front hubs locked, on or off"><b>4WD</b><span id="fwdTxt">Locked</span></button>
     <button class="tool" id="coachBtn"><b>Coach</b><span id="coachTxt">On</span></button>
     <button class="tool" id="menuBtn"><b>Game</b>Pause</button>
   </div>
@@ -463,7 +464,7 @@
     <li data-for="sahara">ECT 2nd starts off in second gear for slippery ground. ECT PWR holds each gear longer for hills and towing.</li>
     <li data-for="sahara">TRAC / VSC OFF: tap for TRAC. Hold for 3 seconds while stopped to turn both off.</li>
     <li data-for="patrol ranger troopy">2H, 4H and 4L: this car is part-time four-wheel drive. 2H drives the back wheels. 4H and 4L tie front and back together with no centre diff, so use them only on loose or slippery ground.</li>
-    <li data-for="patrol">2H to 4H: on the move below 40 km/h, with no wheels spinning. The front wheels drive once the auto hubs lock.</li>
+    <li data-for="patrol">It starts in 4H with the front hubs on LOCK, and in 2H on sealed road. 2H to 4H: on the move below 40 km/h, with no wheels spinning. With the hubs on AUTO, the front wheels drive once they lock.</li>
     <li data-for="troopy">2H to 4H: stop first if the front hubs are on AUTO. With the hubs on LOCK you can change as you drive. Going back to 2H is fine on the move.</li>
     <li data-for="troopy">Front and rear lockers: use them at a crawl for the hard part only, then unlock. With both on it hardly steers.</li>
     <li data-for="troopy">Downhill Assist: 4H or 4L only, below 30 km/h, with your feet off both pedals. It does not work with the rear diff locked.</li>
@@ -501,7 +502,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.25.0';
+const VERSION = '1.26.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -601,11 +602,13 @@ const CARS = {
 function roadHull(x, f, r, y, top) { return [[x - .1, y + .07, f], [.1 - x, y + .07, f], [0, y + .04, f - .1], [x, y + .03, .75], [-x, y + .03, .75], [x, y + .03, -.75], [-x, y + .03, -.75], [0, y, .85], [0, y, 0], [0, y, -.7], [x - .1, y + .13, -r], [.1 - x, y + .13, -r], [0, y + .1, .15 - r], [x - .25, top, .1], [.25 - x, top, .1], [x - .25, top, .35 - r], [.25 - x, top, .35 - r], [x - .05, .85, f - .2], [.05 - x, .85, f - .2], [x, .9, -.8], [-x, .9, -.8], [x - .05, .85, .1 - r], [.05 - x, .85, .1 - r]]; }
 const KEY = 'muz-4x4-settings', clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 // S.car and S.plate belong to the Sahara, as they did before there were other cars. The others sit in S.cars.
-const S = { parts: ['bush'], level: 1, bots: 3, skill: 'medium', tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true, steerSens: 3, shape: 'loop', wild: 2, crazyTilt: false, animals: true };
+const S = { parts: ['bush'], level: 1, bots: 3, skill: 'medium', tilt: true, tiltSens: 30, tiltRev: false, coach: true, gauges: true, vol: 70, plate: 'LC200 4x4', car: {}, model: 'sahara', cars: {}, trailer: false, tow: { kg: 1900, load: 0 }, gfx: 2, fps: false, crazy: false, damage: true, steerSens: 3, shape: 'loop', wild: 2, crazyTilt: false, animals: true, fwd: { patrol: true } };
 // How crazy Crazy mode is: its name, then top speed, power, and usual race pace on roads and off them, compared with the craziest. Last, how much it holds on in a slide, and the sideways speed at which a slide can trip it over
 const WILD = [['Mild', .5, .55, .56, .85, 1.7, 12], ['Wild', .72, .75, .78, .95, 1.25, 7.2], ['Crazy', 1, 1, 1, 1, 1, 6.5], ['Easy', .42, .6, .36, .5, 2.4, 99]], EASY = 4, okWild = (v, d = 2) => clamp(Math.round(v) || d, 1, WILD.length);   // saved by number, so Easy goes on the end
 // Crazy mode clears the track, leaving nothing on it to hit, when either How crazy or Difficulty is Easy
 const clearRun = () => S.crazy && (S.wild === EASY || S.level === 1);
+// Crazy mode's own 4WD button, for the cars with a transfer lever. The Patrol starts with it on, the others off
+const fwdOn = () => !!CAR.part && !!(S.fwd && S.fwd[S.model]), pulls = front => front ? (CAR.part ? fwdOn() : CAR.frontShare > .4) : CAR.frontShare < 1;
 const easy = () => S.crazy && S.wild === EASY, tiltOn = () => S.crazy ? S.crazyTilt : S.tilt;
 // How well the computer drives: cornering, top speed off road, on a highway and in a street, pace in real driving, how seldom it slips up, and how much of the track it uses
 const DRIVERS = { easy: { name: 'Easy', grip: 11, top: 15.5, road: 50, street: 32, real: .75, slip: 8, side: .5 }, medium: { name: 'Medium', grip: 23, top: 23.5, road: 70, street: 42, real: .95, slip: 13, side: .8 }, hard: { name: 'Hard', grip: 33, top: 29, road: 92, street: 52, real: 1.15, slip: 24, side: 1 } };
@@ -889,7 +892,8 @@ const ev = { list: [], push(k, v) { this.list.push([k, v]); } };   // sounds and
 
 function resetCar(x, z, keep) {
   const lift = FIT.lift * .0254, r = FIT.tyre * .0254 / 2 * .985;
-  const old = keep ? { psi: C.psi, cdl: C.cdl, low: C.low, xf: C.xfWant, hubLock: C.hubLock, odOff: C.odOff, engine: C.engine, bat: Math.max(C.bat, 60) } : { psi: ROADPSI, cdl: false, low: false, xf: CAR.part ? '2H' : '', hubLock: false, odOff: false, engine: false, bat: 100 };
+  const four0 = S.model === 'patrol' && !T.def.road;   // the Patrol starts in 4H with its hubs on LOCK. On sealed road it starts in 2H, as 4H binds up there
+  const old = keep ? { psi: C.psi, cdl: C.cdl, low: C.low, xf: C.xfWant, hubLock: C.hubLock, odOff: C.odOff, engine: C.engine, bat: Math.max(C.bat, 60) } : { psi: ROADPSI, cdl: four0, low: false, xf: CAR.part ? four0 ? '4H' : '2H' : '', hubLock: S.model === 'patrol', odOff: false, engine: false, bat: 100 };
   const slope = (pathX(z + 1) - pathX(z - 1)) / 2, yaw = Math.atan(slope), sp = CAR.mass - 4 * WM, fs = .5 + CG[2] / CAR.wheelbase;
   C.daze = C.spin = C.beta = 0; C.fenceT = -9; C.slick = 1; Object.assign(C, old, {
     p: [x, 0, z], q: [0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)], v: [0, 0, 0], w: [0, 0, 0], r, lift, R: new Float64Array(9),
@@ -1202,10 +1206,10 @@ function crazyStep(dt) {
   // Hard on the accelerator from slow, the wheels spin: less push, hardly any sideways grip, and the tail slides down any slope across the car
   const ez = easy(), sp = Math.hypot(vf, vs), sealed = T.def.road && Math.abs(C.p[0] - pathX(C.p[2])) < T.def.road + 1, slide = hb && on > .2 && sp > 2.5, tilt = (height(C.p[0] + s[0], C.p[2] + s[1]) - height(C.p[0] - s[0], C.p[2] - s[1])) / 2;
   const spin = boost > .5 && on > .2 && vf > -3 ? clamp((boost - .5) / .4, 0, 1) * clamp(1.25 - vf / ((sealed ? 15 : 19) * (.5 + .5 * power) * (.6 + .4 / grips)), 0, 1) * (ez ? .45 : 1) : 0; if (C.spin < .05) { C.kick = (Math.random() < .5 ? -1 : 1) * (.5 + .5 * Math.random()); C.kickT = 0; } C.kickT += dt; C.spin = lerp(C.spin, spin, 1 - Math.exp(-dt * (spin > C.spin ? 9 : 3.5)));
-  const loose = C.spin, rear = CAR.frontShare === 1 ? .4 : 1; C.slick = slide ? .25 : 1 - .7 * loose; if (loose > .05) C.wh.forEach(q => { if (q.contact && (q.front ? CAR.frontShare > .4 && !CAR.part : CAR.frontShare < 1)) q.ang += loose * 34 * dt; });
+  const loose = C.spin, rear = CAR.frontShare === 1 ? .4 : fwdOn() ? .6 : 1; C.slick = slide ? .25 : 1 - .7 * loose; if (loose > .05) C.wh.forEach(q => { if (q.contact && pulls(q.front)) q.ang += loose * 34 * dt; });
   const swing = rear * (1 - sstep(.45, .9, Math.abs(C.beta || 0))) * (clamp(tilt * 4, -1, 1) + C.kick * .8 * Math.cos(C.kickT * 2.4));   // which way the nose swings
   const tow = C.tl && !C.tl.free ? 1 + C.tl.kg / CAR.mass : 1;   // in Crazy mode the trailer's weight doesn't cost speed
-  let a = 0; if (boost) a += tow * (1 - .45 * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
+  let a = 0; if (boost) a += tow * (1 - (fwdOn() ? .3 : .45) * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
   const dz = Math.min(1, C.daze = Math.max(0, (C.daze || 0) - dt)), roll = S.damage && lesson < 0, over = R[4] < .35; if (over && roll) a = 0;
   // Sideways grip: sealed road holds best, dirt lets the car drift, and sand and mud let it slide
   const soft = (C.wh[0].soft + C.wh[1].soft + C.wh[2].soft + C.wh[3].soft) / 4, wet = C.wh.some(q => q.wet > .05) ? .7 : 0, road = sealed, bite = Math.min(9, (road ? 4.4 : 3.3 - 2.4 * Math.min(soft, .7) - (T.key === 'mud' ? .7 : wet)) * hold) * (1 - .3 * Math.abs(inp.steer)) * grips * (slide ? .06 : 1 - .78 * loose), was = C.bite || bite; C.bite = lerp(was, bite, 1 - Math.exp(-dt * 5)); C.skid = on > .4 ? Math.abs(vs) : 0; C.sealed = road; if (C.skid > trip * (hb ? 2 : 1) && dz < .1 && !over) slideOver(dt, vs, s, trip, bite - was);
@@ -4385,11 +4389,12 @@ function skidMark(w, i, on, wide) {
   _mm.makeBasis(_mx, _my, _mz).setPosition((a[0] + w.P[0]) / 2, (h0 + h1) / 2 + .02, (a[2] + w.P[2]) / 2); marks.setMatrixAt(markN % MARKS, _mm); markN++; marks.count = Math.min(markN, MARKS); marks.instanceMatrix.needsUpdate = true;
 }
 function skidMarks() {
-  C.wh.forEach((w, i) => skidMark(w, i, w.contact && !w.lost && w.wet < .05 && (C.skid > 2.5 || inp.hb && C.speed > 2 || C.spin > .25 && (w.front ? CAR.frontShare > .4 && !CAR.part : CAR.frontShare < 1)), CAR.tyreWidth * (DMG.tyres[i] === 3 ? .3 : .9)));
+  C.wh.forEach((w, i) => skidMark(w, i, w.contact && !w.lost && w.wet < .05 && (C.skid > 2.5 || inp.hb && C.speed > 2 || C.spin > .25 && pulls(w.front)), CAR.tyreWidth * (DMG.tyres[i] === 3 ? .3 : .9)));
   if (C.tl) C.tl.wh.forEach((w, i) => skidMark(w, 4 + i, w.contact && w.wet < .05 && (w.side > 1.8 || Math.abs(w.vt) > 2 && Math.abs(w.om) < .5), .24));
 }
 function spray(dt) {
-  const smoke = Math.max(C.skid > 3.5 ? C.skid : 0, C.spin * 9, inp.hb && C.speed > 3 ? 8 : 0); if (S.crazy) { skidMarks(); if (C.tl) for (const w of C.tl.wh) if (w.contact && w.side > 2.2 && rnd() < dt * 14) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.tl.v[0] * .35 + rs(), .6 + rnd(), C.tl.v[2] * .35 + rs(), .4 + rnd() * .4, .8, q, .2); } } if (S.crazy && smoke > 1) for (const i of CAR.frontShare === 1 && C.spin > .2 ? [0, 1] : [2, 3]) { const w = C.wh[i]; if (w.contact && rnd() < dt * Math.min(24, smoke * 2.6)) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.v[0] * .35 + rs(), .6 + rnd(), C.v[2] * .35 + rs(), .35 + rnd() * .45, .7 + rnd() * .5, q, C.sealed ? .14 : .22); } }   // smoke or dust from a slide
+  const smoke = Math.max(C.skid > 3.5 ? C.skid : 0, C.spin * 9, inp.hb && C.speed > 3 ? 8 : 0); if (S.crazy) { skidMarks(); if (C.tl) for (const w of C.tl.wh) if (w.contact && w.side > 2.2 && rnd() < dt * 14) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.tl.v[0] * .35 + rs(), .6 + rnd(), C.tl.v[2] * .35 + rs(), .4 + rnd() * .4, .8, q, .2); } } if (S.crazy && smoke > 1) for (const i of CAR.frontShare === 1 && C.spin > .2 ? [0, 1] : C.spin > .2 && pulls(true) ? [2, 3, 0, 1] : [2, 3]) { const w = C.wh[i]; if (w.contact && rnd() < dt * Math.min(24, smoke * 2.6)) { const q = C.sealed ? [.75, .75, .76] : T.def.dirt.map(v => v ** 2.1); emit(1, w.P[0], w.P[1] + .15, w.P[2], C.v[0] * .35 + rs(), .6 + rnd(), C.v[2] * .35 + rs(), .35 + rnd() * .45, .7 + rnd() * .5, q, C.sealed ? .14 : .22); } }   // smoke or dust from a slide
+  if (S.crazy && C.spin > .15 && !C.sealed) C.wh.forEach((w, i) => { if (!w.contact || !pulls(w.front) || w.wet > .05) return; const R = C.R; for (let n = dt * 70 * C.spin; n > 0; n--) { if (n < 1 && rnd() > n) break; const up = 1.2 + rnd() * 3.4, bk = 3 + rnd() * 6, sd = rs() * 1.6 + (w.left ? .5 : -.5), sh = .6 + rnd() * .6, d = T.def.dirt.map(v => v ** 2.1 * sh), bx = rs() * .24; emit(0, w.P[0] + R[0] * bx - R[2] * .3, w.P[1] + .08, w.P[2] + R[6] * bx - R[8] * .3, C.v[0] * .6 - R[2] * bk + R[0] * sd, up, C.v[2] * .6 - R[8] * bk + R[6] * sd, .035 + rnd() * rnd() * .10, .7 + rnd() * .5, d, 1); } });   // dirt thrown back by every wheel that spins
   const d = T.def.dirt.map(v => v ** 2.1), R = C.R;
   C.wh.forEach((w, i) => {
     if (!w.contact) return; const slip = Math.abs(w.slip), roll = Math.abs(w.om * C.r), loose = clamp(w.soft * 1.5 + (T.key === 'river' || T.key === 'beach' ? .25 : .18), .1, 1) * (1 - w.rock * .75), wet = w.wet > .03;
@@ -4881,7 +4886,7 @@ function hud() {
   if (CAR.road) ; else if (!CAR.part) $('kMts').style.setProperty('--m', C.crawl ? C.crawlSp : C.mtsMode);
   else if (CAR.hubs === 'auto') $('xfK').style.transform = `translateY(${(CAR.xfN ? ['2H', '4H', 'N', '4L'] : ['2H', '4H', '4L']).indexOf(X) * 44}px)`; else $('xfK').firstElementChild.style.transform = `rotate(${{ '2H': -52, '4H': 0, '4L': 52 }[X]}deg)`;
   { const n = CAR.levers.indexOf(C.lever), b = $('levers').children[n], k = $('knob'); if (b && k && !shifting) k.style.transform = `translate(${gateX(n)}px,${b.offsetTop + (b.offsetHeight - 36) / 2}px)`; }
-  setT('winTxt', w.on ? 'Hooked' : $('winch').hidden ? 'Open' : 'Close'); setT('camTxt', CAMS[view.mode]); setT('wipTxt', ['Off', 'On', 'Fast'][wip.on]); setT('coachTxt', S.coach ? 'On' : 'Off'); $('wipBtn').classList.toggle('on', wip.on > 0); $('coachBtn').classList.toggle('on', S.coach); $('winBtn').classList.toggle('on', w.on);
+  setT('winTxt', w.on ? 'Hooked' : $('winch').hidden ? 'Open' : 'Close'); setT('camTxt', CAMS[view.mode]); setT('wipTxt', ['Off', 'On', 'Fast'][wip.on]); setT('coachTxt', S.coach ? 'On' : 'Off'); if (S.crazy && CAR.part) { const on = fwdOn(); setT('fwdTxt', on ? 'Locked' : 'Off'); $('fwdBtn').classList.toggle('on', on); $('fwdBtn').setAttribute('aria-pressed', on); } $('wipBtn').classList.toggle('on', wip.on > 0); $('coachBtn').classList.toggle('on', S.coach); $('winBtn').classList.toggle('on', w.on);
   if (S.crazy) { const g = $('go').children, a = goMid ? 0 : goAt || inp.thr - (inp.rev || 0); $('go').classList.toggle('hb', !!inp.hb); g[0].style.transform = `scaleY(${clamp(a, 0, 1)})`; g[1].style.transform = `scaleY(${clamp(-a, 0, 1)})`; }
   document.querySelector('#accel i').style.transform = `scaleY(${inp.thr})`; document.querySelector('#brake i').style.transform = `scaleY(${inp.brk})`; const sb = $('steer'), half = (sb.clientWidth - (tiltOn() && tiltLive ? 34 : 52)) / 2; sb.firstElementChild.style.transform = `translateX(${inp.steer * half}px)`;
   // Wheel diagram, seen from above with the front at the top
@@ -4993,7 +4998,7 @@ click('bLockR', act.rearLock); click('bHdc', act.hdc); click('hDn', () => act.hd
   e.addEventListener('pointerup', q => { if (p && q.pointerId === p.id) { end(); say('tip', C.low ? 'Hold the dial and slide anticlockwise for H4.' : 'Push and turn: hold the dial and slide clockwise for L4.', 4); } }); e.addEventListener('pointercancel', end); e.addEventListener('click', q => { if (q.detail === 0) act.xfer(); }); }
 { let t0 = 0, tm; const e = $('bVsc'); e.addEventListener('pointerdown', () => { t0 = performance.now(); clearTimeout(tm); tm = setTimeout(() => { t0 = 0; act.vsc(true); }, 3000); }); e.addEventListener('pointerup', () => { clearTimeout(tm); if (t0) act.vsc(false); t0 = 0; }); e.addEventListener('pointercancel', () => { clearTimeout(tm); t0 = 0; }); e.addEventListener('click', q => { if (q.detail === 0) act.vsc(false); }); }
 click('camBtn', nextCam); click('wipBtn', () => { wip.on = (wip.on + 1) % 3; }); click('washBtn', () => { wip.wash = 2.6; }); click('winBtn', () => { const w = $('winch'); if (C.winch.on && !w.hidden) return; w.hidden = !w.hidden; if (!w.hidden) $('air').hidden = true; if (phone) $('console').hidden = true; }); click('wBlock', () => { if (C.winch.T > 500) return wrong('blk', 'Take the load off the rope before you rig the snatch block.', 3); C.winch.block = !C.winch.block; sound('click'); if (C.winch.block) say('good', 'Snatch block rigged. The winch now pulls twice as hard, at half the speed.'); });
-click('wOff', () => { if (C.winch.T > 2500) return wrong('unh', 'The rope is under load. Let some OUT before you unhook.', 3); C.winch.on = false; sound('clunk'); }); click('coachBtn', () => { S.coach = !S.coach; save(); $('coach').className = ''; coachT = 0; }); click('consoleBtn', () => { $('console').hidden = !$('console').hidden; if (phone) $('winch').hidden = $('air').hidden = true; });
+click('wOff', () => { if (C.winch.T > 2500) return wrong('unh', 'The rope is under load. Let some OUT before you unhook.', 3); C.winch.on = false; sound('clunk'); }); click('fwdBtn', () => { const on = !fwdOn(); S.fwd = { ...S.fwd, [S.model]: on }; save(); sound('clunk'); say('must', on ? '4WD on, front hubs locked. All four wheels pull and spin.' : '4WD off. Only the back wheels drive, so the tail slides out more.', 3); }); click('coachBtn', () => { S.coach = !S.coach; save(); $('coach').className = ''; coachT = 0; }); click('consoleBtn', () => { $('console').hidden = !$('console').hidden; if (phone) $('winch').hidden = $('air').hidden = true; });
 click('menuBtn', pause); click('tyreBtn', () => { $('air').hidden = !$('air').hidden; if (!$('air').hidden) { if (!C.winch.on) $('winch').hidden = true; else if (phone) $('winch').hidden = true; if (phone) $('console').hidden = true; } });
 click('airX', () => { $('air').hidden = true; }); click('airDown', () => act.psi(S.crazy ? null : AIRDOWN[T.key] || ROADPSI)); click('airUp', () => act.psi(ROADPSI)); $('airUp').textContent = `AIR UP to ${ROADPSI} for the road`; click('airLess', () => act.psi(C.psiWant - 2)); click('airMore', () => act.psi(C.psiWant + 2)); click('airFix', () => act.fixTyre());
 // In Crazy mode the panel would sit over the road, so it goes away by itself after the last press
@@ -5185,7 +5190,8 @@ click('updBtn', () => checkUpdate(true));
 // A Home Screen app can stay open for days, so look again whenever the menu comes back
 const recheck = () => { if (mode === 'menu' && !document.hidden && Date.now() - updAt > 3e5) checkUpdate(false); }; document.addEventListener('visibilitychange', recheck);
 async function begin(learn) {
-  initSound(); if (learn && S.crazy) { S.crazy = false; newCar(); } const tilt = startTilt(); if (learn) { S.parts = ['bush']; S.shape = 'loop'; $('joinOn').checked = false; S.level = 1; S.coach = true; save(); syncRows(); } loadTrack(true); resume(); $('winch').hidden = $('air').hidden = true; $('console').hidden = phone; layout(); lesson = learn ? 0 : -1; $('lesson').hidden = true;
+  initSound(); if (learn && S.crazy) { S.crazy = false; newCar(); } const tilt = startTilt(); if (learn) { S.parts = ['bush']; S.shape = 'loop'; $('joinOn').checked = false; S.level = 1; S.coach = true; save(); syncRows(); } loadTrack(true); resume(); $('winch').hidden = $('air').hidden = true; $('console').hidden = phone; layout(); lesson = learn ? 0 : -1; if (learn && CAR.part) { C.xf = C.xfWant = '2H'; C.hubLock = C.cdl = C.cdlWant = false; C.hubT = 0; }   // the lesson teaches 2H to 4H, so it starts in 2H
+  $('lesson').hidden = true;
   if (!learn) { C.engine = true; C.we = 72; if (S.crazy) say('tip', `Crazy mode. Thumb on green to go, on amber for the handbrake, on red to brake and then reverse. ${S.crazyTilt ? 'Tilt' : 'Left and right'} to steer.${easy() ? ' The car follows the track by itself until you steer.' : ''}`, 5); else say('tip', brief(T.def) + (C.tl ? ` You are towing ${(C.tl.kg / 1000).toFixed(1)} t, so leave more room to stop and swing wide.` : ''), 13); } centreTilt(); await tilt; centreTilt();
 }
 function recover() { if (blown || rebuild) return; stats.resets++; const z = stats.last < 0 ? 0 : T.gates[stats.last].z - 3, h = C.winch.heat, b = C.winch.burnt; enter(segAt(z)); resetCar(pathX(z) + lane(), z, true); near(); C.winch.heat = h; C.winch.burnt = b; if (!C.engine) { C.engine = true; C.we = 72; } C.lever = 'P'; if (C.xf === 'N') C.xf = C.xfWant = '2H'; view.snap = true; if (!S.crazy) say('tip', 'You are back at the last gate, in P. Hold the brake and select D.', 6); }
