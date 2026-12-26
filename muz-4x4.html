@@ -509,7 +509,7 @@
 
 <script type="module">
 import * as THREE from './vendor/three/three.module.min.js';
-const VERSION = '1.29.0';
+const VERSION = '1.30.0';
 
 /* ---------- The cars. Change these to match the real ones. ---------- */
 // Tyre sizes, in inches across. free: the biggest that fits with no lift. per: how much bigger each inch of lift allows. named: sizes the car really comes with
@@ -647,7 +647,7 @@ function takeSettings(n, o) {
 // Saved data that cannot be read is left alone and never overwritten.
 const store = { bad: false, read(k) { let t = null; try { t = localStorage.getItem(k); } catch (e) { return null; } if (!t) return null; try { return JSON.parse(t); } catch (e) { this.bad = true; locked[k] = 1; return null; } }, write(k, v) { if (locked[k]) return false; try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } }, locked = {};
 const SCENES_KEY = 'muz-4x4-scenes', MAX_PARTS = 6;
-const PARTS = ['bush', 'beach', 'rocks', 'mud', 'mountain', 'river', 'highway', 'street'];
+const PARTS = ['bush', 'beach', 'rocks', 'mud', 'mountain', 'river', 'highway', 'street', 'range'];
 const goodParts = a => Array.isArray(a) && a.length > 0 && a.length <= MAX_PARTS && a.every(k => PARTS.includes(k));
 { const o = store.read(KEY); if (o && typeof o === 'object') takeSettings(S, o); }
 // The car being driven: its data, its fit-out and the points the physics needs
@@ -706,19 +706,22 @@ const TERRAINS = {
   street:   { name: 'Street', chip: '#c9c3b8', dirt: [.45, .36, .28], sky: ['#4a8ccb', '#dfe9ea'], fog: '#d0dadb', mu: .70, loose: 'dirt', road: 4.0, limit: 50,
     brief: 'Suburban street, 50 km/h, with speed humps. Use H4 with the centre diff unlocked, and keep left.',
     part: 'Suburban street, 50 km/h, with speed humps. Use 2H, and keep left.' },
+  range:    { name: 'Winding road', chip: '#5f7d58', dirt: [.42, .33, .24], sky: ['#3f83c8', '#dfe9ea'], fog: '#c6d6d6', mu: .70, loose: 'dirt', road: 3.7, limit: 60,
+    brief: 'A narrow sealed road over a forest range: tight bends, a long climb and a long way down. 60 km/h, less on the signs in the bends. Use H4 with the centre diff unlocked, tyres at 40 psi, and keep left. Brake before a bend, not in it.',
+    part: 'A narrow sealed road over a forest range: tight bends, a long climb and a long way down. 60 km/h, less on the signs in the bends. Use 2H with tyres at 40 psi, and keep left. Brake before a bend, not in it.' },
   river:    { name: 'River', chip: '#7fb3b0', dirt: [.36, .28, .19], sky: ['#5a95c4', '#d9e4e0'], fog: '#c4d3cd', mu: .66, loose: 'mud',
     brief: 'Crossings with a current. Use L4 with the centre diff locked, and hold a steady walking pace to keep a small bow wave. Aim slightly upstream. The exits are slippery.',
     part: 'Crossings with a current. Use 4L in {2}, and hold a steady walking pace to keep a small bow wave. Aim slightly upstream. The exits are slippery.' },
 };
 // What to tell the driver of an ordinary front-drive car
-const ROADBRIEF = { Beach: 'Soft sand in a front-drive car. Air down to about 14 psi, turn TRAC off and never stop in the soft part. Expect to get bogged on harder levels.', Bush: 'Washouts and logs. You have about 15 cm of clearance, so go slowly and put a tyre on top of each hump.', Rocks: 'This track is meant for a real four-wheel drive. Small rocks scrape underneath, and big ones stop you.', Mud: 'Bog holes. Air down to about 18 psi, keep moving and stay in the shallow edges. There is no winch.', Mountain: 'A steep climb on two driven wheels. Air down to about 18 psi and take a steady run-up. Spinning wheels means back down and try again.', River: 'Water deeper than about 30 cm can float or drown this car. Take the shallow line at a walking pace.', Highway: 'Sealed road, 100 km/h. This is what the car is built for. Tyres at 40 psi, and keep left.', Street: 'Suburban street, 50 km/h, with speed humps. Slow down for them, and keep left.' };
+const ROADBRIEF = { Beach: 'Soft sand in a front-drive car. Air down to about 14 psi, turn TRAC off and never stop in the soft part. Expect to get bogged on harder levels.', Bush: 'Washouts and logs. You have about 15 cm of clearance, so go slowly and put a tyre on top of each hump.', Rocks: 'This track is meant for a real four-wheel drive. Small rocks scrape underneath, and big ones stop you.', Mud: 'Bog holes. Air down to about 18 psi, keep moving and stay in the shallow edges. There is no winch.', Mountain: 'A steep climb on two driven wheels. Air down to about 18 psi and take a steady run-up. Spinning wheels means back down and try again.', River: 'Water deeper than about 30 cm can float or drown this car. Take the shallow line at a walking pace.', Highway: 'Sealed road, 100 km/h. This is what the car is built for. Tyres at 40 psi, and keep left.', Street: 'Suburban street, 50 km/h, with speed humps. Slow down for them, and keep left.', 'Winding road': 'A narrow sealed road over a forest range, 60 km/h and less in the bends. Tyres at 40 psi, keep left, and brake before a bend, not in it.' };
 const brief = d => CAR.road && ROADBRIEF[d.name] ? ROADBRIEF[d.name] : !CAR.part ? d.brief : d.part.replace(/\{([12])\}/g, (CAR.hold ? 'S' : '') + '$1').replace('{down}', CAR.hdc ? 'Come down in S1 with HILL DESCENT on.' : 'Come down in 1 and add short squeezes of brake. Do not ride it.');
 // Tyre pressures: a sensible off-road setting for each terrain, and the road setting
 const AIRDOWN = { beach: 14, bush: 18, rocks: 18, mud: 18, mountain: 18, river: 18 }, ROADPSI = 40, MINPSI = 6, MAXPSI = 55;
 const LEVELS = ['Easy', 'Moderate', 'Hard', 'Very hard', 'Extreme'];
 const PAD = 32, TAIL = 72, FINE = 6.6, FS = .22;
 // Length of each part in metres, the spacing of its rows, and its gates.
-const partSpec = k => k === 'highway' ? { len: 1400, dz: 1.4, gates: [300, 600, 900, 1200, 1375] } : k === 'street' ? { len: 420, dz: .4, gates: [100, 200, 300, 400] } : { len: 250, dz: .25, gates: [48, 94, 140, 186, 230] };
+const partSpec = k => k === 'highway' ? { len: 1400, dz: 1.4, gates: [300, 600, 900, 1200, 1375] } : k === 'street' ? { len: 420, dz: .4, gates: [100, 200, 300, 400] } : k === 'range' ? { len: 1300, dz: .9, gates: [250, 500, 750, 1000, 1275] } : { len: 250, dz: .25, gates: [48, 94, 140, 186, 230] };
 const COLS = (() => { const a = []; for (let i = -30; i <= 30; i++) a.push(i * FS); let s = FS, u = FINE; const o = []; while (u < 88) { s *= 1.16; u += s; o.push(u); } return [...o.slice().reverse().map(v => -v), ...a, ...o]; })();
 const NC = COLS.length, NOUT = (NC - 61) / 2;
 
@@ -728,6 +731,19 @@ const T = { key: '', def: TERRAINS.bush, d: 0, segs: [], gates: [], pools: [], b
 // Row number (with fraction) for a distance along the track. Rows are closer together off road than on the highway.
 function rowAt(z) { const m = T.zmap; let i = m[clamp(Math.floor(z + PAD), 0, m.length - 1)]; while (i < NR - 2 && T.ZR[i + 1] <= z) i++; return i; }
 const pathX = z => { if (z > ZEND - 1) return pathX(z - LP) + DX; if (z < 1 - PAD) return pathX(z + LP) - DX; const i = rowAt(z); return lerp(T.PX[i], T.PX[i + 1], clamp((z - T.ZR[i]) / (T.ZR[i + 1] - T.ZR[i]), 0, 1)); };
+// The winding road crosses the ground at an angle, so its width measured straight across changes from place to place. 1 everywhere else.
+const wideAt = z => T.PW[rowAt(((z % LP) + LP) % LP)] || 1, curveAt = z => T.PK[rowAt(((z % LP) + LP) % LP)] || 0;
+const roadAt = z => (T.def.road || 0) * wideAt(z);
+// The winding road's line: bends of every size running into each other, tightest on the harder levels. This is the slope of the line across the ground.
+function weave(g, l, n, shape, d) {
+  const q = n * 2.3, f = shape === 'snake' ? 1.18 : 1, a = (1.02 + .24 * d) * (1 + .12 * Math.sin(l / 140 + q)) * (shape === 'snake' ? 1.06 : 1);
+  return a * Math.sin(f * (l / 33 + .9 * Math.sin(l / 95 + q) + .3 * Math.sin(l / 41 + 2 * q)) + q);
+}
+// The winding road's hill: which side goes up (from 1 for the left to -1 for the right), and the height of the road
+const hillSide = (g, l) => clamp(1.9 * Math.sin(l / 118 + 1.1 + g.i0 * .01), -1, 1) * sstep(8, 60, l) * (1 - sstep(g.len - 70, g.len - 12, l));
+const rangeUp = (g, l, d) => (44 + 16 * d) * sstep(30, g.len * .52, l) * (1 - sstep(g.len * .56, g.len - 40, l)) + (1.7 * Math.sin(l / 31) + 2.2 * Math.sin(l / 73 + 1)) * sstep(20, 80, l) * (1 - sstep(g.len - 90, g.len - 25, l));
+// How far a spot is from the middle of the track, in a straight line
+const offTrack = (x, z) => { let m = 1e9; for (let k = -24; k <= 24; k += 2) { const e = x - pathX(z + k); m = Math.min(m, e * e + k * k); } return Math.sqrt(m); };
 const segAt = z => { for (const g of T.segs) if (z < g.z0 + g.len) return g; return T.segs[T.segs.length - 1]; };
 const bkey = (i, j) => (i + 3000) * 10000 + j + 100;
 
@@ -771,16 +787,20 @@ function buildScene(parts, level, shape, clear) {
   { const k = partsList[partsList.length - 1], p = partSpec(k), n = Math.round(p.len / p.dz); for (let i = 0; i < n; i++) { const z = i * p.len / n - p.len; if (z > -PAD - 1.5) Zs.push(z); } } IA = Zs.length;
   let z0 = 0; for (const key of partsList) { const p = partSpec(key), n = Math.round(p.len / p.dz), g = { key, def: TERRAINS[key], z0, len: p.len, i0: Zs.length }; for (let i = 0; i < n; i++) Zs.push(z0 + i * p.len / n); g.i1 = Zs.length; for (const q of p.gates) T.gates.push({ z: z0 + q, half: g.def.road ? 5.4 : 3.6, seg: g }); T.segs.push(g); z0 += p.len; }
   IB = Zs.length; for (let i = IA; Zs[i] < TAIL; i++) Zs.push(z0 + Zs[i]); NR = Zs.length; ZEND = Zs[NR - 1];
-  T.ZR = Float32Array.from(Zs); T.PX = new Float32Array(NR); for (const k of ['H', 'H0', 'soft', 'rock']) T[k] = new Float32Array(NC * NR);
+  T.ZR = Float32Array.from(Zs); T.PX = new Float32Array(NR); T.PW = new Float32Array(NR).fill(1); T.PK = new Float32Array(NR); for (const k of ['H', 'H0', 'soft', 'rock']) T[k] = new Float32Array(NC * NR);
   T.zmap = new Int32Array(Math.ceil(ZEND + PAD) + 1); for (let m = 0, i = 0; m < T.zmap.length; m++) { while (i < NR - 2 && T.ZR[i + 1] <= m - PAD) i++; T.zmap[m] = i; }
   // The track's line: each part has its own bends, straightening where parts meet
-  let x = 0; const turns = (g, l) => { const n = T.segs.indexOf(g), q = n * 1.9, r = g.key === 'highway' ? 105 : g.key === 'street' ? 34 : 25;
+  let x = 0; const turns = (g, l) => { if (g.key === 'range') return weave(g, l, T.segs.indexOf(g), shape, d); const n = T.segs.indexOf(g), q = n * 1.9, r = g.key === 'highway' ? 105 : g.key === 'street' ? 34 : 25;
     return shape === 'snake' ? (g.key === 'highway' ? .34 : .75) * Math.sin((l - 6) / r + .8 * Math.sin(l / r / 5 + q)) * (n % 2 ? -1 : 1) : g.key === 'highway' ? .24 * Math.sin(l / 88 + q) : g.key === 'street' ? .3 * Math.sin(l / 30 + q) : .36 * Math.sin(l / 23 + q) + .22 * Math.sin(l / 12.5 + 2 * q); };   // the slope of the line across the ground
   for (let i = IA; i <= IB; i++) {
     const z = Zs[i], g = segAt(z), l = z - g.z0, e = sstep(6, 45, l) * (1 - sstep(g.len - 30, g.len, l)), amp = { beach: 7, bush: 9, rocks: 7.5, mud: 7, mountain: 7.5, river: 7 }[g.key];
-    T.PX[i] = x; const s = shape !== 'loop' ? turns(g, l) : g.key === 'highway' ? (.08 + .10 * d) * Math.sin(l / (110 - 25 * d)) : g.key === 'street' ? (.12 + .22 * d) * Math.sin(l / 26) : amp * (Math.cos(l / 31) / 31 + .5 * Math.cos(l / 17 + 2) / 17); if (i < IB) x += s * e * (Zs[i + 1] - z);
+    T.PX[i] = x; const s = shape !== 'loop' || g.key === 'range' ? turns(g, l) : g.key === 'highway' ? (.08 + .10 * d) * Math.sin(l / (110 - 25 * d)) : g.key === 'street' ? (.12 + .22 * d) * Math.sin(l / 26) : amp * (Math.cos(l / 31) / 31 + .5 * Math.cos(l / 17 + 2) / 17); if (i < IB) x += s * e * (Zs[i + 1] - z);
   }
   DX = x; for (let i = 0; i < IA; i++) T.PX[i] = T.PX[IB - IA + i] - DX; for (let i = IB; i < NR; i++) T.PX[i] = T.PX[IA + i - IB] + DX;
+  // On the winding road, how much wider the road is measured straight across than square to it, and how sharply it bends (one over the radius, more than 0 to the left)
+  for (const g of T.segs) if (g.key === 'range') { const sl = i => (T.PX[i + 1] - T.PX[i - 1]) / (Zs[i + 1] - Zs[i - 1]); for (let i = Math.max(2, g.i0); i <= g.i1; i++) { const s = sl(i), k = (sl(i + 1) - sl(i - 1)) / (Zs[i + 1] - Zs[i - 1]); T.PW[i] = Math.hypot(1, s); T.PK[i] = clamp(k / (1 + s * s) ** 1.5, -.08, .08); } }
+  for (let i = 0; i < NR; i++) if (i < IA || i >= IB) { const q = twinRow(i); T.PW[i] = T.PW[q]; T.PK[i] = T.PK[q]; }
+  for (const q of T.gates) if (q.seg.key === 'range') q.half = 4.9 * wideAt(q.z);
   let base = 0; T.segs.forEach((g, n) => { base = buildPart(g, d, rng(1000 * (n + 1) + level + g.key.length * 77), base, solo, clear); });
   joinEnds(base);
   T.H0.set(T.H); enter(T.segs[0]);
@@ -818,7 +838,7 @@ function buildPart(g, d, R, base, solo, clear) {
   if (key === 'street') for (const z of [75, 165, 255, 345]) humps.push(z);
   // Mountain profile: height along the track, built once from its slope.
   const prof = new Float32Array(NR); let acc = 0;
-  for (let i = g.i0; i <= g.i1; i++) { const z = ZR[i] - g.z0; if (key === 'mountain') acc += .25 * (rise * (sstep(28, 46, z) - sstep(98, 112, z)) * (.82 + .22 * Math.sin(z / 5.5)) - rise * 1.04 * (sstep(152, 166, z) - sstep(208, 222, z))); prof[i] = acc; }
+  for (let i = g.i0; i <= g.i1; i++) { const z = ZR[i] - g.z0; if (key === 'range') acc = rangeUp(g, z, d); if (key === 'mountain') acc += .25 * (rise * (sstep(28, 46, z) - sstep(98, 112, z)) * (.82 + .22 * Math.sin(z / 5.5)) - rise * 1.04 * (sstep(152, 166, z) - sstep(208, 222, z))); prof[i] = acc; }
 
   for (let i = g.i0; i <= g.i1; i++) {
     const z = ZR[i] - g.z0, wz = ZR[i], env = key === 'highway' ? sstep(10, 130, z) * (1 - sstep(L - 150, L - 20, z)) : key === 'street' ? sstep(10, 50, z) * (1 - sstep(L - 60, L - 20, z)) : sstep(12, 26, z) * (1 - sstep(L - 30, L - 22, z)), px = T.PX[i], edge = solo ? 1 : sstep(0, 14, z) * (1 - sstep(L - 14, L, z));
@@ -850,6 +870,12 @@ function buildPart(g, d, R, base, solo, clear) {
         for (const c of chans) { const zz = c[0] + 3 * Math.sin(u / 14) * off, e = Math.abs(z - zz), m = 1 - sstep(c[2] * .55, c[2] * .55 + 5.4 - 1.6 * d, e);
           h = lerp(h, -.55 - c[1] - .35 * sstep(5, 12, u) + noise(x / 1.1, wz / 1.1) * (.05 + .07 * d), m); rock = Math.max(rock, .35 * sstep(.7, 1, m));
           const bank = m > .02 && m < .75 && z > zz ? 1 : 0; soft = Math.max(soft, bank * (.35 + .4 * d)); }
+      } else if (key === 'range') {
+        // Banked into the bends, a gravel edge, then a cutting on the high side with a drain at its foot, and a long fall on the low side
+        const w = g.def.road, W = w * T.PW[i], t = (a - W) / T.PW[i], sd = hillSide(g, z), up = u * sd > 0, k = Math.abs(sd), bank = clamp(T.PK[i] * 1.7, -.06, .06), out = sstep(1.2, 10, t);
+        h = prof[i] - clamp(u, -W * 1.3, W * 1.3) * bank / T.PW[i] * (1 - sstep(2, 12, t)) + out * fbm(x / 17, wz / 17) * 1.5;
+        if (up) h += k * (1.9 * sstep(.9, 2.9, t) + 12 * sstep(2, 32, t) + .10 * Math.max(0, t - 32)) - .28 * Math.exp(-(((t - .75) / .5) ** 2)); else h -= k * (.35 * sstep(.8, 2.4, t) + 14 * sstep(1.4, 32, t) + .14 * Math.max(0, t - 32));
+        h += (1 - k) * out * 1.2; rock = t < .1 ? 1 : up ? .9 * k * sstep(.9, 1.6, t) * (1 - sstep(2.6, 4.6, t + noise(x / 2.2, wz / 2.2))) : 0; soft = t < .3 ? 0 : t < 1.6 ? .05 : .16;
       } else if (g.def.road) {
         const w = g.def.road, hill = key === 'highway' ? (1.2 + 2 * d) * Math.sin(z / 62) + 1.5 * Math.sin(z / 131) : .5 * Math.sin(z / 48), o = sstep(w + 1.2, w + 14, a);
         h = hill * env + o * (fbm(x / 24, wz / 24) * (key === 'highway' ? 2.6 : .5)) - (key === 'highway' ? .22 * Math.exp(-(((a - w - 2.4) / 1.2) ** 2)) : 0);
@@ -870,11 +896,12 @@ function buildPart(g, d, R, base, solo, clear) {
   const boulder = (u, zl, r, top) => { const z = g.z0 + zl, x = pathX(z) + u, y0 = soil(x, z), ry = r * (.62 + .25 * R()); T.boulders.push({ x, z, r, ry, seg: g, y: y0 + top - ry, rot: R() * 6.3, v: R() * 3 | 0, shade: .8 + .35 * R() }); };
   const nb = clear ? 0 : { rocks: 70 + 190 * d, river: 30 + 70 * d, mountain: 16 + 50 * d }[key] || 0;
   for (let n = 0; n < nb; n++) { let z = 20 + R() * 198; if (key === 'river') { const c = chans[n % 3]; z = c[0] + (R() - .5) * c[2] * 1.4; } const r = .22 + R() * (.25 + .4 * d); boulder((R() - .5) * 8, z, r, Math.min(r * .8, (.05 + .06 * R()) + d * (.06 + .2 * R()) * (key === 'rocks' ? 1 : .6))); }
-  for (let n = 0; n < ({ rocks: 130, mountain: 90, river: 60, bush: 26, beach: 10, mud: 8, highway: 40 }[key] || 0); n++) { const r = .4 + R() * R() * 2.2, u = ((clear ? 8 : 6) + r + R() * 34) * (R() < .5 ? -1 : 1); boulder(u * (key === 'highway' ? 1.8 : 1), 4 + R() * (L - 8), r, r * (.4 + .5 * R())); }
+  for (let n = 0; n < ({ rocks: 130, mountain: 90, river: 60, bush: 26, beach: 10, mud: 8, highway: 40, range: 150 }[key] || 0); n++) { const r = .4 + R() * R() * 2.2, u = ((clear ? 8 : 6) + r + R() * 34) * (R() < .5 ? -1 : 1); boulder(u * (key === 'highway' ? 1.8 : 1), 4 + R() * (L - 8), r, r * (.4 + .5 * R())); }
+  if (key === 'range') T.boulders = T.boulders.filter(b => b.seg !== g || offTrack(b.x, b.z) > g.def.road + 2.2 + b.r);
   // Things to steer around. Each one blocks the middle and one side, and leaves the other side clear.
-  const blockAt = { bush: [38, 80, 104, 152, 196], beach: [34, 58, 86, 116, 150, 194], rocks: [44, 70, 98, 120, 148, 190], mud: [56, 97, 138, 182], mountain: [34, 56, 80, 164, 200], river: [32, 50, 98, 150, 202], highway: [380, 680, 980, 1230], street: [58, 140, 205, 290, 350] }[key];
+  const blockAt = { bush: [38, 80, 104, 152, 196], beach: [34, 58, 86, 116, 150, 194], rocks: [44, 70, 98, 120, 148, 190], mud: [56, 97, 138, 182], mountain: [34, 56, 80, 164, 200], river: [32, 50, 98, 150, 202], highway: [380, 680, 980, 1230], street: [58, 140, 205, 290, 350], range: d < .4 ? [] : d < .9 ? [430, 905] : [215, 430, 690, 905, 1130] }[key];
   if (blockAt && !clear) blockAt.forEach((zl, n) => {
-    if (!g.def.road && d < .3 && n % 2) return; const s = g.def.road ? 1 : n % 2 ? -1 : 1, kind = { highway: 'works', street: 'parked', bush: 'log', mud: 'log', beach: n % 2 ? 'rock' : 'log' }[key] || 'rock', z = g.z0 + zl, y = u => soil(pathX(z) + u, z);
+    if (!g.def.road && d < .3 && n % 2) return; const s = g.def.road ? 1 : n % 2 ? -1 : 1, kind = { highway: 'works', street: 'parked', range: 'log', bush: 'log', mud: 'log', beach: n % 2 ? 'rock' : 'log' }[key] || 'rock', z = g.z0 + zl, y = u => soil(pathX(z) + u, z);
     const ob = { z, s, kind, seg: g, im: [] }; T.obs.push(ob);
     if (kind === 'rock') { boulder(s * .95, zl, 1.0 + .15 * R(), .80 + .25 * d); boulder(s * 2.5, zl + .5, .95 + .3 * R(), .75 + .5 * R()); boulder(s * 3.7, zl - .4, .6 + .3 * R(), .5); }
     else if (kind === 'log') T.logs.push({ z, x: pathX(z) + s * 2.0, r: .36 + .06 * d, len: 4.6, seg: g });
@@ -887,8 +914,10 @@ function buildPart(g, d, R, base, solo, clear) {
   const tree = (u, zl, r) => { const z = g.z0 + zl, x = pathX(z) + u; if (wet(x, z)) return; T.trees.push({ x, z, seg: g, y: soil(x, z), r, s: r / .24 * (.85 + .3 * R()), rot: R() * 6.3, v: R() * 3 | 0 }); };
   // Trees close enough to the track to winch from, then the scenery behind them.
   if (!g.def.road) for (let z = 14, s = 1; z < L; z += 8 + R() * 3, s = -s) { const sd = key === 'beach' || (key === 'mountain' && z > 60 && z < 150 && R() < .6) ? -1 : s; tree(sd * ((clear ? 7.5 : 4.6) + R() * 2.4), z, R() < .2 ? .11 : .2 + R() * .12); }
-  const nt = { beach: 60, bush: 330, rocks: 40, mud: 210, mountain: 190, river: 230, highway: 420, street: 46 }[key];
+  const nt = { beach: 60, bush: 330, rocks: 40, mud: 210, mountain: 190, river: 230, highway: 420, street: 46, range: 0 }[key];
   for (let n = 0; n < nt; n++) { const u = ((clear ? 9 : 7.5) + R() * R() * 60) * (key === 'beach' ? -1 : R() < .5 ? -1 : 1); tree(g.def.road ? u + Math.sign(u) * (key === 'street' ? 22 : 4) : u, 2 + R() * (L - 4), .14 + R() * .2); }
+  // Tall forest right up to the winding road, thinner on the low side at the top so that you can see out
+  if (key === 'range') for (let n = 0; n < 2300; n++) { const s = R() < .5 ? -1 : 1, z = 2 + R() * (L - 4), W = g.def.road * wideAt(g.z0 + z), u = s * (W + 1.5 + R() ** 1.9 * 44), r = .15 + R() * R() * .34, k = hillSide(g, z), top = sstep(L * .40, L * .48, z) * (1 - sstep(L * .60, L * .68, z)); if (R() < top * .8 && s * k < -.4) continue; if (offTrack(pathX(g.z0 + z) + u, g.z0 + z) > g.def.road + (clear ? 3.8 : s * k > .3 ? 3.3 : 2.5) + r) tree(u, z, r); }
   if (key === 'street') for (let z = 26; z < L - 20; z += 27) for (const s of [-1, 1]) T.props.push({ seg: g, z: g.z0 + z + R() * 4, u: s * (15.5 + R() * 2), s, w: 10 + R() * 4, d: 8 + R() * 2, c: R(), kind: 'house' });
   if (key === 'street') for (let z = 16, s = 1; z < L; z += 24, s = -s) tree(s * 5.9, z, .16 + R() * .05);
   return base + prof[g.i1];
@@ -1194,7 +1223,7 @@ function step(dt) {
 }
 
 /* ---------- Arcade Easy mode: no gears, a silly amount of power, and grip to match. Down brakes, then reverses ---------- */
-const CRAZY = { highway: 105, street: 72 };
+const CRAZY = { highway: 105, street: 72, range: 62 };
 // Sliding sideways fast, the leading tyres can dig in, hit a bank or a rut, or grip again on the road, and tip the car over them. Tall narrow cars go first.
 function slideOver(dt, vs, s, trip, grab) {
   if (CAR.bike) return; if ((C.tripT = (C.tripT || 0) - dt) > 0) return; const d = Math.sign(vs), e = CAR.track / 2 + .25, x = C.p[0] + s[0] * d * e, z = C.p[2] + s[1] * d * e, bank = height(x, z) - height(C.p[0], C.p[2]), tall = Math.min(1.4, (CAR.cg[1] + FIT.lift * .0254) * 2 / CAR.track), over = Math.abs(vs) - trip;
@@ -1220,15 +1249,17 @@ function crazyStep(dt) {
   C.engine = true; C.lever = 'N'; C.dead = ''; C.intake = 0; C.bat = 100; C.pb = false; C.load = Math.max(boost, back * .5); { const to = C.psiWant = myPsi ?? bestPsi(), d = to - C.psi, st = 14 * dt; C.airing = Math.abs(d) > .01 ? Math.sign(d) : 0; C.psi = Math.abs(d) <= st || myPsi === null ? to : C.psi + Math.sign(d) * st; } C.wh.forEach((q, i) => { q.flat = DMG.tyres[i] === 3 ? 3 : 0; q.bead = 0; q.tT = Math.min(q.tT, 60); }); C.ect = Math.min(C.ect, 95);
   const g = Math.min(4, Math.floor(Math.abs(vf) / top * 5)), k = Math.abs(vf) / top * 5 - g; C.we = lerp(C.we, CAR.ev ? Math.abs(vf) * 16 + 20 : (110 + 330 * clamp(k, 0, 1) * (.35 + .65 * C.load) + 40 * C.load) * (CAR.revs || 1), 1 - Math.exp(-dt * 9));
   // Hard on the accelerator from slow, the wheels spin: less push, hardly any sideways grip, and the tail slides down any slope across the car
-  const ez = easy(), sp = Math.hypot(vf, vs), sealed = T.def.road && Math.abs(C.p[0] - pathX(C.p[2])) < T.def.road + 1, slide = hb && on > .2 && sp > 2.5, tilt = (height(C.p[0] + s[0], C.p[2] + s[1]) - height(C.p[0] - s[0], C.p[2] - s[1])) / 2;
+  const ez = easy(), sp = Math.hypot(vf, vs), sealed = T.def.road && Math.abs(C.p[0] - pathX(C.p[2])) < roadAt(C.p[2]) + 1, slide = hb && on > .2 && sp > 2.5, tilt = (height(C.p[0] + s[0], C.p[2] + s[1]) - height(C.p[0] - s[0], C.p[2] - s[1])) / 2;
   const spin = boost > .5 && on > .2 && vf > -3 ? clamp((boost - .5) / .4, 0, 1) * clamp(1.25 - vf / ((sealed ? 15 : 19) * (.5 + .5 * power) * (.6 + .4 / grips)), 0, 1) * (ez ? .45 : 1) : 0; if (C.spin < .05) { C.kick = (Math.random() < .5 ? -1 : 1) * (.5 + .5 * Math.random()); C.kickT = 0; } C.kickT += dt; C.spin = lerp(C.spin, spin, 1 - Math.exp(-dt * (spin > C.spin ? 9 : 3.5)));
   const loose = C.spin, rear = CAR.frontShare === 1 ? .4 : fwdOn() ? .6 : 1; C.slick = slide ? .25 : 1 - .7 * loose; if (loose > .05) C.wh.forEach(q => { if (q.contact && pulls(q.front)) q.ang += loose * 34 * dt; });
   const swing = rear * (1 - sstep(.45, .9, Math.abs(C.beta || 0))) * (clamp(tilt * 4, -1, 1) + C.kick * .8 * Math.cos(C.kickT * 2.4));   // which way the nose swings
   const tow = C.tl && !C.tl.free ? 1 + C.tl.kg / CAR.mass : 1;   // in Arcade Easy mode the trailer's weight doesn't cost speed
-  let a = 0; if (boost) a += tow * (1 - (fwdOn() ? .3 : .45) * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
+  let a = 0; if (boost) a += tow * (1 - (fwdOn() ? .3 : .45) * loose) * (.5 + .5 * grips) * boost * (9 + 14 * weak) * power * clamp(1 - (vf / (top * (.12 + .88 * boost))) ** 2, 0, 1) * (vf < 0 ? 1.6 : 1); if (back) a -= vf > .5 ? 24 * (.25 + .75 * back) : 11 * (.4 + .6 * back) * clamp(1 + vf / (16 * back), 0, 1); a -= vf * .06; { const want = boost ? top * (.12 + .88 * boost) : 0; if (!back && !hb && Math.abs(vf) > want) a -= Math.sign(vf) * Math.min(3, (Math.abs(vf) - want) * .3); } if (ez) { const bend = Math.max(8, Math.sqrt(9 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * 1.3)))); if (vf > bend) a = Math.min(a, (bend - vf) * 2.5); }
+  // On the winding road the rider rolls off for a bend he could never get round, except on Flat out. Getting round it is still up to the steering
+  else if (CAR.bike && T.key === 'range' && S.wild < 3 && !C.bk.off) { const bend = Math.max(11, Math.sqrt(16 / Math.max(1e-4, botBend(C.p[2], 6 + Math.abs(vf) * .9)))); if (vf > bend) a = Math.min(a, Math.max(-11, (bend - vf) * 2)); } if (hb) a = slide ? 0 : -Math.sign(vf) * Math.min(12, Math.abs(vf) / dt); a *= .25 + .75 * on;
   const dz = Math.min(1, C.daze = Math.max(0, (C.daze || 0) - dt)), roll = S.damage && lesson < 0, over = R[4] < .35; if (over && roll) a = 0;
   // Sideways grip: sealed road holds best, dirt lets the car drift, and sand and mud let it slide
-  const soft = (C.wh[0].soft + C.wh[1].soft + C.wh[2].soft + C.wh[3].soft) / 4, wet = C.wh.some(q => q.wet > .05) ? .7 : 0, road = sealed, bite = Math.min(9, (road ? 4.4 : 3.3 - 2.4 * Math.min(soft, .7) - (T.key === 'mud' ? .7 : wet)) * hold) * (1 - .3 * Math.abs(inp.steer)) * grips * (slide ? .06 : 1 - .78 * loose), was = C.bite || bite; C.bite = lerp(was, bite, 1 - Math.exp(-dt * 5)); C.skid = on > .4 ? Math.abs(vs) : 0; C.sealed = road; if (C.skid > trip * (hb ? 2 : 1) && dz < .1 && !over) slideOver(dt, vs, s, trip, bite - was);
+  const soft = (C.wh[0].soft + C.wh[1].soft + C.wh[2].soft + C.wh[3].soft) / 4, wet = C.wh.some(q => q.wet > .05) ? .7 : 0, road = sealed, bite = Math.min(9, (road ? T.key === 'range' ? 7 : 4.4 : 3.3 - 2.4 * Math.min(soft, .7) - (T.key === 'mud' ? .7 : wet)) * hold) * (1 - .3 * Math.abs(inp.steer)) * grips * (slide ? .06 : 1 - .78 * loose), was = C.bite || bite; C.bite = lerp(was, bite, 1 - Math.exp(-dt * 5)); C.skid = on > .4 ? Math.abs(vs) : 0; C.sealed = road; if (C.skid > trip * (hb ? 2 : 1) && dz < .1 && !over) slideOver(dt, vs, s, trip, bite - was);
   const grip = 1 - Math.exp(-dt * bite * on * (1 - .85 * dz)); v[0] += f[0] * a * dt - s[0] * vs * grip; v[2] += f[1] * a * dt - s[1] * vs * grip;
   // Locked wheels drag straight back along the slide, whichever way the car points, so it goes a long way and can end up side on
   if (slide) { const k = Math.min(1, (road ? 5.4 : 3.6 + 3 * Math.min(soft, .7)) * (.6 + .4 * grips) * (ez ? 1.4 : 1) * on * dt / sp); v[0] -= v[0] * k; v[2] -= v[2] * k; }
@@ -1237,12 +1268,12 @@ function crazyStep(dt) {
   // Turning, quick when slow and wide when fast
   // Easy: the car slows itself for bends, above, and follows the track in the lane it is in whenever the driver isn't steering.
   // Steering that would take it off the edge or turn it across the track fades out, so it always comes back
-  let turn = -inp.steer * (ez ? Math.min(1.5, 20 / Math.max(6, Math.abs(vf))) : Math.min(2.1, 30 / Math.max(6, Math.abs(vf)))) * (slide ? clamp(sp / 5, 0, 1) * (vf < -2 ? -1 : 1) * 1.7 : clamp(vf / 4, -1, 1)); const rim = T.def.road ? T.def.road + 1.5 : 4.2;
+  let turn = -inp.steer * (ez ? Math.min(1.5, 20 / Math.max(6, Math.abs(vf))) : Math.min(2.1, 30 / Math.max(6, Math.abs(vf)))) * (slide ? clamp(sp / 5, 0, 1) * (vf < -2 ? -1 : 1) * 1.7 : clamp(vf / 4, -1, 1)); const rim = T.def.road ? roadAt(C.p[2]) + (T.key === 'range' ? .6 : 1.5) : 4.2;
   if (slide && turn * C.beta < 0) turn *= 1 - sstep(ez ? .3 : 1.0, ez ? .7 : 1.5, Math.abs(C.beta));   // side on is far enough: it slides from there and doesn't spin round and round
   if (loose > .05) turn += loose * on * swing * 1.1;
   for (const i of bare) turn += (C.wh[i].left ? .10 : -.10) * clamp(vf / 10, -1, 1);
   if (ez && !hb && (vf > .5 || boost)) {
-    const u = C.p[0] - pathX(C.p[2]), wide = T.def.road ? T.def.road * .7 : 2.2, far = 6 + Math.max(0, vf) * .6, to = Math.atan2(pathX(C.p[2] + far) + clamp(u, -wide, wide) - C.p[0], far) - Math.atan2(fx, fz), e = Math.atan2(Math.sin(to), Math.cos(to)), st = -inp.steer;
+    const u = C.p[0] - pathX(C.p[2]), wide = T.def.road ? T.def.road * .7 : 2.2, far = (6 + Math.max(0, vf) * .6) / wideAt(C.p[2]) ** 1.6, to = Math.atan2(pathX(C.p[2] + far) + clamp(u, -wide, wide) - C.p[0], far) - Math.atan2(fx, fz), e = Math.atan2(Math.sin(to), Math.cos(to)), st = -inp.steer;
     const fade = Math.max(st * u > 0 ? sstep(rim - 1, rim + 1.5, Math.abs(u)) : 0, st * e < 0 ? sstep(.45, 1, Math.abs(e)) : 0);
     turn = turn * (1 - fade) + clamp(e * 2.6, -1.3, 1.3) * (1 - Math.abs(inp.steer) * (1 - fade)) * clamp((vf + 3 * boost) / 4, 0, 1);
   }
@@ -1573,7 +1604,7 @@ const farMats = [0, 1, 2].map(v => {
 });
 // The shade that trees, rocks and plants throw, painted into one picture for each terrain. Close to the car the real shadows take over.
 function shadeTex(sg, far) {
-  const Wd = 96, len = sg.len + 40, px = 512 / Wd, H = Math.min(2048, Math.ceil(len * px)), pz = H / len, sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y, R = rng(sg.i0 + 5);
+  const Wd = 96, len = sg.len + 40, px = 512 / Wd, H = Math.min(sg.key === 'range' ? 4096 : 2048, Math.ceil(len * px)), pz = H / len, sx = -SUN.x / SUN.y, sz = -SUN.z / SUN.y, R = rng(sg.i0 + 5);
   const t = canvasTex(512, H, g => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, 512, H); const X = (x, z) => (x - pathX(z) + Wd / 2) * px, Z = z => (z - sg.z0 + 20) * pz, dot = (x, z, r, a) => { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(X(x, z), Z(z), r * px, r * pz, 0, 0, 7); g.fill(); };
     const cas = sg.key === 'beach'; for (const e of T.trees) { if (e.seg !== sg) continue; const w = e.r / .24 * .5 + .5, h = e.s * .45 + .6, c = Math.cos(e.rot), s = Math.sin(e.rot); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = Math.max(1, e.r * 1.8 * px); g.beginPath(); g.moveTo(X(e.x, e.z), Z(e.z)); g.lineTo(X(e.x + sx * 5 * h, e.z + sz * 5 * h), Z(e.z + sz * 5 * h)); g.stroke(); for (const p of (cas ? cTips : tips)[e.v]) for (let i = 0; i < 9; i++) { const x = p[0] * w, z = p[2] * w, y = p[1] * h; dot(e.x + c * x + s * z + sx * y + (R() - .5) * 2 * p[3], e.z - s * x + c * z + sz * y + (R() - .5) * 2 * p[3], .22 + R() * .3, .30); } dot(e.x, e.z, e.r * 2.6, .4); }
@@ -1587,7 +1618,7 @@ const carShade = 'vec2 cq=wp3.xz-carAt.xy;float cs=sin(carAt.z),cc=cos(carAt.z);
 rockMat.map = photo('rock'); rockMat.normalMap = photo('rock', true); rockMat.normalScale.set(1.6, 1.6); rockMat.color.setRGB(2.5, 2.9, 3.5);
 const PAL = {   // ground, second tone, rock
   beach: ['#e3cb98', '#cdb27c', '#a5927a'], bush: ['#b07c4d', '#8d7446', '#9b8d7b'], rocks: ['#c07850', '#a86440', '#b9795a'],
-  mud: ['#74583a', '#5f6b3a', '#80776a'], mountain: ['#a4835d', '#7f8554', '#98948b'], river: ['#8c7454', '#697c43', '#98978c'], highway: ['#a08a5e', '#8d8a52', '#8d8a80'], street: ['#6d8a45', '#7d9350', '#b9b5aa'],
+  mud: ['#74583a', '#5f6b3a', '#80776a'], mountain: ['#a4835d', '#7f8554', '#98948b'], river: ['#8c7454', '#697c43', '#98978c'], highway: ['#a08a5e', '#8d8a52', '#8d8a80'], street: ['#6d8a45', '#7d9350', '#b9b5aa'], range: ['#7d6a4a', '#5f7340', '#8f8778'],
 };
 let envRT = null;
 function drawWorld() {
@@ -1595,7 +1626,7 @@ function drawWorld() {
   for (const top of [world, ridges]) { top.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); /* shared shapes are sent to the graphics chip again when next drawn */ if (o.geometry && o.userData.own) { if (o.material.map && o.material.map !== barkTex && !Object.values(photos).includes(o.material.map)) o.material.map.dispose(); if (o.userData.shade) o.userData.shade.dispose(); if (o.userData.far) o.userData.far.dispose(); if (o.material !== logMat) o.material.dispose(); } }); top.clear(); } waterMats = []; gateMeshes.length = 0;
   const def = T.def, key = T.key, grey = key === 'mud' ? 1 : 0;
   skyU.top.value.set(def.sky[0]); skyU.low.value.set(def.sky[1]); skyU.grey.value = grey;
-  scene.fog = new THREE.Fog(def.fog, 60, key === 'mountain' || key === 'beach' ? 420 : 260); sun.intensity = grey ? 2.0 : 3.5; hemi.intensity = grey ? 1.1 : .62; hemi.groundColor.set(PAL[key][0]).multiplyScalar(.75);
+  scene.fog = new THREE.Fog(def.fog, 60, key === 'mountain' || key === 'beach' || key === 'range' ? 420 : 260); sun.intensity = grey ? 2.0 : 3.5; hemi.intensity = grey ? 1.1 : .62; hemi.groundColor.set(PAL[key][0]).multiplyScalar(.75);
   const es = new THREE.Scene(), sk = sky.clone(); es.add(sk); const under = new THREE.Mesh(new THREE.CircleGeometry(700, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(PAL[key][0]).lerp(new THREE.Color('#8d8f8c'), .45).multiplyScalar(.8) })); under.rotation.x = -Math.PI / 2; under.position.y = -6; es.add(under);
   if (key !== 'beach' && key !== 'rocks') { const tl = new THREE.Mesh(new THREE.CylinderGeometry(60, 60, 34, 48, 1, true), new THREE.MeshBasicMaterial({ map: lineTex, transparent: true, side: THREE.BackSide, color: key === 'street' ? '#8d9a86' : '#76805f' })); tl.position.y = key === 'highway' || key === 'street' ? 4 : 10; es.add(tl); }
   if (envRT) envRT.dispose(); envRT = pmrem.fromScene(es, 0, 1, 1000); scene.environment = envRT.texture; es.traverse(o => { if (o.geometry && o !== sk) o.geometry.dispose(); if (o.material && o !== sk) o.material.dispose(); }); scene.environmentIntensity = .72;
@@ -1606,7 +1637,7 @@ function drawWorld() {
   for (let i = 0; i < NR; i++) if (i < IA || i > IB) { const q = twinRow(i) * NC * 3; colArr.copyWithin(i * NC * 3, q, q + NC * 3); }
   // Distant ridges travel with the camera
   const sea = T.segs.some(g => g.key === 'beach');
-  for (let r = 0; r < 2; r++) { const pts = [], ix = [], R0 = 300 + r * 170, N = 90; for (let i = 0; i <= N; i++) { const t = i / N * 6.2832, h = (key === 'mountain' ? 55 : key === 'rocks' ? 34 : 24) * (1 + r * .7) * (.5 + .5 * Math.abs(fbm(Math.cos(t) * 4 + r * 9, Math.sin(t) * 4) * 1.8)) * (sea && Math.cos(t) > -.1 ? 0 : 1); pts.push(Math.cos(t) * R0, -260, Math.sin(t) * R0, Math.cos(t) * R0, h - 6, Math.sin(t) * R0); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); mg.setIndex(ix); const m = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: new THREE.Color(key === 'rocks' ? '#a9715a' : '#66786a').lerp(new THREE.Color(def.fog), .45 + r * .25), side: THREE.DoubleSide, fog: false })); m.userData.own = true; ridges.add(m); }
+  for (let r = 0; r < 2; r++) { const pts = [], ix = [], R0 = 300 + r * 170, N = 90; for (let i = 0; i <= N; i++) { const t = i / N * 6.2832, h = (key === 'mountain' ? 55 : key === 'range' ? 62 : key === 'rocks' ? 34 : 24) * (1 + r * .7) * (.5 + .5 * Math.abs(fbm(Math.cos(t) * 4 + r * 9, Math.sin(t) * 4) * 1.8)) * (sea && Math.cos(t) > -.1 ? 0 : 1); pts.push(Math.cos(t) * R0, -260, Math.sin(t) * R0, Math.cos(t) * R0, h - 6, Math.sin(t) * R0); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); mg.setIndex(ix); const m = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: new THREE.Color(key === 'rocks' ? '#a9715a' : '#66786a').lerp(new THREE.Color(def.fog), .45 + r * .25), side: THREE.DoubleSide, fog: false })); m.userData.own = true; ridges.add(m); }
 
   // Water
   for (const p of T.pools) { if (p.ghost) continue;
@@ -1636,6 +1667,7 @@ const LAND = {
   rocks: [['stony', 1.35, .78, .52], ['clay', 1.9, 1.15, .85], ['rock', 2.0, 1.12, .78], .92], mud: [['mud', 1.35, 1.05, .82], ['litter', .85, .85, .62], ['rock', 1, 1, 1], .62],
   mountain: [['stony', 1.12, 1.02, .95], ['grass', .80, .80, .50], ['rock', 1.35, 1.5, 1.75], .94], river: [['stony', .82, .78, .72], ['grass', .66, .74, .42], ['pebbles', 1.05, 1.05, 1.05], .9],
   highway: [['stony', 1.1, 1, .85], ['grass', 1.0, .92, .5], ['stony', .95, 1.02, 1.2], .95], street: [['grass', .55, .92, .30], ['grass', .6, .9, .34], ['sand', 1.5, 1.62, 1.8], .95],
+  range: [['litter', .98, .90, .74], ['grass', .50, .64, .34], ['stony', 1.0, .88, .74], .95],
 };
 function groundMat(key, shade) {
   const L = LAND[key], mat = new THREE.MeshStandardMaterial({ map: photo(L[0][0]), roughness: L[3] }), u = { shade: { value: shade }, carAt };
@@ -1655,18 +1687,20 @@ function groundMat(key, shade) {
 }
 // The same shade under the car on a sealed road
 const roadShade = m => { m.onBeforeCompile = s => { s.uniforms.carAt = carAt; s.vertexShader = 'varying vec3 wp3;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nwp3=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'uniform vec4 carAt;varying vec3 wp3;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float shd=1.;${carShade}outgoingLight*=shd;\n#include <opaque_fragment>`); }; return m; };
+// On the winding road, the shade of the trees as well
+const forestShade = sg => m => { const u = { value: sg.mesh.userData.shade }; m.onBeforeCompile = s => { s.uniforms.carAt = carAt; s.uniforms.shade = u; s.vertexShader = 'attribute vec2 su;varying vec2 sv;varying vec3 wp3;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsv=su;wp3=(modelMatrix*vec4(position,1.)).xyz;'); s.fragmentShader = 'uniform sampler2D shade;uniform vec4 carAt;varying vec2 sv;varying vec3 wp3;\n' + s.fragmentShader.replace('#include <opaque_fragment>', `float shd=1.;float bk=texture2D(shade,sv).r;bk=mix(1.,bk,smoothstep(10.,15.,length(wp3.xz-carAt.xy)));${carShade}outgoingLight*=mix(vec3(.30,.34,.41),vec3(1.),bk)*shd;\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'forest'; return m; };
 const tiny = l => l.forEach(m => { m.userData.small = true; });
 function drawPart(sg) {
   const key = sg.key, w0 = sg.def.road || 0, q = new THREE.Color(), c = PAL[key].map(v => new THREE.Color(v)), grp = new THREE.Group(); sg.group = grp; world.add(grp); into = grp;
   // Trees well back from the track are pictures, and there are many more of them
   const cut2 = [14, 20, 26][S.gfx] + (w0 ? 8 : 0), all = T.trees.filter(t => t.seg === sg && !t.ghost), isFar = t => key !== 'beach' && Math.abs(t.x - pathX(t.z)) > cut2, FR = rng(sg.i0 + 71), far = all.filter(isFar).map(t => [t.x, t.y - .1, t.z, t.s * .45 + .6, t.rot, t.v]);
-  for (let i = 0, n = ({ bush: 900, mud: 700, mountain: 620, river: 700, rocks: 40, highway: 1300, street: 130 }[key] || 0) * VEG(); i < n; i++) { const z = sg.z0 + FR() * sg.len, u = (cut2 + (key === 'street' ? 22 : 0) + Math.pow(FR(), .8) * (84 - cut2)) * (FR() < .5 ? -1 : 1), x = pathX(z) + u, y = soil(x, z), p = water(x, z); if (p && y < p.level + .3 || noise(x * .06, z * .06) < -.35) continue; far.push([x, y - .15, z, .7 + FR() * .75, FR() * 3, FR() * 3 | 0]); }
+  for (let i = 0, n = ({ bush: 900, mud: 700, mountain: 620, river: 700, rocks: 40, highway: 1300, street: 130, range: 3000 }[key] || 0) * VEG(); i < n; i++) { const z = sg.z0 + FR() * sg.len, u = (cut2 + (key === 'street' ? 22 : 0) + Math.pow(FR(), .8) * (84 - cut2)) * (FR() < .5 ? -1 : 1), x = pathX(z) + u, y = soil(x, z), p = water(x, z); if (p && y < p.level + .3 || noise(x * .06, z * .06) < -.35) continue; far.push([x, y - .15, z, .7 + FR() * .75, FR() * 3, FR() * 3 | 0]); }
   // A whole number of picture repeats in a lap, so the ground lines up at the join
   const turns = 7 * Math.round(LP / 16.8), rows = sg.i1 - sg.i0 + 1, n0 = sg.i0 * NC, uv = new Float32Array(rows * NC * 2), su = new Float32Array(rows * NC * 2);
   for (let i = sg.i0; i <= sg.i1; i++) for (let j = 0; j < NC; j++) {
-    const k = i * NC + j, z = T.ZR[i], x = T.PX[i] + COLS[j], u = Math.abs(COLS[j]), kk = k - n0; uv[kk * 2] = (x - z * DX / LP) / 2.4; uv[kk * 2 + 1] = z * turns / LP; su[kk * 2] = (COLS[j] + 48) / 96; su[kk * 2 + 1] = 1 - (z - sg.z0 + 20) / (sg.len + 40);
+    const k = i * NC + j, z = T.ZR[i], x = T.PX[i] + COLS[j], u = key === 'range' ? w0 + (Math.abs(COLS[j]) - w0 * T.PW[i]) / T.PW[i] : Math.abs(COLS[j]), kk = k - n0; uv[kk * 2] = (x - z * DX / LP) / 2.4; uv[kk * 2 + 1] = z * turns / LP; su[kk * 2] = (COLS[j] + 48) / 96; su[kk * 2 + 1] = 1 - (z - sg.z0 + 20) / (sg.len + 40);
     const m = noise(x / 5, z / 5) * .5 + .5, off = sstep(2.4, 6, u + noise(x, z) * .8);
-    const m1 = key === 'beach' ? sstep(10, 22, -COLS[j]) : off * (.45 + .75 * m), m2 = w0 ? (key === 'street' ? 1 - sstep(w0 + 1.7, w0 + 1.9, u) : 1 - sstep(w0 + .4, w0 + 1.6, u)) : T.rock[k] * .95;
+    const m1 = key === 'beach' ? sstep(10, 22, -COLS[j]) : key === 'range' ? off * clamp(1.5 * m - .1, 0, 1) : off * (.45 + .75 * m), m2 = w0 ? (key === 'street' ? 1 - sstep(w0 + 1.7, w0 + 1.9, u) : Math.max(1 - sstep(w0 + .4, w0 + 1.6, u), key === 'range' && u > w0 + .6 ? T.rock[k] : 0)) : T.rock[k] * .95;
     let s = .96 + .12 * noise(x * .7, z * .7); if (u < 2.2 && key !== 'beach' && key !== 'rocks') s *= .95 + .09 * Math.sin(u * 4);
     const p = water(x, z); if (p) s *= lerp(1, .55, 1 - sstep(p.level + .02, p.level + (p.sea ? .5 : .28), T.H[k]));
     colArr[k * 3] = m1; colArr[k * 3 + 1] = m2; colArr[k * 3 + 2] = s; const e = sstep(LP - 16, LP - 1, z); if (e > 0) for (let n = 0; n < 3; n++) colArr[k * 3 + n] = lerp(colArr[k * 3 + n], colArr[(IA * NC + j) * 3 + n], e);
@@ -1689,28 +1723,43 @@ function drawPart(sg) {
   for (let v = 0; v < 3; v++) { const l = far.filter(e => e[5] === v); if (l.length) instZ(farGeo, farMats[v], l, (o, e, i, m) => { o.position.set(e[0], e[1], e[2]); o.scale.set(e[3], e[3], e[3]); o.rotation.y = e[4]; m.setColorAt(i, q.setHSL(.17 + .06 * hash(i, v), .16, .70 + .25 * hash(i, 9))); }, false); }
   // Ferns, shrubs, sticks and stones along the track
   const lay = (n, u0, u1, pw, seed) => { const R = rng(seed + sg.i0), o = []; for (let i = 0; i < n * VEG(); i++) { const z = sg.z0 + R() * sg.len, u = (u0 + (w0 ? w0 + (key === 'street' ? 14 : 1.5) : 0) + Math.pow(R(), pw) * (u1 - u0)) * (cas ? -1 : R() < .5 ? -1 : 1) - (cas ? 5 : 0), x = pathX(z) + u, y = soil(x, z), p = water(x, z), a = R(), b = R(); if ((p && y < p.level + .06) || noise(x * .22 + seed, z * .22) < -.12) continue; o.push([x, y, z, a, b]); } return o; }, put3 = (sc, dy = 0) => (o, e) => { o.position.set(e[0], e[1] + dy, e[2]); o.scale.setScalar(sc(e)); o.rotation.y = e[4] * 6.28; };
-  const cnt = k => ({ bush: [650, 420, 420, 700], beach: [0, 130, 60, 160], rocks: [0, 110, 60, 1500], mud: [800, 420, 300, 260], mountain: [420, 380, 300, 1300], river: [900, 420, 240, 1100], highway: [0, 700, 200, 700], street: [0, 40, 0, 0] }[key][k]);
+  const cnt = k => ({ bush: [650, 420, 420, 700], beach: [0, 130, 60, 160], rocks: [0, 110, 60, 1500], mud: [800, 420, 300, 260], mountain: [420, 380, 300, 1300], river: [900, 420, 240, 1100], highway: [0, 700, 200, 700], street: [0, 40, 0, 0], range: [3000, 1500, 900, 900] }[key][k]);
   if (cnt(0)) tiny(instZ(fernGeo, fernMat, lay(cnt(0), 3.7, 17, 1.4, 11), (o, e, i, m) => { put3(e => .55 + e[3] * .75, -.04)(o, e); m.setColorAt(i, q.setHSL(.20 + .05 * e[3], .25, .62 + .25 * e[4])); }, S.gfx > 0));
   if (cnt(1)) tiny(instZ(shrubGeo, shrubMat, lay(cnt(1), 4.6, 30, 1.2, 12), (o, e, i, m) => { put3(e => .6 + e[3] * 1.1, -.05)(o, e); m.setColorAt(i, q.setHSL(.15 + .09 * e[3], .26, .62 + .25 * e[4])); }, S.gfx > 0));
   if (cnt(2)) tiny(instZ(stickGeo, logMat, lay(cnt(2), 1.9, 15, 1.2, 13), (o, e) => { const l = .4 + e[3] * e[3] * 2.4; o.position.set(e[0], e[1] + .015, e[2]); o.scale.set(l, .012 + l * .012, .012 + l * .012); o.rotation.set(0, e[4] * 6.28, (e[3] - .5) * .12); }, S.gfx > 0));
   if (cnt(3)) tiny(instZ(stoneGeo, rockMat, lay(cnt(3), 1.2, 13, 1.3, 14), (o, e, i, m) => { const r = .025 + e[3] ** 4 * .22; o.position.set(e[0], e[1] + r * .15, e[2]); o.scale.set(r, r, r * (1 + e[4] * .5)); o.rotation.set(e[4], e[3] * 40, 0); m.setColorAt(i, q.copy(rc).multiplyScalar(.75 + .5 * e[4])); }, S.gfx > 0));
   // Grass
-  const R = rng(77), gl2 = [], ng = { beach: 700, bush: 4200, rocks: 800, mud: 4200, mountain: 3600, river: 4200, highway: 5000, street: 900 }[key] * 1.25 * VEG();
+  const R = rng(77), gl2 = [], ng = { beach: 700, bush: 4200, rocks: 800, mud: 4200, mountain: 3600, river: 4200, highway: 5000, street: 900, range: 5200 }[key] * 1.25 * VEG();
   for (let i = 0; i < ng; i++) { const z = sg.z0 + R() * sg.len, u = (3.6 + (w0 ? w0 + (key === 'street' ? 8 : 1) : 0) + Math.pow(R(), 1.8) * 34) * (cas ? -1 : R() < .5 ? -1 : 1) - (cas ? 5 : 0), x = pathX(z) + u, h = soil(x, z), p = water(x, z); if ((p && h < p.level + .06) || ground(x, z).rock > .6) continue; gl2.push([x, h, z, .6 + R() * .9, R() * 3]); }
   tiny(instZ(grassGeo, grassMat, gl2, (o, e, i, m) => { o.position.set(e[0], e[1] - .03, e[2]); o.scale.setScalar(e[3]); o.rotation.y = e[4]; m.setColorAt(i, q.setHSL(cas ? .14 : .12 + .08 * R(), .32, .60 + .28 * R())); }, false));
 
   if (w0) drawRoad(sg, w0); drawFences(sg);
 }
+// Where the winding road has a guard rail: along the drop
+const railAt = (sg, l, s) => l > 40 && l < sg.len - 40 && hillSide(sg, l) * s < -.55;
+// Signs for the winding road: a warning with a speed before each sharp bend, and arrow boards round the outside of it
+function bendSigns(sg, w) {
+  const list = [], bend = z => Math.abs(curveAt(z)); for (let z = sg.z0 + 50; z < sg.z0 + sg.len - 30; z += 2) { const k = bend(z); if (k > .019 && k >= bend(z - 2) && k > bend(z + 2) && !(list.length && z - list.at(-1).z < 26)) list.push({ z, k, d: Math.sign(curveAt(z)) }); }
+  const steel = new THREE.MeshStandardMaterial({ color: '#9da2a3', roughness: .55, metalness: .4 }), head = z => Math.atan((pathX(z + 1) - pathX(z - 1)) / 2), spot = (z, u) => { const x = pathX(z) + u * wideAt(z); return { x, y: soil(x, z), z, a: head(z - 8), kind: 'post', im: [] }; };
+  const board = (l, tex, sx, sy, y) => { if (!l.length) return; T.loose.push(...l); const put = (o, e, back) => { o.position.set(e.x - Math.sin(e.a) * (back ? .02 : .045), e.y + y, e.z - Math.cos(e.a) * (back ? .02 : .045)); o.rotation.y = e.a + (back ? 0 : Math.PI); };
+    reg(inst(new THREE.PlaneGeometry(sx, sy), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .5, roughness: .45 }), l, (o, e) => put(o, e)), l); reg(inst(new THREE.CircleGeometry(Math.min(sx, sy) * .46, 4, sy > 1 ? 0 : Math.PI / 4), steel, l, (o, e) => put(o, e, true), false), l); reg(inst(new THREE.CylinderGeometry(.03, .03, 1, 8).translate(0, .5, 0), steel, l, (o, e) => { o.position.set(e.x, e.y - .1, e.z); o.scale.set(1, y + sy * .4, 1); }), l); };
+  for (const d of [1, -1]) {
+    const arrow = canvasTex(128, 128, c => { c.fillStyle = '#f6c313'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#131313'; c.translate(64, 64); c.scale(-d, 1); c.beginPath(); for (const [x, y] of [[-34, -52], [2, -52], [42, 0], [2, 52], [-34, 52], [6, 0]]) c.lineTo(x, y); c.fill(); });
+    board(list.filter(b => b.d === d).flatMap(b => [-14, -5, 4, 13].map(q => spot(b.z + q / wideAt(b.z), -d * (w + 1.0)))), arrow, .6, .6, 1.25);
+    for (const v of [25, 35, 45]) { const l = list.filter(b => b.d === d && clamp(Math.round((Math.sqrt(1.9 / b.k) * KMH - 5) / 10) * 10 + 5, 25, 45) === v).map(b => spot(Math.max(sg.z0 + 12, b.z - 42), w + 1.5));
+      board(l, canvasTex(256, 384, c => { c.save(); c.translate(128, 128); c.rotate(Math.PI / 4); c.fillStyle = '#111'; c.fillRect(-86, -86, 172, 172); c.fillStyle = '#f6c313'; c.fillRect(-79, -79, 158, 158); c.restore(); c.save(); c.translate(128, 128); c.scale(-d, 1); c.strokeStyle = c.fillStyle = '#111'; c.lineWidth = 20; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-22, 66); c.lineTo(-22, 14); c.quadraticCurveTo(-22, -22, 14, -22); c.lineTo(22, -22); c.stroke(); c.beginPath(); c.moveTo(20, -54); c.lineTo(62, -22); c.lineTo(20, 10); c.fill(); c.restore(); c.fillStyle = '#111'; c.fillRect(56, 264, 144, 112); c.fillStyle = '#f6c313'; c.fillRect(62, 270, 132, 100); c.fillStyle = '#111'; c.textAlign = 'center'; c.font = '800 66px Arial, sans-serif'; c.fillText(v, 128, 332); c.font = '700 26px Arial, sans-serif'; c.fillText('km/h', 128, 360); }), 1.0, 1.5, 1.85); }
+  }
+}
 // Sealed road as a painted ribbon, plus what stands beside it
 function drawRoad(sg, w) {
-  const hw = sg.key === 'highway', pts = [], uv = [], ix = [], i0 = sg.i0, i1 = sg.i1, mt = (c, r = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  for (let i = i0; i <= i1; i++) { const k = i * NC; for (let j = 0; j <= 8; j++) { const u = lerp(-w, w, j / 8); pts.push(T.PX[i] + u, soil(T.PX[i] + u, T.ZR[i]) + .012, T.ZR[i]); uv.push(j / 8, T.ZR[i] / 12); if (i < i1 && j < 8) { const a = (i - i0) * 9 + j; ix.push(a, a + 9, a + 1, a + 1, a + 9, a + 10); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
-  const tex = canvasTex(512, 1024, (c, W, H) => { c.fillStyle = '#5b5d5e'; c.fillRect(0, 0, W, H); const R = rng(3); for (let i = 0; i < 15000; i++) { const v = 60 + R() * 70 | 0; c.fillStyle = `rgba(${v},${v},${v},.5)`; c.fillRect(R() * W, R() * H, 1.5, 1.5); } c.fillStyle = 'rgba(30,30,30,.16)'; for (const x of [.17, .37, .63, .83]) c.fillRect(W * x - 22, 0, 44, H); const px = W / (2 * w); c.fillStyle = '#e9e8e2'; const lw = .13 * px; c.fillRect(W / 2 - lw / 2, 0, lw, H * (hw ? .75 : .33)); if (!hw) c.fillRect(W / 2 - lw / 2, H * .5, lw, H * .33); if (hw) for (const x of [.55 * px, W - .55 * px]) c.fillRect(x - lw / 2, 0, lw, H); }, true);
-  const m = new THREE.Mesh(g, roadShade(new THREE.MeshStandardMaterial({ map: tex, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.receiveShadow = true; m.userData.own = true; into.add(m);
+  const rg = sg.key === 'range', hw = sg.key === 'highway' || rg, pts = [], uv = [], su = [], ix = [], i0 = sg.i0, i1 = sg.i1, mt = (c, r = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  for (let i = i0; i <= i1; i++) { const k = i * NC; for (let j = 0; j <= 8; j++) { const u = lerp(-w, w, j / 8) * T.PW[i]; pts.push(T.PX[i] + u, soil(T.PX[i] + u, T.ZR[i]) + .012, T.ZR[i]); uv.push(j / 8, T.ZR[i] / 12); su.push((u + 48) / 96, 1 - (T.ZR[i] - sg.z0 + 20) / (sg.len + 40)); if (i < i1 && j < 8) { const a = (i - i0) * 9 + j; ix.push(a, a + 9, a + 1, a + 1, a + 9, a + 10); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (rg) g.setAttribute('su', new THREE.Float32BufferAttribute(su, 2)); g.setIndex(ix); g.computeVertexNormals();
+  const tex = canvasTex(512, 1024, (c, W, H) => { c.fillStyle = '#5b5d5e'; c.fillRect(0, 0, W, H); const R = rng(3); for (let i = 0; i < 15000; i++) { const v = 60 + R() * 70 | 0; c.fillStyle = `rgba(${v},${v},${v},.5)`; c.fillRect(R() * W, R() * H, 1.5, 1.5); } for (const x of [.17, .37, .63, .83]) { const q = c.createLinearGradient(W * x - 40, 0, W * x + 40, 0); q.addColorStop(0, 'rgba(30,30,30,0)'); q.addColorStop(.5, 'rgba(30,30,30,.2)'); q.addColorStop(1, 'rgba(30,30,30,0)'); c.fillStyle = q; c.fillRect(W * x - 40, 0, 80, H); } const px = W / (2 * w); c.fillStyle = '#e9e8e2'; const lw = (rg ? .10 : .13) * px; if (rg) for (const s of [-1, 1]) c.fillRect(W / 2 - lw / 2 + s * lw * .95, 0, lw, H); else c.fillRect(W / 2 - lw / 2, 0, lw, H * (hw ? .75 : .33)); if (!hw) c.fillRect(W / 2 - lw / 2, H * .5, lw, H * .33); if (hw) for (const x of rg ? [.3 * px, W - .3 * px] : [.55 * px, W - .55 * px]) c.fillRect(x - lw / 2, 0, lw, H); }, true);
+  const m = new THREE.Mesh(g, (rg ? forestShade(sg) : roadShade)(new THREE.MeshStandardMaterial({ map: tex, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }))); m.receiveShadow = true; m.userData.own = true; into.add(m);
   const at = (z, u) => { const x = pathX(z) + u; return [x, soil(x, z), z]; };
   if (hw) {
-    const p = []; for (let z = sg.z0 + 20; z < sg.z0 + sg.len - 10; z += 40) for (const s of [-1, 1]) p.push(at(z, s * (w + .9)));
+    const p = []; for (let z = sg.z0 + 20; z < sg.z0 + sg.len - 10; z += rg ? 24 : 40) for (const s of [-1, 1]) if (!rg || !railAt(sg, z - sg.z0, s)) p.push(at(z, s * (w + .9) * wideAt(z)));
     const po = p.map(e => ({ x: e[0], y: e[1], z: e[2], kind: 'post', im: [] })); T.loose.push(...po); reg(inst(new THREE.BoxGeometry(.10, 1.0, .05), mt('#f1f1ec'), p, (o, e) => o.position.set(e[0], e[1] + .5, e[2])), po); reg(inst(new THREE.BoxGeometry(.07, .12, .06), new THREE.MeshStandardMaterial({ color: '#d3261b', emissive: '#7a0d06' }), p, (o, e) => o.position.set(e[0], e[1] + .82, e[2]), false), po);
   } else {
     const H = T.props.filter(e => e.seg === sg), walls = ['#d8c7ae', '#b9826a', '#e4e0d6', '#a9b3b0'], roofs = ['#7d4a3a', '#5a5f63', '#8b8f8c'];
@@ -1720,6 +1769,7 @@ function drawRoad(sg, w) {
     const D = H.map(e => ({ ...e })); inst(box1, mt('#aaa79f', .95), D, (o, e) => { const b = at(e.z + e.w * .32, e.s * (w + 3.4)); o.position.set(b[0], b[1] - .03, b[2]); o.scale.set(6.4, .12, 3); }, false);
     const poles = []; for (let z = sg.z0 + 12; z < sg.z0 + sg.len - 5; z += 36) poles.push(at(z, -(w + 1.0))); const pl = poles.map(e => ({ x: e[0], y: e[1], z: e[2], kind: 'pole', im: [] })); T.loose.push(...pl); reg(inst(new THREE.CylinderGeometry(.11, .15, 8.4, 8), mt('#7b6a58', .95), poles, (o, e) => o.position.set(e[0], e[1] + 4, e[2])), pl); reg(inst(box1, mt('#6f6152', .95), poles, (o, e) => { o.position.set(e[0], e[1] + 7.7, e[2]); o.scale.set(2.1, .12, .1); }), pl);
   }
+  if (rg) bendSigns(sg, w);
   // Road works and parked cars to go around
   const bx = new THREE.BoxGeometry(1, 1, 1, 14, 3, 3), O = T.obs.filter(e => e.seg === sg), W = O.filter(e => e.kind === 'works'), K = O.filter(e => e.kind === 'parked'), pc = new THREE.Color();
   if (W.length) {
@@ -2939,6 +2989,7 @@ const WAYS = { roo: { dare: 0.75, fear: 24, bolt: 4, turn: 2.6, acc: 9, hit: .34
 const LIVES = {
   bush: [['roo', 4, 10], ['emus', 7, 13], ['sheep', 7, 12], ['dingo', 1, 14]], mud: [['cow', 4, 12], ['roo', 3, 12], ['emu', 1, 13]], mountain: [['sheep', 7, 11], ['roo', 3, 11], ['cow', 2, 13]], rocks: [['roo', 4, 11], ['emu', 2, 12], ['dingo', 1, 12]], river: [['cow', 4, 13], ['roo', 3, 12], ['emus', 7, 14]],
   beach: [['dingo', 2, 10], ['roo', 2, 11]], highway: [['sheep', 9, 13], ['roo', 5, 13], ['cow', 5, 14], ['emus', 7, 14], ['roo', 4, 12], ['sheep', 8, 13], ['emu', 2, 13], ['dingo', 1, 12], ['cow', 4, 14]], street: [['roo', 2, 12], ['dingo', 1, 7]],
+  range: [['roo', 3, 12], ['emus', 7, 14], ['roo', 4, 12], ['dingo', 1, 12], ['roo', 3, 13], ['cow', 3, 14]],
 };
 let beastN = 0;
 function clearHerds() { for (const h of HERDS) h.l.forEach(dropBeast); HERDS.length = 0; }
@@ -3232,8 +3283,9 @@ function poseSwim(a, jaw, dry, dt) {
 /* ---------- Fences ---------- */
 // Worn farm fences along the bush tracks and highway, and the front and side fences of a Brisbane street. T.fences holds one entry for each length between posts.
 // Each kind is a list of boards and bars: [width, height, depth, x, y, z, turn, colour], for a length of 2.4 m
-const PLANK = { white: [.74, .73, .69], grey: [.31, .285, .25], pine: [.36, .25, .15], merbau: [.20, .085, .045], black: [.022, .023, .025], pipe: [.42, .43, .43] };
+const PLANK = { white: [.74, .73, .69], grey: [.31, .285, .25], pine: [.36, .25, .15], merbau: [.20, .085, .045], black: [.022, .023, .025], pipe: [.42, .43, .43], steel: [.60, .62, .63] };
 const FENCEKIT = {
+  rail: () => [[2.42, .11, .03, 0, .70, .035, 0, 'steel'], [2.42, .11, .03, 0, .52, .035, 0, 'steel'], [2.42, .10, .02, 0, .61, 0, 0, 'steel'], [2.42, .03, .035, 0, .765, .012, 0, 'steel'], [2.42, .03, .035, 0, .455, .012, 0, 'steel'], [.09, .92, .13, -1.2, .30, -.09, 0, 'pipe']],
   picket: R => { const l = [[2.4, .07, .035, 0, .28, -.03, 0, 'white'], [2.4, .07, .035, 0, .78, -.03, 0, 'white'], [.10, 1.12, .10, -1.2, .56, -.06, 0, 'white']]; for (let i = 0; i < 18; i++) l.push([.075, .98 + (i % 2 ? 0 : .04), .02, -1.13 + i * .133, .55, 0, (R() - .5) * .02, 'white', 'point']); return l; },
   slat: R => { const l = [[.09, 1.25, .09, -1.2, .62, -.05, 0, 'merbau'], [.05, 1.2, .04, 0, .62, -.04, 0, 'merbau']]; for (let i = 0; i < 9; i++) l.push([2.4, .088, .02, 0, .16 + i * .125, 0, (R() - .5) * .004, 'merbau']); return l; },
   pool: () => { const l = [[2.4, .04, .04, 0, .14, 0, 0, 'black'], [2.4, .04, .04, 0, 1.18, 0, 0, 'black'], [.05, 1.3, .05, -1.2, .65, 0, 0, 'black']]; for (let i = 0; i < 20; i++) l.push([.016, 1.04, .016, -1.12 + i * .118, .66, 0, 0, 'black']); return l; },
@@ -3265,6 +3317,10 @@ function layFences() {
         for (let u = w + 4.6; u < w + 22; u += 2.4) { const z = h.z + 12.9; if (z > sg.z0 + sg.len - 4) break; const a = at(z, h.s * u), b = at(z, h.s * (u + 2.4)); if (!blocked(a, b)) add(a, b, 'paling', {}); } });
       continue;
     }
+    if (sg.key === 'range') {   // guard rail along the drop, facing the road
+      const w = sg.def.road; for (const s of [1, -1]) for (let z = sg.z0 + 40; z < sg.z0 + sg.len - 40;) { const st = 3 / wideAt(z); if (railAt(sg, z - sg.z0, s) && railAt(sg, z + st - sg.z0, s)) { const a = at(z, s * (w + 1.15) * wideAt(z)), b = at(z + st, s * (w + 1.15) * wideAt(z + st)); if (!blocked(a, b)) add(a, b, 'rail', { flip: s }); } z += st; }
+      continue;
+    }
     if (!{ bush: 1, mud: 1, mountain: 1, highway: 1, river: 1 }[sg.key]) continue; const w = sg.def.road || 0, hw = sg.key === 'highway', L = sg.len, SP = 4.2;
     for (const s of [1, -1]) {   // a run on each side, with holes where it has fallen down
       let z = sg.z0 + 10 + R() * 20; const end = sg.z0 + L - 12; while (z < end) { const run = hw ? 160 + R() * 180 : 50 + R() * 60, off = (hw ? w + 8.5 : 9.2) + R() * 3.5, ph = R() * 9; let n = 0; for (const z1 = Math.min(end, z + run); z + SP < z1; z += SP, n++) { const u = q => s * (off + 1.1 * Math.sin(q / 17 + ph) + .15 * noise(q, ph)), a = at(z, u(z)), b = at(z + SP, u(z + SP)); if (R() < .07 || blocked(a, b)) continue; add(a, b, 'farm', { post: n % 3 ? 0 : 1, lean: [(R() - .5) * (R() < .25 ? .7 : .16), (R() - .5) * .16], wires: WIRES.map(() => R() < .13 ? 0 : R() < .25 ? .18 + R() * .30 : .02 + R() * .06), tail: true }); } z += hw ? 30 + R() * 60 : 24 + R() * 40; }
@@ -3275,9 +3331,9 @@ function layFences() {
 }
 const fenceShow = () => { for (const g of [world, ...laps]) g.traverse(o => { if (o.userData.fence) o.visible = S.animals; }); };
 function drawFences(sg) {
-  const reg = (m, l, get) => { m.userData.fence = true; return regIt(m, l, get); };
+  const reg = (m, l, get) => { m.userData.fence = !(l[0] && l[0].kind === 'rail'); return regIt(m, l, get); };
   const l = T.fences.filter(f => f.seg === sg); if (!l.length) return; const chunk = (list, z, f) => { const g = new Map(); for (const e of list) { const k = Math.floor(z(e) / (LP > 1000 ? 120 : 63)); if (!g.has(k)) g.set(k, []); g.get(k).push(e); } for (const q of g.values()) f(q); };
-  for (const k of Object.keys(FENCEKIT)) chunk(l.filter(f => f.kind === k), f => f.z, q => { const [g, m] = kitGeos(k), set = (o, f) => { o.position.set(f.x, Math.min(f.a[1], f.b[1]) - .03 + Math.abs(f.a[1] - f.b[1]) * .5, f.z); o.rotation.order = 'YXZ'; o.rotation.set(0, f.yaw - Math.PI / 2 + (f.flip < 0 ? Math.PI : 0), 0); o.scale.set(f.len / 2.4, 1, 1); }; if (g) reg(inst(g, boardMat, q, set), q); if (m) reg(inst(m, chainMat, q, set, false), q); });
+  for (const k of Object.keys(FENCEKIT)) chunk(l.filter(f => f.kind === k), f => f.z, q => { const [g, m] = kitGeos(k), set = (o, f) => { o.position.set(f.x, Math.min(f.a[1], f.b[1]) - .03 + Math.abs(f.a[1] - f.b[1]) * .5, f.z); o.rotation.order = 'YXZ'; const back = f.flip < 0; o.rotation.set(0, f.yaw - Math.PI / 2 + (back ? Math.PI : 0), k === 'rail' ? Math.atan((f.b[1] - f.a[1]) / f.len) * (back ? -1 : 1) : 0); if (k === 'rail') o.position.y = f.y; o.scale.set(f.len / 2.4, 1, 1); }; if (g) reg(inst(g, boardMat, q, set), q); if (m) reg(inst(m, chainMat, q, set, false), q); });
   const farm = l.filter(f => f.kind === 'farm'), ends = farm.filter(f => !f.bare).flatMap(f => [{ f, p: f.a, post: f.post, l: f.lean }]); for (const f of farm) if (f.tail && !farm.some(g => g !== f && Math.hypot(g.a[0] - f.b[0], g.a[2] - f.b[2]) < .4)) ends.push({ f, p: f.b, post: 1, l: [f.lean[1], f.lean[0]] });
   for (const k of [0, 1]) chunk(ends.filter(e => e.post === k), e => e.p[2], q => reg(inst(k ? postGeo : starGeo, k ? oldWood : starMat, q, (o, e) => { o.position.set(e.p[0], e.p[1], e.p[2]); o.rotation.set(e.l[0], hash(e.p[2] * 9 | 0, 4) * 6, e.l[1]); }), q, e => e.f));
   const strands = farm.flatMap(f => f.wires.flatMap((sag, i) => sag ? [0, 1, 2].map(k => ({ f, i, k, sag })) : [])), up = V(0, 0, 1), d = V(), pt = (f, i, t, sag) => { const la = f.lean, y = WIRES[i], la2 = 1 - Math.abs(la[0]) * .3; return [lerp(f.a[0], f.b[0], t), lerp(f.a[1], f.b[1], t) + y * la2 - sag * 4 * t * (1 - t), lerp(f.a[2], f.b[2], t)]; };
@@ -3325,13 +3381,20 @@ function snagTick(dt) {
   for (let i = 0; i < DN - 1; i++) { const p = d.p[i], q = d.p[i + 1]; _av.subVectors(q, p); const l = _av.length() || 1e-3; _m.compose(_p.addVectors(p, q).multiplyScalar(.5), _q.setFromUnitVectors(V(0, 0, 1), _av.divideScalar(l)), _s.set(1, 1, l)); dragMesh.setMatrixAt(i, _m); } dragMesh.instanceMatrix.needsUpdate = true;
   const e = d.p[DN - 1]; d.g.position.copy(e); _av.subVectors(e, d.p[DN - 2]).normalize(); d.g.quaternion.setFromUnitVectors(UPV, _av); if (C.speed > 4 && rnd() < dt * 9) { if (C.sealed) sparks(e.x, e.y, e.z, 2, 2); else dust(e.x, e.y, e.z, 1); }
 }
+// A guard rail turns the car back unless it is hit fast and nearly square on. True if it held.
+function holdRail(f, v, x, z) {
+  let nx = (f.b[2] - f.a[2]) / f.len, nz = -(f.b[0] - f.a[0]) / f.len; if ((x - f.x) * nx + (z - f.z) * nz < 0) { nx = -nx; nz = -nz; } const vn = -(C.v[0] * nx + C.v[2] * nz); if (S.damage && vn > (CAR.bike ? 99 : 11)) return false;
+  if (vn > -.8) { const k = Math.max(vn, 0) * 1.22 + .8, tx = -nz, tz = nx, along = C.v[0] * tx + C.v[2] * tz, turn = Math.atan2(tx * Math.sign(along || 1), tz * Math.sign(along || 1)) - Math.atan2(C.R[2], C.R[8]); C.v[0] += nx * k; C.v[2] += nz * k; if (Math.abs(along) > 3) C.w[1] += clamp(Math.atan2(Math.sin(turn), Math.cos(turn)) * 2.4, -1.2, 1.2); C.v[0] *= .995; C.v[2] *= .995; }
+  if (vn > 1.5 && time - (C.railT ?? -9) > .3) { C.railT = time; const R = C.R, lx = -(R[0] * nx + R[6] * nz), lz = -(R[2] * nx + R[8] * nz), side = Math.abs(lx) > Math.abs(lz); sparks(C.p[0] - nx, C.p[1] - .1, C.p[2] - nz, 14, 5); sound('smash', clamp(vn / 14, .2, .7)); if (S.damage) crash({ p: side ? [Math.sign(lx) * CAR.box[0], .1, clamp(R[2] * (f.x - x) + R[8] * (f.z - z), -1.4, 1.4)] : [0, .1, Math.sign(lz) * (lz > 0 ? CAR.box[1] : CAR.box[2])], n: side ? [-Math.sign(lx), 0, 0] : [0, 0, -Math.sign(lz)], v: vn * .7, r: .25 }); }
+  return true;
+}
 // Fences that the car, or a trailer behind it, is going through
 function smashFences() {
-  if (!S.animals || !S.damage) return; const v = C.speed; if (v < 1) return; const n = Math.floor(C.p[2] / LP), x = C.p[0] - n * DX, z = C.p[2] - n * LP, R = C.R; if (C.p[1] - height(C.p[0], C.p[2]) > 2.2) return;
+  if (!T.fences.length) return; const v = C.speed; if (v < .5) return; const n = Math.floor(C.p[2] / LP), x = C.p[0] - n * DX, z = C.p[2] - n * LP, R = C.R; if (C.p[1] - height(C.p[0], C.p[2]) > 2.2) return;
   const cross2 = (p0, p1, f) => { const s = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), a = [f.a[0], f.a[2]], b = [f.b[0], f.b[2]]; return s(p0, p1, a) * s(p0, p1, b) < 0 && s(a, b, p0) * s(a, b, p1) < 0; };
   for (const [N2, dx, dz] of [[0, x, z], [1, x + DX, z + LP], [-1, x - DX, z - LP]]) { if (N2 && Math.abs(N2 > 0 ? z : z - LP) > 12) continue; const at = (lx, lz) => [dx + R[0] * lx + R[2] * lz, dz + R[6] * lx + R[8] * lz], bx = CAR.box[0], f1 = CAR.box[1] - CG[2] + v * .03, b1 = -CAR.box[2] - CG[2], c = [at(bx, f1), at(-bx, f1), at(-bx, b1), at(bx, b1)]; let tc = null; if (C.tl) { const B = C.tl, r2 = B.R, o = [B.p[0] - C.p[0] + dx, B.p[2] - C.p[2] + dz], q = (lx, lz) => [o[0] + r2[0] * lx + r2[2] * lz, o[1] + r2[6] * lx + r2[8] * lz]; tc = [q(.95, 1.2), q(-.95, 1.2), q(-.95, -1.5), q(.95, -1.5)]; }
-    for (const f of T.fences) { if (f.gone || Math.abs(f.z - dz) > 11 || Math.abs(f.x - dx) > 11) continue; let by = 0; for (let i = 0; i < 4 && !by; i++) if (cross2(c[i], c[(i + 1) % 4], f)) by = i === 0 ? 1 : i === 2 ? 2 : 3; if (!by && tc) for (let i = 0; i < 4 && !by; i++) if (cross2(tc[i], tc[(i + 1) % 4], f)) by = 4; if (!by) continue;
-      hitFence(f, v); if (by === 4) continue; const hard = { farm: f.post ? .32 : .2, picket: .34, slat: .42, pool: .34, chain: .3, paling: .48 }[f.kind], lx = clamp(R[0] * (f.x - dx) + R[6] * (f.z - dz), -bx + .1, bx - .1), side = by === 3, sd = Math.sign(R[0] * (f.x - dx) + R[6] * (f.z - dz)) || 1; const h = Math.min(5.5, v * hard * .8); if (h > 1.4 && !(time - (C.fenceT ?? -9) < 1.2)) { C.fenceT = time; crash({ p: side ? [sd * bx, .3, 0] : [lx, .3, by === 1 ? CAR.box[1] - CG[2] : b1], n: side ? [-sd, 0, 0] : [0, 0, by === 1 ? -1 : 1], v: h, r: .1 }); } const k = f.kind === 'farm' ? .985 : .96; C.v[0] *= k; C.v[2] *= k; stats.fences = (stats.fences || 0) + 1; }
+    for (const f of T.fences) { const rail = f.kind === 'rail'; if (f.gone || Math.abs(f.z - dz) > 11 || Math.abs(f.x - dx) > 11 || !rail && !(S.animals && S.damage)) continue; let by = 0; for (let i = 0; i < 4 && !by; i++) if (cross2(c[i], c[(i + 1) % 4], f)) by = i === 0 ? 1 : i === 2 ? 2 : 3; if (!by && tc) for (let i = 0; i < 4 && !by; i++) if (cross2(tc[i], tc[(i + 1) % 4], f)) by = 4; if (!by) continue;
+      if (rail && by !== 4 && holdRail(f, v, dx, dz)) continue; if (rail && !S.damage) continue; hitFence(f, v); if (by === 4) continue; const hard = { farm: f.post ? .32 : .2, picket: .34, slat: .42, pool: .34, chain: .3, paling: .48, rail: .6 }[f.kind], lx = clamp(R[0] * (f.x - dx) + R[6] * (f.z - dz), -bx + .1, bx - .1), side = by === 3, sd = Math.sign(R[0] * (f.x - dx) + R[6] * (f.z - dz)) || 1; const h = Math.min(5.5, v * hard * .8); if (h > 1.4 && !(time - (C.fenceT ?? -9) < 1.2)) { C.fenceT = time; crash({ p: side ? [sd * bx, .3, 0] : [lx, .3, by === 1 ? CAR.box[1] - CG[2] : b1], n: side ? [-sd, 0, 0] : [0, 0, by === 1 ? -1 : 1], v: h, r: .1 }); } const k = f.kind === 'farm' ? .985 : .96; C.v[0] *= k; C.v[2] *= k; stats.fences = (stats.fences || 0) + 1; }
   }
 }
 /* ---------- Crash damage: panels bend where they are hit, and parts come off and lie on the track ---------- */
@@ -3909,8 +3972,10 @@ function riderTick(r, b, dt) {
 }
 const CG0 = b => { const s = Math.sin(b.lean) * b.cg[1]; return [b.p.x - Math.cos(b.yaw) * s, b.p.z + Math.sin(b.yaw) * s]; };   // the line its tyres stand on
 const bikeB = { p: V(), q: new THREE.Quaternion(), cg: CG, v: [0, 0, 0], fallV: [0, 0, 0] };
-let underT = 0;
+let underT = 0, lostT = 0;
 function riders(dt) {
+  // Over the edge of the winding road there is a steep drop and a rail in the way, so nobody is left down there for long
+  lostT = S.crazy && T.key === 'range' && mode === 'drive' && lesson < 0 && !blown && !rebuild && !(C.bk && C.bk.off) && Math.abs(C.p[0] - pathX(C.p[2])) > roadAt(C.p[2]) + 2.4 * wideAt(C.p[2]) ? lostT + dt : 0; if (lostT > 5) { lostT = 0; backOn(); say('tip', 'Back on the road. Brake before the bends.', 3); }
   // Too deep to ride out of: bike and rider are put back on the track
   underT = CAR.bike && mode === 'drive' && C.depth > 1.35 && !blown && !rebuild ? underT + dt : 0; if (underT > 1.8) { underT = 0; backOn(); say('must', 'Fished out of the deep water and back on the track.', 3); }
   if (CAR.bike && myRider) { const k = C.bk, b = bikeB, R = C.R; b.p.set(...C.p); b.q.set(...C.q); b.cg = CG; b.v = C.v; Object.assign(b, { off: k.off, fallV: k.fallV, lean: k.lean, yaw: k.yaw, sp: Math.hypot(C.v[0], C.v[2]), air: k.air > .12, steer: C.wh[0].steer, w: C.w[1], brk: inp.brk > .3 || inp.rev > .3 && C.fwd > 1, acc: k.acc, pitch: k.pi, wheelie: k.pi - k.slope, skid: C.skid || 0, sealed: C.sealed, blown: blown > 0, t: time }); void R; myRider.g.visible = !(view.mode === 2 && mode === 'drive' && !k.off); riderTick(myRider, b, dt); } else if (myRider) myRider.g.visible = false;
@@ -4040,7 +4105,7 @@ function drawQR(cv, text) { const m = qrCode(text); if (!m) return false; const 
 // Every phone moves and dents only its own car, so a slow phone or a bad link can never throw anyone else about.
 const RACE_KEY = 'muz-4x4-race', SEATS = 6, HZ = 15, CODES = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', LAPS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30];
 // Races are meant to last about four minutes. They end half a minute after the winner is home, and after five minutes at most.
-const PACE = { real: { bush: 5, beach: 8, rocks: 3, mud: 5, mountain: 5, river: 5, highway: 24, street: 11 }, crazy: { highway: 70, street: 48 } }, GRACE = 30000, LIMIT_MS = 300000;
+const PACE = { real: { bush: 5, beach: 8, rocks: 3, mud: 5, mountain: 5, river: 5, highway: 24, street: 11, range: 14 }, crazy: { highway: 70, street: 48 } }, GRACE = 30000, LIMIT_MS = 300000;
 const lapsFor = r => { const t = layPart(r.parts, r.shape).reduce((a, k) => a + partSpec(k).len / (r.crazy ? (PACE.crazy[k] || 22) * WILD[okWild(r.wild, 3) - 1][PACE.crazy[k] ? 3 : 4] : PACE.real[k]), 0) / ({ big: .9, snake: r.crazy ? .75 : .9 }[r.shape] || 1) / (r.crazy && r.wild === EASY ? 1.35 : 1), n = (RACE.local ? 185 : 230) / t; return LAPS.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a); };
 const raceEnds = () => { const f = raceOrder()[0].fin; return Math.min(RACE.local ? LIMIT_MS * 1.2 : LIMIT_MS, f ? f + GRACE : 1e9); };
 const PAINTS = [['White', '#f1f2ef'], ['Red', '#c3161c'], ['Blue', '#1450c8'], ['Yellow', '#f2c200'], ['Green', '#1d8a3a'], ['Orange', '#f06a12'], ['Pink', '#f062a6'], ['Black', '#17181a']];
@@ -4515,8 +4580,8 @@ function botDrive(o, dt, t) {
   // Pick a line: its own side of the track, and now and then a mistake
   if ((b.change -= dt) < 0) { b.change = 1.5 + rnd() * 2.5; const wide = road ? road * .8 : 2.4; b.aim = (rnd() - .5) * 2 * wide * K.side; if (rnd() < 1 / K.slip) b.aim = Math.sign(rs()) * (road ? road + 1.5 : 4.2); }
   if ((b.look -= dt) < 0) { b.look = .1; botLook(o, sp, road); }
-  b.u = damp(b.u, b.way, b.dodge ? 4 : 1.6, dt); const ahead = 5 + sp * (b.dodge ? .35 : .5), tz = b.z + ahead, block = lineU(((tz % LP) + LP) % LP), tx = pathX(tz) + (Math.abs(block) > .5 ? block + b.u * .25 : b.u), dx = tx - b.x, l = dx * fz - ahead * fx, f = dx * fx + ahead * fz, most = S.crazy ? Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) : Math.min(1, 9 / Math.max(5, Math.abs(vf)));
-  let want = 0; if (go) { const pace = W[PACE.crazy[g.key] ? 3 : 4], top = S.crazy ? (g.key === 'highway' ? K.road : g.key === 'street' ? K.street : K.top) * pace : (PACE.real[g.key] || 5) * K.real, bend = Math.sqrt((S.crazy ? K.grip : 4 * K.real) / Math.max(1e-4, botBend(b.z, 6 + sp * 1.1))), lead = botFar(o) - raceFar(); want = Math.min(top, bend) * weak * o.b.form * (1 - clamp(lead / 500, -.12, .12)) * (o.fin ? .6 : 1); }   // they ease off a little in front, and try harder behind
+  b.u = damp(b.u, b.way, b.dodge ? 4 : 1.6, dt); const ahead = (5 + sp * (b.dodge ? .35 : .5)) / wideAt(b.z) ** 1.6, tz = b.z + ahead, block = lineU(((tz % LP) + LP) % LP), tx = pathX(tz) + (Math.abs(block) > .5 ? block + b.u * .25 : b.u), dx = tx - b.x, l = dx * fz - ahead * fx, f = dx * fx + ahead * fz, most = S.crazy ? Math.min(2.1, 30 / Math.max(6, Math.abs(vf))) : Math.min(1, 9 / Math.max(5, Math.abs(vf)));
+  let want = 0; if (go) { const pace = W[PACE.crazy[g.key] ? 3 : 4], top = S.crazy ? (g.key === 'highway' ? K.road : g.key === 'street' ? K.street : g.key === 'range' ? K.top * 1.25 : K.top) * pace : (PACE.real[g.key] || 5) * K.real, bend = Math.sqrt((S.crazy ? K.grip : 4 * K.real) / Math.max(1e-4, botBend(b.z, 6 + sp * 1.1))), lead = botFar(o) - raceFar(); want = Math.min(top, bend) * weak * o.b.form * (1 - clamp(lead / 500, -.12, .12)) * (o.fin ? .6 : 1); }   // they ease off a little in front, and try harder behind
   if (go) want = Math.min(want, b.hold);
   const turn = dead ? 0 : clamp(2 * Math.max(3, vf) * Math.atan2(l, Math.max(.5, f)) / Math.max(4, ahead * .55), -most, most) * clamp(vf / 3, -1, 1); b.w = lerp(b.w, turn, 1 - Math.exp(-dt * 11 * (1 - .93 * dz) * (dead ? .2 : 1))); b.steer = lerp(b.steer, clamp(-b.w * o.wb / Math.max(4, Math.abs(vf)), -.55, .55), .1);
   const acc = !go ? -clamp(vf * 3, -6, 6) : S.crazy ? clamp((want - vf) * 3, -22, (9 + 12 * weak) * W[2] * clamp(1 - (vf / 110) ** 2, 0, 1)) : clamp((want - vf) * 1.5, -5, 2.6); b.brk = !go || acc < -3 ? 1 : 0; const grip = b.air ? 0 : 1 - Math.exp(-dt * (S.crazy ? (road ? 5 : 3.4) * W[5] : 9) * (1 - .85 * dz) * (tipped ? .15 : 1)), a2 = b.air || tipped ? 0 : acc * (1 - .6 * dz); b.vx += fx * a2 * dt - fz * vs * grip; b.vz += fz * a2 * dt + fx * vs * grip; if (tipped) { const k = Math.exp(-dt * .9); b.vx *= k; b.vz *= k; }
@@ -5054,6 +5119,7 @@ function coach(dt) {
   if (T.def.road) {
     const lim2 = T.def.limit; if (kmh > lim2 + 6) wrong('speed', `The limit here is ${lim2} km/h.`, 15); if (C.cdl && kmh > 8) (pt ? wrong : tip)('roadcdl', pt ? 'You are in four-wheel drive on sealed road. With no centre diff, the driveline winds up and the steering fights you. Go to 2H.' : 'You are on sealed road with the centre diff locked. Unlock it so the axles can turn at different speeds.', 25);
     if (C.psi < 34 && kmh > 30) tip('roadpsi', `Your tyres are at ${Math.round(C.psi)} psi. Stop and air up to ${ROADPSI} before driving on sealed road.`, 30);
+    if (T.key === 'range' && kmh > 30) for (let q = 4; q < 60; q += 4) { const k = Math.abs(curveAt(C.p[2] + q / wideAt(C.p[2]))); if (k > .015 && C.speed ** 2 > 3.4 / k + 6 * q) { wrong('bend', `Too fast for the bend ahead. Brake now, before you turn, to about ${Math.round(Math.sqrt(2.6 / k) * KMH / 5) * 5} km/h.`, 10); break; } }
     if (forT('left', C.p[0] - pathX(C.p[2]) < -.6 && kmh > 10, dt) > 3) wrong('keepleft', 'Keep left. You are on the wrong side of the road.', 12);
   }
   if (C.low && kmh > 45) wrong('lowfast', `Too fast for low range. Stop, select N and go back to ${HI}.`, 15); if (pt && C.cdl && !C.low && kmh > (CAR.fourMax || 100)) wrong('highfast', 'Too fast for 4H. Slow down and go to 2H.', 15);
@@ -5616,7 +5682,7 @@ function visuals(dt) {
   if (dirtDirty && frame % 5 === 0) { dirtT.needsUpdate = true; dirtDirty = false; } if (glassDirty && frame % 2 === 0) { glassT.needsUpdate = true; glassDirty = false; }
 }
 function draw(dt) {
-  for (const u of waterMats) u.t.value = time; wind.value = time; carAt.value.set(C.p[0], C.p[2], Math.atan2(C.R[2], C.R[8]), clamp(1.4 - (C.p[1] - CG[1] - height(C.p[0], C.p[2])) * 1.2, 0, 1)); pMat.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); sky.position.copy(cam.position); ridges.position.set(cam.position.x, C.p[1] * .8, cam.position.z);
+  for (const u of waterMats) u.t.value = time; wind.value = time; carAt.value.set(C.p[0], C.p[2], Math.atan2(C.R[2], C.R[8]), clamp(1.4 - (C.p[1] - CG[1] - height(C.p[0], C.p[2])) * 1.2, 0, 1) * (CAR.bike ? .4 : 1)); pMat.uniforms.h.value = innerHeight * pr / (2 * Math.tan(cam.fov * Math.PI / 360)); sky.position.copy(cam.position); ridges.position.set(cam.position.x, C.p[1] * .8, cam.position.z);
   sun.target.position.set(...C.p); sun.position.copy(sun.target.position).addScaledVector(SUN, 40); gl.render(scene, cam); wheelPicture(dt || 1 / 60);
 }
 let fps = 60;
