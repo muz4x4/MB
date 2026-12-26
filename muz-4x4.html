@@ -4684,7 +4684,7 @@ function pkFire(c, words) {
 // Once a frame: what is waiting to go off, what is burning on the ground, and what is burning on a car
 function pkFireTick(dt) {
   for (let i = pkQueue.length - 1; i >= 0; i--) { const e = pkQueue[i]; if (pkT < e.t && e.t - pkT < 5) continue; pkQueue.splice(i, 1); e.go(); }
-  for (let i = pkFires.length - 1; i >= 0; i--) { const f = pkFires[i]; if ((f.t -= dt) < 0) { pkFires.splice(i, 1); continue; } const d = Math.abs(f.p[2] - C.p[2]); if (d > 110) continue; const k = Math.min(1, f.t / 3) * (d > 50 ? .4 : 1); for (let n = dt * 34 * k * f.size; n > 0; n--) { if (n < 1 && rnd() > n) break; const x = f.p[0] + rs() * f.size, z = f.p[2] + rs() * f.size; rnd() < .8 ? emit(0, x, f.p[1] + .1, z, rs() * .5, 1.8 + rnd() * 2, rs() * .5, .10 + rnd() * .22, .3 + rnd() * .3, [6, 1.3 + rnd() * 2, .12]) : emit(1, x, f.p[1] + 1, z, rs() * .5, 1.8 + rnd(), rs() * .5, .5 + rnd() * .5, 1.8 + rnd(), [.03, .03, .03], .18); } }
+  for (let i = pkFires.length - 1; i >= 0; i--) { const f = pkFires[i]; if ((f.t -= dt) < 0) { pkFires.splice(i, 1); continue; } const d = Math.abs(f.p[2] - C.p[2]); if (d > 110) continue; const k = Math.min(1, f.t / 3) * (d > 50 ? .4 : 1); for (let n = dt * 34 * k * f.size; n > 0; n--) { if (n < 1 && rnd() > n) break; const x = f.p[0] + rs() * f.size, z = f.p[2] + rs() * f.size; rnd() < .8 ? emit(5, x, f.p[1] + .1, z, rs() * .5, 1.2 + rnd() * 1.8, rs() * .5, .35 + rnd() * .55, .35 + rnd() * .4, HOT) : emit(1, x, f.p[1] + 1, z, rs() * .5, 1.8 + rnd(), rs() * .5, .5 + rnd() * .5, 1.8 + rnd(), [.03, .03, .03], .18); } }
   if (C.lit > 0) { C.lit -= dt; flames(C.p, C.v, carG.quaternion, CAR.bike ? 0 : CAR.box[1] - CG[2] - .9, dt); } for (const o of RACE.cars.values()) if (o.b && o.b.lit > 0) { o.b.lit -= dt; if (o.g.visible && Math.abs(o.L[2] - C.p[2]) < 90) flames(o.L, o.V, o.q, .9, dt); }
 }
 /* There is always a way out. A car that has been trying for a few seconds and hasn't got anywhere is offered a button,
@@ -4780,12 +4780,12 @@ const MORE = {
       for (const s of [-1, 1]) { const p = pkAt(o, s * 2.45, 0, 27.6); K.whole(o, { kind: 'steel', bend: .4, on: () => { o.noRing = true; } }, ring, [.4, .8, 1.2, 1.6].map(y => [p[0], p[1] + y, p[2]])); }
     },
     frame(o, dt, cars) {
-      const near = clamp(1.3 - Math.abs(C.p[2] - o.z - 14) / 90, 0, 1); if (near <= 0) return; const col = () => o.clear ? [.25, .5, .9] : [6, 1.3 + rnd() * 2, .12];
-      if (!o.noRing && rnd() < near) for (let n = dt * 70; n > 0; n--) { if (n < 1 && rnd() > n) break; const a = (rnd() * 1.36 - .18) * 3.14159, p = pkAt(o, Math.cos(a) * 2.55, 1.25 + Math.sin(a) * 2.55, 27.6); emit(0, ...p, rs() * .4, 1 + rnd() * 1.6, rs() * .4, .06 + rnd() * .14, .25 + rnd() * .25, col()); }
+      const near = clamp(1.3 - Math.abs(C.p[2] - o.z - 14) / 90, 0, 1); if (near <= 0) return; const col = () => o.clear ? [.25, .5, .9] : HOT;
+      if (!o.noRing && rnd() < near) for (let n = dt * 70; n > 0; n--) { if (n < 1 && rnd() > n) break; const a = (rnd() * 1.36 - .18) * 3.14159, p = pkAt(o, Math.cos(a) * 2.55, 1.25 + Math.sin(a) * 2.55, 27.6); emit(5, ...p, rs() * .4, .8 + rnd() * 1.4, rs() * .4, .22 + rnd() * .3, .25 + rnd() * .3, col()); }
       if (o.dead) return; for (const e of o.rows) {
         const t = (((pkT / o.per - e.ph) % 1) + 1) % 1 * o.per, on = t < o.on, soon = t > o.per - .8; if (on && !e.was && near > .3) burst(300, .5, o.on * .9, .8 * pkHush(o)); e.was = on;
-        for (const p of e.noz) { if (p.gone) continue; if (!on) { if (rnd() < dt * (soon ? 16 : 5) * near) { const q = pkAt(o, p.u, .14, e.l); emit(0, ...q, rs() * .1, soon ? 1.6 : .5, rs() * .1, soon ? .10 : .05, .22, col()); } continue; }
-          for (let n = dt * 62 * near; n > 0; n--) { if (n < 1 && rnd() > n) break; const q = pkAt(o, p.u + rs() * .08, .16, e.l + rs() * .08), up = o.high * (2.0 + rnd() * .9); rnd() < .88 ? emit(0, ...q, rs() * .8, up, rs() * .8, .12 + rnd() * .26, .32 + rnd() * .2, col()) : o.clear || emit(1, q[0], q[1] + o.high * .8, q[2], rs(), 2.4, rs(), .5 + rnd() * .4, 1.2 + rnd(), [.03, .03, .03], .16); } }
+        for (const p of e.noz) { if (p.gone) continue; if (!on) { if (rnd() < dt * (soon ? 16 : 5) * near) { const q = pkAt(o, p.u, .14, e.l); emit(5, ...q, rs() * .1, soon ? 1.6 : .5, rs() * .1, soon ? .32 : .16, .22, col()); } continue; }
+          for (let n = dt * 62 * near; n > 0; n--) { if (n < 1 && rnd() > n) break; const q = pkAt(o, p.u + rs() * .08, .16, e.l + rs() * .08), up = o.high * (2.0 + rnd() * .9); rnd() < .88 ? emit(5, ...q, rs() * .8, up, rs() * .8, .35 + rnd() * .45, .34 + rnd() * .22, col()) : o.clear || emit(1, q[0], q[1] + o.high * .8, q[2], rs(), 2.4, rs(), .5 + rnd() * .4, 1.2 + rnd(), [.03, .03, .03], .16); } }
         if (!on || o.clear || t < .08) continue; for (const c of cars) { const a = pkIn(o, c.at); if (Math.abs(a[0]) > 3.4 || Math.abs(a[2] - e.l) > 4 || a[1] > 3.4) continue; if (e.noz.some(p => { if (p.gone) return false; const q = c.see(...pkAt(o, p.u, .3, e.l)); return Math.abs(q[0]) < c.half + .15 && q[2] < c.front + .1 && q[2] > c.back - .1; })) pkFire(c, 'The jets set your car alight. Wait for a row to go out, then drive through.'); }
       }
     },
@@ -5157,12 +5157,13 @@ const CHAR = '#161412', FIRE = 2.3, BOOM = 3.6; let fire = 0, blown = 0, flameT 
 const wreckage = () => ['front', 'back', 'roof', 'side1', 'side-1', 'core'].reduce((a, k) => a + (DMG.worn[k] || 0), 0) + Object.keys(DMG.off).length * .035 + DMG.wheels.length * .15;
 const _fv = new THREE.Vector3();
 // Flames and black smoke from the front of a car at p, moving at v and turned by q
-function flames(p, v, q, z, dt) { flameT += dt * 55; while (flameT > 1) { flameT--; _fv.set(rs() * 1.1, .25 + rnd() * .3, z + rs() * .9).applyQuaternion(q).add(_up.set(...p)); const x = _fv.x, y = _fv.y, w = _fv.z; if (rnd() < .72) emit(0, x, y, w, v[0] * .8 + rs() * 1.2, 3.2 + rnd() * 2.6, v[2] * .8 + rs() * 1.2, .10 + rnd() * .22, .22 + rnd() * .22, [6, 1.4 + rnd() * 2, .15]); else emit(1, x, y + .6, w, v[0] * .5 + rs(), 2.4 + rnd() * 1.4, v[2] * .5 + rs(), .4 + rnd() * .4, 1.4 + rnd(), [.03, .03, .03], .2); } }
-const flashes = []; const flashMap = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2); r.addColorStop(0, '#fffbe0'); r.addColorStop(.35, '#ffb040'); r.addColorStop(.7, 'rgba(220,70,10,.5)'); r.addColorStop(1, 'rgba(120,20,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+function flames(p, v, q, z, dt) { flameT += dt * 55; while (flameT > 1) { flameT--; _fv.set(rs() * 1.1, .25 + rnd() * .3, z + rs() * .9).applyQuaternion(q).add(_up.set(...p)); const x = _fv.x, y = _fv.y, w = _fv.z; if (rnd() < .72) emit(5, x, y, w, v[0] * .8 + rs() * 1.2, 2.2 + rnd() * 2.4, v[2] * .8 + rs() * 1.2, .35 + rnd() * .5, .26 + rnd() * .3, HOT); else emit(1, x, y + .6, w, v[0] * .5 + rs(), 2.4 + rnd() * 1.4, v[2] * .5 + rs(), .4 + rnd() * .4, 1.4 + rnd(), [.03, .03, .03], .2); } }
+const HOT = [2.6, 1.1, .16], flashes = []; const flashMap = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 1, w / 2, h / 2, w / 2); r.addColorStop(0, '#fffbe0'); r.addColorStop(.35, '#ffb040'); r.addColorStop(.7, 'rgba(220,70,10,.5)'); r.addColorStop(1, 'rgba(120,20,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
 // The fireball, for this car or another player's
 function bang(p, v) {
   const far = Math.abs(p[2] - C.p[2]); for (const [dx, dy, s, d] of [[0, .6, 7, 0], [.9, 1.5, 4.5, .07], [-.8, 1.9, 5, .13]]) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashMap, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, transparent: true, opacity: 0 })); m.position.set(p[0] + dx, p[1] + dy, p[2] + dx); scene.add(m); flashes.push({ m, s, t: -d }); }
-  for (let i = 0; i < 70; i++) { const a = rnd() * 6.3, k = 2 + rnd() * 7; emit(0, p[0] + rs(), p[1] + rnd(), p[2] + rs(), v[0] * .5 + Math.cos(a) * k, 3 + rnd() * 8, v[2] * .5 + Math.sin(a) * k, .06 + rnd() * .24, .5 + rnd() * .9, [6, 1.2 + rnd() * 2.4, .1]); }
+  for (let i = 0; i < 40; i++) { const a = rnd() * 6.3, k = 1 + rnd() * 5; emit(5, p[0] + rs(), p[1] + rnd(), p[2] + rs(), v[0] * .5 + Math.cos(a) * k, 1 + rnd() * 5, v[2] * .5 + Math.sin(a) * k, .8 + rnd() * 1.1, .4 + rnd() * .5, HOT); }
+  for (let i = 0; i < 40; i++) { const a = rnd() * 6.3, k = 2 + rnd() * 7; emit(0, p[0] + rs(), p[1] + rnd(), p[2] + rs(), v[0] * .5 + Math.cos(a) * k, 3 + rnd() * 8, v[2] * .5 + Math.sin(a) * k, .06 + rnd() * .24, .5 + rnd() * .9, [6, 1.2 + rnd() * 2.4, .1]); }
   for (let i = 0; i < 36; i++) emit(1, p[0] + rs() * 2, p[1] + rnd() * 2, p[2] + rs() * 2, v[0] * .3 + rs() * 5, 2 + rnd() * 4, v[2] * .3 + rs() * 5, .9 + rnd() * 1.1, 2 + rnd() * 1.6, [.03, .03, .03], .3); if (far < 150) sound('boom', clamp(1.3 - far / 120, .15, 1));
 }
 function flashTick(dt) { for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i], k = (f.t += dt) / .5; if (k > 1) { scene.remove(f.m); f.m.material.dispose(); flashes.splice(i, 1); continue; } if (k > 0) { f.m.scale.setScalar(f.s * (.35 + .65 * Math.sqrt(k))); f.m.material.opacity = (1 - k) ** 1.5; } } }
@@ -6782,7 +6783,7 @@ const pMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, un
   }` });
 const pts = new THREE.Points(pGeo, pMat); pts.frustumCulled = false; pts.renderOrder = 4; scene.add(pts);
 const rnd = () => Math.random(), rs = () => Math.random() - .5;
-function emit(kind, x, y, z, vx, vy, vz, size, life, col, a) { const i = P.n = (P.n + 1) % NP; P.kind[i] = kind; P.x.set([x, y, z], i * 3); P.v.set([vx, vy, vz], i * 3); P.c.set([col[0], col[1], col[2], kind === 0 || kind === 4 ? 2 : a], i * 4); P.s[i] = size; P.life[i] = P.max[i] = life; }
+function emit(kind, x, y, z, vx, vy, vz, size, life, col, a) { const i = P.n = (P.n + 1) % NP; P.kind[i] = kind; P.x.set([x, y, z], i * 3); P.v.set([vx, vy, vz], i * 3); P.c.set([col[0], col[1], col[2], kind === 0 || kind === 4 ? 2 : kind === 5 ? .8 : a], i * 4); P.s[i] = size; P.life[i] = P.max[i] = life; }
 // Big splashes. Every car shares one allowance of drops, so six cars in a river cost no more to draw than one or two.
 const FOAM = [.80, .87, .88], MAXDROPS = phone ? 620 : 1300; let drops = 0;
 function drop(kind, x, y, z, vx, vy, vz, size, life, col, a, low) { if (drops < 1) return; drops--; emit(kind, x, y, z, vx, vy, vz, size, life, col, kind === 3 ? 3.001 : a); P.low[P.n] = low; P.thick[P.n] = a; }
@@ -6855,7 +6856,11 @@ function splat(bx, by, bz, face, r, water2) {
 function particles(dt) {
   const R = C.R, c = C.p; let any = false, lo = NP, hi = -1;
   for (let i = 0; i < NP; i++) {
-    if (P.life[i] <= 0) { P.s[i] = 0; continue; } any = true; if (i < lo) lo = i; hi = i; P.life[i] -= dt; const k = i * 3, kind = P.kind[i], dr = kind === 1 ? 1.6 : kind === 3 ? .7 : .25;
+    if (P.life[i] <= 0) { P.s[i] = 0; continue; } any = true; if (i < lo) lo = i; hi = i; P.life[i] -= dt; const k = i * 3, kind = P.kind[i];
+    if (kind === 5) {   // flame: soft, rising, and yellow turning to dark red
+      const f = Math.max(0, P.life[i] / P.max[i]), c4 = i * 4, q = 1 - 1.3 * dt; P.v[k] *= q; P.v[k + 2] *= q; P.v[k + 1] = P.v[k + 1] * q + 2.5 * dt; for (let j = 0; j < 3; j++) P.x[k + j] += P.v[k + j] * dt; P.s[i] += dt * .35; P.c[c4 + 3] = .8 * Math.min(1, f * 1.6); if (P.c[c4] > P.c[c4 + 2]) { P.c[c4] = 1.1 + 1.7 * f; P.c[c4 + 1] = .10 + 1.05 * f * f; P.c[c4 + 2] = .02 + .2 * f * f * f; } continue;
+    }
+    const dr = kind === 1 ? 1.6 : kind === 3 ? .7 : .25;
     P.v[k + 1] -= (kind === 1 ? .15 : G) * dt; for (let j = 0; j < 3; j++) { P.v[k + j] *= 1 - dr * dt; P.x[k + j] += P.v[k + j] * dt; }
     if (kind === 1) { P.s[i] += dt * .9; P.c[i * 4 + 3] = .16 * P.life[i] / P.max[i]; continue; } if (kind > 2) { if (kind === 3) { P.s[i] += dt * 1.9; const f = P.life[i] / P.max[i]; P.c[i * 4 + 3] = 3.001 + P.thick[i] * Math.min(f * 1.8, 1); } if (P.v[k + 1] < 0 && (P.x[k + 1] < P.low[i] || (i + frame) % 4 === 0 && P.x[k + 1] < height(P.x[k], P.x[k + 2]))) P.life[i] = 0; continue; } if (kind === 2) P.c[i * 4 + 3] = .38 * P.life[i] / P.max[i];
     const dx = P.x[k] - c[0], dy = P.x[k + 1] - c[1], dz = P.x[k + 2] - c[2];
